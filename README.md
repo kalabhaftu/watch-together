@@ -1,49 +1,104 @@
-# Watch (working name)
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/mark-white.svg">
+    <img src="assets/branding/mark-black.svg" width="80" alt="Watch icon">
+  </picture>
+</p>
+<p align="center">
+  <picture>
+    <source media="(prefers-color-scheme: dark)" srcset="assets/branding/wordmark-white.svg">
+    <img src="assets/branding/wordmark-black.svg" width="160" alt="Watch">
+  </picture>
+</p>
 
-A cross-platform private watch-party and social entertainment app in development. Account, room, social, library and playback flows have Web/API, desktop and native Android source. Android uses Kotlin and Jetpack Compose. Database-backed behavior, native runtime behavior and visual parity still need verification. See [progress](docs/PROGRESS.md) and the [feature matrix](docs/FEATURE_MATRIX.md).
+Watch is a cross-platform watch-party and social entertainment application. It brings rooms, synchronized playback, chat, friends and shared browsing into one application.
 
-The intended clients are a Next.js web application, a locally packaged Tauri desktop application, and a native Kotlin/Jetpack Compose Android application, all sharing a NestJS backend. See [architecture](docs/ARCHITECTURE.md), [database design](docs/DATABASE.md), [roadmap](docs/ROADMAP.md), and [feature matrix](docs/FEATURE_MATRIX.md). The original product brief is in [MASTER DEVELOPMENT PROMPT.md](MASTER%20DEVELOPMENT%20PROMPT.md).
+The project is under development. Feature availability and verification vary by platform. See the [feature matrix](docs/FEATURE_MATRIX.md) and [progress tracker](docs/PROGRESS.md) for current status.
 
-## Current setup
+## Applications
 
-Node.js 24–26 and pnpm 11.25.0 are required. From PowerShell in this directory, install the web/API workspace and run the source checks:
+| Component | Stack |
+| --- | --- |
+| Web | Next.js, React, TypeScript, Tailwind CSS |
+| API | NestJS, Fastify, PostgreSQL, Drizzle ORM, Redis |
+| Desktop | Tauri 2, Rust, React, Vite |
+| Android | Kotlin, Jetpack Compose, Material 3, Media3 |
+| Shared browser | Neko, isolated Docker workers, gateway, egress proxy and Coturn |
+
+The API owns authentication and authorization. Clients communicate with it over HTTP and use realtime connections where supported. Shared TypeScript contracts and design tokens live in `packages/`.
+
+## Local development
+
+Install Node.js 24–26 and pnpm 11.25.0. PostgreSQL is required for database-backed features. Redis is used for background work. See [API setup](docs/API_SETUP.md) for configuration and service requirements.
+
+From the repository root in PowerShell, install the workspace dependencies and check the configuration examples before starting services.
 
 ```powershell
-node scripts/check-foundation.mjs
-./scripts/check-prerequisites.ps1
 pnpm install --frozen-lockfile
-pnpm --filter @watch/api typecheck
-pnpm --filter @watch/api db:check
-pnpm --filter @watch/web typecheck
-pnpm --filter @watch/web build
+if (!(Test-Path .env)) { Copy-Item .env.example .env }
 ```
 
-Start the API and web app in separate PowerShell windows:
+Configure the local database and other required values in `.env`. Keep credentials out of version control. Apply migrations only to the intended development database.
 
 ```powershell
+pnpm --filter @watch/api db:migrate
 pnpm --filter @watch/api build
 pnpm --filter @watch/api start
 ```
 
-In another PowerShell window, run:
+Start the web app in another PowerShell window.
 
 ```powershell
 pnpm --filter @watch/web dev
 ```
 
-The API listens at `http://127.0.0.1:3001`, and the web app at `http://localhost:3000`. PostgreSQL is required for accounts, friends, presence, rooms, chat and playback. The last recorded isolated database check applied migrations 0000–0044; current database state has not been rechecked. Docker Desktop 29.10.2 is running; the local PostgreSQL 17.12 and Redis 7.4.12 Compose containers report healthy. Keep migrations on an isolated database; the existing `watch` database is legacy state. Email verification and password recovery can use the explicit development-link setting. The independent Tauri desktop client is outside the root workspace and has its own resolved lockfiles; desktop dependencies are installed; its TypeScript no-emit check and Vite production build pass, while native Tauri packaging and runtime remain unverified. Local development must not require paid services. See [API setup](docs/API_SETUP.md), [testing](docs/TESTING.md), [blockers](docs/BLOCKERS.md), [performance](docs/PERFORMANCE.md), [costs](docs/COSTS.md), and [deployment](docs/DEPLOYMENT.md).
+The default web address is `http://localhost:3000` and the API listens on `http://127.0.0.1:3001`. The API exposes its generated OpenAPI document at `/openapi.json`. See [API setup](docs/API_SETUP.md) for schema limitations and optional integrations.
 
-## Status and contributing
+### Desktop and Android
 
-Start with [progress](docs/PROGRESS.md), [next steps](docs/NEXT_STEPS.md), and [blockers](docs/BLOCKERS.md). See [CI and build workflows](docs/CI.md), [contributing](CONTRIBUTING.md) and [security](SECURITY.md). No screenshots or performance claims are available yet. Production deployment is not ready.
-
-## Optional private GitHub remote
-
-To back up this repository, create an empty private repository on GitHub without initializing a README, license, or gitignore. Copy its HTTPS or SSH URL, then from PowerShell replace the example with your URL:
+The desktop client has its own lockfiles and requires the Tauri prerequisites for your OS. See the [desktop directory](apps/desktop/) and [Tauri prerequisites](https://v2.tauri.app/start/prerequisites/).
 
 ```powershell
-git remote add origin 'https://github.com/YOUR-USERNAME/YOUR-REPOSITORY.git'
-git push -u origin main
+Set-Location apps/desktop
+pnpm install --frozen-lockfile
+pnpm tauri dev
 ```
 
-The push requires GitHub authentication. Review the commits and files before pushing; `.env` and other secret files must remain untracked. No remote has been configured by this project setup.
+Android requires Java 17 and the Android SDK with platform 36. Follow the [Android build instructions](apps/android/README.md) for SDK configuration, build commands and optional push notifications.
+
+## Repository guide
+
+| Path | Purpose |
+| --- | --- |
+| `apps/web` | Web application |
+| `apps/api` | API, database access and background work |
+| `apps/desktop` | Independent desktop client |
+| `apps/android` | Native Android client |
+| `apps/shared-browser-supervisor` | Shared browser worker supervision |
+| `packages` | Shared contracts and design tokens |
+| `deploy` | Deployment configuration and operational guides |
+| `docs` | Architecture, decisions, progress and deployment documentation |
+
+## Documentation
+
+- [Architecture](docs/ARCHITECTURE.md) and [database design](docs/DATABASE.md)
+- [Roadmap](docs/ROADMAP.md), [next steps](docs/NEXT_STEPS.md) and [blockers](docs/BLOCKERS.md)
+- [Deployment](docs/DEPLOYMENT.md) and [shared browser deployment](deploy/shared-browser/README.md)
+- [Contributing](CONTRIBUTING.md), [security](SECURITY.md) and [CI](docs/CI.md)
+
+## Third-party software and credits
+
+Watch includes and integrates with third-party projects. Their respective licenses and notices apply.
+
+| Project | Use |
+| --- | --- |
+| [WatchParty](https://github.com/howardchung/watchparty) | Reference implementation for the watch-party port. See the retained [MIT notice](licenses/third-party/watchparty-MIT.txt). |
+| [Neko](https://github.com/m1k1o/neko) | Remote browser streaming and interaction |
+| [LiveKit](https://github.com/livekit) | Realtime audio, video and screen sharing |
+| [Coturn](https://github.com/coturn/coturn) | TURN relay for realtime connections |
+| [HLS.js](https://github.com/video-dev/hls.js) and [Shaka Player](https://github.com/shaka-project/shaka-player) | Streaming media playback |
+| [Socket.IO](https://github.com/socketio/socket.io) | Realtime messaging transport |
+| [Hugeicons](https://github.com/hugeicons/hugeicons-react) | Interface icons |
+| [Instrument Sans](https://github.com/Instrument/instrument-sans) | Web typography, distributed under the [SIL Open Font License](apps/web/public/fonts/OFL.txt) |
+
+The application also uses open-source frameworks and infrastructure listed in the application table and package manifests. Optional integrations are documented in [API setup](docs/API_SETUP.md). Consult the relevant upstream licenses before redistributing dependencies or bundled assets.
