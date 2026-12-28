@@ -1,5 +1,9 @@
 # Progress
 
+**Shared-browser read-only health checks**
+
+Supervisor health checks verify existing networks and policy volumes without recreating missing resources. Typecheck and diff checks passed. Live Docker behavior remains unverified See [ADR 0230](decisions/0230-read-only-browser-health.md).
+
 **Android room touch seeking**
 
 Native room video now accepts authorized double-taps and horizontal swipes to seek. Gestures are bounded to the video duration and leave vertical scrolling available. Offline assembly, unit checks and lint passed with 0 errors. The APK installed on Tecno. Touch interaction and live synchronization remain unverified. See [ADR 0225](decisions/0225-web-touch-seek.md).

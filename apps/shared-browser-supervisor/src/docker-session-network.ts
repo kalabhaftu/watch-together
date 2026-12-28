@@ -77,11 +77,31 @@ export class DockerSessionNetworkManager {
     workerId?: string,
     allowStoppedWorker = false,
   ): Promise<SessionNetwork> {
+    return this.sessionNetwork(sessionId, services, workerId, allowStoppedWorker, true);
+  }
+
+  /** Health checks must never create or reconnect resources during revocation. */
+  async verifySessionNetwork(
+    sessionId: string,
+    services: TrustedServices,
+    workerId: string,
+  ): Promise<SessionNetwork> {
+    return this.sessionNetwork(sessionId, services, workerId, false, false);
+  }
+
+  private async sessionNetwork(
+    sessionId: string,
+    services: TrustedServices,
+    workerId: string | undefined,
+    allowStoppedWorker: boolean,
+    repair: boolean,
+  ): Promise<SessionNetwork> {
     const name = sessionNetworkName(this.configuration, sessionId);
     if (!safeDockerName(name) || name.length > 63) throw workerUnavailable();
     const expectedIds = new Set([containerId(services.gateway), containerId(services.egress), containerId(services.turn)]);
     let inspect = await this.inspectNetwork(name);
     if (!inspect) {
+      if (!repair) throw workerUnavailable();
       const created = await this.docker.request('POST', `${API}/networks/create`, {
         Name: name,
         Driver: 'bridge',
@@ -108,6 +128,7 @@ export class DockerSessionNetworkManager {
       const id = containerId(service);
       const endpoint = networkEndpoint(inspect, id);
       if (!endpoint) {
+        if (!repair) throw workerUnavailable();
         const connected = await this.docker.request('POST', `${API}/networks/${networkId}/connect`, {
           Container: id,
           EndpointConfig: { Aliases: [alias] },

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared-browser read-only health checks**
+
+Supervisor health checks verify existing networks and policy volumes without recreating missing resources. Typecheck and diff checks passed. Live Docker behavior remains unverified See [ADR 0230](decisions/0230-read-only-browser-health.md).
+
 **Web player volume shortcuts**
 
 With the player focused, M toggles local mute and the up and down arrows adjust volume for native video and YouTube playback. Web typecheck, production build and asset budgets passed. Keyboard interaction remains unverified. See [ADR 0229](decisions/0229-player-volume-shortcuts.md).

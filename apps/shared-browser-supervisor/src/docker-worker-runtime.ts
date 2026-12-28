@@ -116,9 +116,9 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
       requireWorkerHealth(labels && labels[WORKER_LABEL.session] === session.sessionId.toLowerCase() && isRunningWorker(inspect), 'container');
       const network = await atWorkerHealthStage('network', async () => {
         const services = await this.networks.resolveTrustedServices();
-        return this.networks.ensureSessionNetwork(session.sessionId, services, reference.containerId);
+        return this.networks.verifySessionNetwork(session.sessionId, services, reference.containerId);
       });
-      await atWorkerHealthStage('policy', () => this.policyVolumes.ensure(session.sessionId));
+      await atWorkerHealthStage('policy', () => this.policyVolumes.verify(session.sessionId));
       requireWorkerHealth(this.validateWorker(inspect, session, network), 'configuration');
       requireWorkerHealth(isHealthy(inspect), 'health');
       await atWorkerHealthStage('policy', () => this.policyVolumes.verifyMountedPolicy(reference.containerId));

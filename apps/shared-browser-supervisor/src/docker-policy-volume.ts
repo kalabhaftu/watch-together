@@ -45,7 +45,19 @@ export class DockerPolicyVolumeManager {
       if (created.status !== 201 || !isRecord(created.body)) throw new WorkerStartError('policy', created.status);
       volume = created.body;
     }
-    if (!this.validManagedVolume(volume, sessionId) || labelsOf(volume)?.[WORKER_LABEL.policyHash] !== wantedHash) {
+    this.requireCurrentVolume(volume, sessionId);
+  }
+
+  /** Unlike ensure, this never recreates a volume during a health check. */
+  async verify(sessionId: string): Promise<void> {
+    const volume = await this.inspectVolume(policyVolumeName(sessionId));
+    if (!volume) throw workerUnavailable();
+    this.requireCurrentVolume(volume, sessionId);
+  }
+
+  private requireCurrentVolume(volume: DockerRecord, sessionId: string): void {
+    if (!this.validManagedVolume(volume, sessionId) ||
+      labelsOf(volume)?.[WORKER_LABEL.policyHash] !== this.policyDigest()) {
       throw workerUnavailable();
     }
   }
