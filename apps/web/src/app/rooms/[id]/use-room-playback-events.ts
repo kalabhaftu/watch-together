@@ -1,6 +1,7 @@
 'use client';
 
 import { useCallback, useEffect, useRef, useState } from 'react';
+import { RoomEventStream } from '../../realtime/room-event-stream';
 import { createClosedEventSourceRecovery } from '../../realtime/closed-event-source-recovery';
 
 export type PlaybackConnectionState = 'connecting' | 'connected' | 'reconnecting' | 'paused' | 'fallback';
@@ -39,7 +40,7 @@ function serverTimeFromEvent(data: unknown): number | null {
 }
 
 export function useRoomPlaybackEvents({ roomId, enabled, ...handlers }: RoomPlaybackEventsOptions) {
-  const eventSourceRef = useRef<EventSource | null>(null);
+  const eventSourceRef = useRef<RoomEventStream | null>(null);
   const activeRoomIdRef = useRef<string | null>(null);
   const handlersRef = useRef<EventHandlers>(handlers);
   const [recovery] = useState(createClosedEventSourceRecovery);
@@ -56,14 +57,14 @@ export function useRoomPlaybackEvents({ roomId, enabled, ...handlers }: RoomPlay
 
   const open = useCallback(function open(): void {
     if (activeRoomIdRef.current !== roomId || !enabled || !handlersRef.current.canOpen() || document.visibilityState !== 'visible' || eventSourceRef.current) return;
-    if (typeof EventSource === 'undefined') {
+    if (typeof EventSource === 'undefined' && typeof WebSocket === 'undefined') {
       setConnection('fallback');
       return;
     }
 
-    let events: EventSource;
+    let events: RoomEventStream;
     try {
-      events = new EventSource(`/api/rooms/${encodeURIComponent(roomId)}/playback/events`, { withCredentials: true });
+      events = new RoomEventStream(roomId);
     } catch {
       setConnection('fallback');
       return;

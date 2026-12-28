@@ -1,5 +1,9 @@
 # Progress
 
+**Socket.IO room updates**
+
+The API and Web source now support authenticated Socket.IO room updates with authorized SSE fallback. API and Web typechecks, production builds and Web asset budgets passed. Live upgrades and revocation remain unverified. See [ADR 0222](decisions/0222-room-socket-io.md).
+
 **Android versioned transport**
 
 Android selects the public `/v1` boundary using an unauthenticated liveness probe. A 404 permits a healthy legacy endpoint; other failures do not downgrade or replay mutations. Private media, avatars and attachments use the selected boundary. The separate browser gateway remains unversioned. Offline assembly, unit checks and lint passed with 0 errors. The APK installed on the Tecno. The deployed API currently exposes only the legacy route, so live `/v1` behavior remains unverified. See [ADR 0216](decisions/0216-versioned-client-transports.md).

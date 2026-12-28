@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Socket.IO room updates**
+
+The API and Web source now support authenticated Socket.IO room updates with authorized SSE fallback. API and Web typechecks, production builds and Web asset budgets passed. Live upgrades and revocation remain unverified. See [ADR 0222](decisions/0222-room-socket-io.md).
+
 **Web request correlation**
 
 Account, room, direct-message and notification proxies relay validated API request IDs on normalized responses. Web typecheck, build and asset budgets passed. Live forwarding remains unverified. See [ADR 0221](decisions/0221-web-request-correlation.md).

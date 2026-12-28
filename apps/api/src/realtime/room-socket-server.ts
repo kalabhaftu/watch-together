@@ -1,0 +1,156 @@
+import type { Server as HttpServer } from 'node:http';
+import { Server, type Socket } from 'socket.io';
+import type { RoomRealtimeClientEvents, RoomRealtimeServerEvents } from '../../../../packages/contracts/room-realtime.js';
+import { AuthService } from '../auth/auth.service.js';
+import { AuthRateLimiter } from '../auth/rate-limiter.js';
+import { assertAllowedBrowserOrigin, sessionFromCookieHeader } from '../auth/session-http.js';
+import { PlaybackService } from '../rooms/playback.service.js';
+import { RoomEventHub } from '../rooms/room-event-hub.js';
+import { normalizeRoomId } from '../rooms/playback-validation.js';
+import {
+  RoomSocketSubscription, roomSocketFailure,
+} from './room-socket-subscription.js';
+
+type SocketIdentity = { userId: string; token: string };
+type RoomSocket = Socket<RoomRealtimeClientEvents, RoomRealtimeServerEvents, Record<string, never>, SocketIdentity>;
+type Services = { auth: AuthService; limiter: AuthRateLimiter; playback: PlaybackService; hub: RoomEventHub };
+
+const MAX_CONNECTIONS = 500;
+const MAX_CONNECTIONS_PER_USER = 5;
+const MAX_ROOMS_PER_CONNECTION = 2;
+const HEARTBEAT_MS = 25_000;
+const REVALIDATE_MS = 30_000;
+
+function roomIdFrom(input: unknown): string | null {
+  if (!input || typeof input !== 'object' || Array.isArray(input) ||
+      !('roomId' in input) || typeof input.roomId !== 'string') return null;
+  try { return normalizeRoomId(input.roomId); } catch { return null; }
+}
+
+/** Per-connection state, with no session credentials sent to the client. */
+class RoomSocketConnection {
+  private readonly rooms = new Map<string, RoomSocketSubscription>();
+  private readonly heartbeat: NodeJS.Timeout;
+  private readonly revalidation: NodeJS.Timeout;
+  private checking = false;
+  private windowStart = Date.now();
+  private operations = 0;
+
+  constructor(private readonly socket: RoomSocket, private readonly services: Services) {
+    socket.on('room:subscribe', (input, ack) => {
+      if (typeof ack !== 'function') return;
+      const roomId = roomIdFrom(input);
+      if (!this.allowOperation() || !roomId || this.rooms.has(roomId) || this.rooms.size >= MAX_ROOMS_PER_CONNECTION) {
+        ack({ ok: false });
+        return;
+      }
+      const subscription = new RoomSocketSubscription(
+        roomId, socket.data.userId, services.playback, services.hub,
+        () => this.verifySession(),
+        (event) => { if (socket.connected) socket.emit('room:event', event); },
+        (reason) => {
+          this.rooms.delete(roomId);
+          if (socket.connected) socket.emit('room:closed', { roomId, reason });
+        },
+      );
+      this.rooms.set(roomId, subscription);
+      void subscription.start().then((ok) => ack({ ok: ok && socket.connected }));
+    });
+    socket.on('room:unsubscribe', (input) => {
+      if (!this.allowOperation()) return;
+      const roomId = roomIdFrom(input);
+      if (!roomId) return;
+      this.rooms.get(roomId)?.close();
+      this.rooms.delete(roomId);
+    });
+    this.heartbeat = setInterval(() => {
+      for (const room of this.rooms.values()) room.heartbeat();
+    }, HEARTBEAT_MS);
+    this.revalidation = setInterval(() => { void this.revalidate(); }, REVALIDATE_MS);
+    this.heartbeat.unref();
+    this.revalidation.unref();
+    socket.on('disconnect', () => this.dispose());
+  }
+
+  private allowOperation(): boolean {
+    const now = Date.now();
+    if (now - this.windowStart >= 60_000) {
+      this.windowStart = now;
+      this.operations = 0;
+    }
+    return ++this.operations <= 60;
+  }
+
+  private async verifySession(): Promise<void> {
+    const user = await this.services.auth.currentUser(this.socket.data.token);
+    if (user.id !== this.socket.data.userId) throw new Error('Session changed.');
+  }
+
+  private async revalidate(): Promise<void> {
+    if (this.checking || !this.socket.connected) return;
+    this.checking = true;
+    try {
+      await this.verifySession();
+      await Promise.all([...this.rooms.values()].map((room) => room.revalidate()));
+    } catch (error) {
+      const reason = roomSocketFailure(error);
+      for (const room of [...this.rooms.values()]) room.close(reason);
+      this.socket.disconnect(true);
+    } finally {
+      this.checking = false;
+    }
+  }
+
+  private dispose(): void {
+    clearInterval(this.heartbeat);
+    clearInterval(this.revalidation);
+    for (const room of this.rooms.values()) room.close();
+    this.rooms.clear();
+  }
+}
+
+export function attachRoomSocketServer(httpServer: HttpServer, services: Services): () => void {
+  const io = new Server<RoomRealtimeClientEvents, RoomRealtimeServerEvents, Record<string, never>, SocketIdentity>(httpServer, {
+    path: '/socket.io', transports: ['websocket'], serveClient: false, maxHttpBufferSize: 1_024,
+    allowRequest: (request, done) => {
+      // Browser WebSockets send Origin. Refuse requests without it as well as disallowed origins.
+      try {
+        if (!request.headers.origin) return done('Origin required.', false);
+        assertAllowedBrowserOrigin(request);
+        done(null, true);
+      } catch { done('Origin not allowed.', false); }
+    },
+  });
+  const counts = new Map<string, number>();
+  let total = 0;
+  io.use((socket, next) => {
+    void (async () => {
+      if (total >= MAX_CONNECTIONS) throw new Error('Connection limit.');
+      await services.limiter.consumeShared('room-socket-handshake', socket.request.socket.remoteAddress ?? 'unknown', 600, 60_000);
+      const token = sessionFromCookieHeader(socket.request.headers.cookie, services.auth.getSessionCookieName());
+      const user = await services.auth.currentUser(token);
+      if (!token || total >= MAX_CONNECTIONS || (counts.get(user.id) ?? 0) >= MAX_CONNECTIONS_PER_USER) {
+        throw new Error('Connection unavailable.');
+      }
+      socket.data = { userId: user.id, token };
+    })().then(() => next(), () => next(new Error('Connection unavailable.')));
+  });
+  io.on('connection', (socket) => {
+    const userId = socket.data.userId;
+    if (total >= MAX_CONNECTIONS || (counts.get(userId) ?? 0) >= MAX_CONNECTIONS_PER_USER) {
+      socket.disconnect(true);
+      return;
+    }
+    total++;
+    counts.set(userId, (counts.get(userId) ?? 0) + 1);
+    socket.once('disconnect', () => {
+      total--;
+      const remaining = (counts.get(userId) ?? 1) - 1;
+      if (remaining) counts.set(userId, remaining);
+      else counts.delete(userId);
+    });
+    new RoomSocketConnection(socket, services);
+  });
+  // Close upgraded connections before Fastify waits for its HTTP server to close.
+  return () => { io.disconnectSockets(true); io.engine.close(); };
+}

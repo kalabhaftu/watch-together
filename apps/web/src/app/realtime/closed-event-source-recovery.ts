@@ -1,3 +1,5 @@
+type RecoverableStream = Pick<EventTarget, 'addEventListener'> & { readonly readyState: number };
+
 const INITIAL_DELAY_MS = 1_000;
 const MAX_DELAY_MS = 30_000;
 
@@ -5,7 +7,7 @@ const MAX_DELAY_MS = 30_000;
 export function createClosedEventSourceRecovery() {
   let timer: number | null = null;
   let attempts = 0;
-  let active: EventSource | null = null;
+  let active: RecoverableStream | null = null;
 
   function clearTimer() {
     if (timer !== null) window.clearTimeout(timer);
@@ -13,7 +15,7 @@ export function createClosedEventSourceRecovery() {
   }
 
   return {
-    watch(source: EventSource, reconnect: () => void) {
+    watch(source: RecoverableStream, reconnect: () => void) {
       active = source;
       source.addEventListener('open', () => {
         if (active !== source) return;
@@ -21,7 +23,7 @@ export function createClosedEventSourceRecovery() {
         attempts = 0;
       });
       source.addEventListener('error', () => {
-        if (active !== source || source.readyState !== EventSource.CLOSED || timer !== null) return;
+        if (active !== source || source.readyState !== 2 || timer !== null) return;
         const base = Math.min(MAX_DELAY_MS, INITIAL_DELAY_MS * 2 ** Math.min(attempts++, 5));
         const delay = Math.min(MAX_DELAY_MS, base * (0.75 + Math.random() * 0.5));
         timer = window.setTimeout(() => {

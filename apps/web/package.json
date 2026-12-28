@@ -18,7 +18,8 @@
     "next": "16.4.6",
     "react": "19.3.1",
     "react-dom": "19.3.1",
-    "shaka-player": "4.16.19"
+    "shaka-player": "4.16.19",
+    "socket.io-client": "4.8.1"
   },
   "devDependencies": {
     "@tailwindcss/postcss": "4.3.5",

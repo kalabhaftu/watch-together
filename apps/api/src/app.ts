@@ -7,6 +7,11 @@ import { MEDIA_UPLOAD_PART_BYTES } from '../../../packages/contracts/media-libra
 import { AppModule } from './app.module.js';
 import { rewriteVersionedApiUrl } from './api-version-url.js';
 import { HttpMetricsService } from './observability/http-metrics.service.js';
+import { AuthService } from './auth/auth.service.js';
+import { AuthRateLimiter } from './auth/rate-limiter.js';
+import { PlaybackService } from './rooms/playback.service.js';
+import { RoomEventHub } from './rooms/room-event-hub.js';
+import { attachRoomSocketServer } from './realtime/room-socket-server.js';
 
 export async function createApp(): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
@@ -24,6 +29,11 @@ export async function createApp(): Promise<NestFastifyApplication> {
     adapter,
   );
   const metrics = app.get(HttpMetricsService);
+  const closeRoomSockets = attachRoomSocketServer(adapter.getInstance().server, {
+    auth: app.get(AuthService), limiter: app.get(AuthRateLimiter),
+    playback: app.get(PlaybackService), hub: app.get(RoomEventHub),
+  });
+  adapter.getInstance().addHook('preClose', async () => { closeRoomSockets(); });
   adapter.getInstance().addHook('onRequest', (request, reply, done) => {
     reply.header('X-Request-Id', request.id);
     metrics.begin(request);
