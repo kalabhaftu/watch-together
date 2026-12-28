@@ -195,6 +195,18 @@ export class SupervisorSessionService {
     await this.store.withSessionLock(sessionId, () => this.stopLocked(sessionId));
   }
 
+  async isRunning(sessionIdValue: string): Promise<boolean> {
+    const sessionId = sessionIdValue.toLowerCase();
+    if (!isSharedBrowserUuid(sessionId)) throw conflict();
+    return this.store.withSessionLock(sessionId, async () => {
+      const record = await this.store.get(sessionId);
+      // Starting can still succeed. Never report it as a confirmed terminal session.
+      if (record?.status === 'starting') throw unavailable();
+      return record?.status === 'running' && !!record.containerId && !!record.expiresAt &&
+        Date.parse(record.expiresAt) > Date.now();
+    });
+  }
+
   async getGatewayLease(sessionIdValue: string): Promise<{
     sessionId: string;
     roomId: string;

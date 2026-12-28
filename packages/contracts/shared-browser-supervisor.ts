@@ -17,6 +17,7 @@ export type SharedBrowserSupervisorControllerRequest = {
 export type SharedBrowserSupervisorStartResponse = { ready: true };
 export type SharedBrowserSupervisorControllerResponse = { updated: true };
 export type SharedBrowserSupervisorStopResponse = { stopped: true };
+export type SharedBrowserSupervisorStatusResponse = { running: boolean };
 
 export const SHARED_BROWSER_CAPACITY_CODE = 'SHARED_BROWSER_CAPACITY';
 
@@ -88,5 +89,13 @@ export function readSharedBrowserSupervisorStopResponse(
 ): SharedBrowserSupervisorStopResponse | null {
   return isRecord(value) && hasExactKeys(value, ['stopped']) && value.stopped === true
     ? { stopped: true }
+    : null;
+}
+
+export function readSharedBrowserSupervisorStatusResponse(
+  value: unknown,
+): SharedBrowserSupervisorStatusResponse | null {
+  return isRecord(value) && hasExactKeys(value, ['running']) && typeof value.running === 'boolean'
+    ? { running: value.running }
     : null;
 }

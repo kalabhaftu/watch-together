@@ -72,6 +72,6 @@ export const playbackContracts: Record<string, OperationContract> = {
   },
   'RoomQueueController.removeQueueItem': { body: object({ expectedRevision: revision }) },
   'RoomQueueController.moveQueueItem': {
-    body: object({ expectedRevision: revision, direction: { type: 'string', enum: ['up', 'down'] } }),
+    body: object({ expectedRevision: revision, direction: { type: 'string', enum: ['up', 'down', 'first', 'last'] } }),
   },
 };

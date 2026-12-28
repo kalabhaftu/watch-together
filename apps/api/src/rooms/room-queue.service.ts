@@ -3,6 +3,7 @@ import { and, asc, eq, sql } from 'drizzle-orm';
 import { browserPlaybackMediaType } from '../../../../packages/contracts/media-library.js';
 import { roomMediaPlaybackPath } from '../../../../packages/contracts/room-media.js';
 import { readLocalFileQueueReference } from '../../../../packages/contracts/room-playback.js';
+import type { RoomQueueMoveDirection } from '../../../../packages/contracts/room-queue-move.js';
 import { DatabaseService } from '../database/database.service.js';
 import { mediaAssets, roomMediaShares, roomPlayback, roomQueueItems } from '../database/schema.js';
 import type { PlaybackSnapshot, QueueState } from './playback-contracts.js';
@@ -172,7 +173,7 @@ export class RoomQueueService {
     roomId: string,
     userId: string,
     itemId: string,
-    direction: 'up' | 'down',
+    direction: RoomQueueMoveDirection,
     expectedQueueRevision: number,
   ): Promise<QueueState> {
     validateRevision(expectedQueueRevision);
@@ -188,12 +189,14 @@ export class RoomQueueService {
       const itemIds = items.map((row) => row.id);
       const index = itemIds.indexOf(itemId);
       if (index < 0) throw new NotFoundException('Queue item not found.');
-      const target = index + (direction === 'up' ? -1 : 1);
-      if (target < 0 || target >= itemIds.length) {
+      const target = direction === 'first' ? 0 : direction === 'last' ? itemIds.length - 1
+        : index + (direction === 'up' ? -1 : 1);
+      if (target === index || target < 0 || target >= itemIds.length) {
         return { queue: await readQueueState(tx, roomId, room.queueRevision), changed: false };
       }
 
-      [itemIds[index], itemIds[target]] = [itemIds[target]!, itemIds[index]!];
+      const [moved] = itemIds.splice(index, 1);
+      itemIds.splice(target, 0, moved!);
       await reorderQueue(tx, roomId, itemIds);
       await recordRoomPlaybackActivity(tx, roomId, 'queue_moved');
       const revision = await bumpQueueRevision(tx, room);

@@ -7,6 +7,7 @@ import {
   readSharedBrowserSupervisorControllerResponse,
   readSharedBrowserSupervisorStartRequest,
   readSharedBrowserSupervisorStartResponse,
+  readSharedBrowserSupervisorStatusResponse,
   readSharedBrowserSupervisorStopResponse,
   type SharedBrowserSupervisorControllerRequest,
   type SharedBrowserSupervisorStartRequest,
@@ -93,13 +94,18 @@ export class SharedBrowserSupervisorClient {
     );
   }
 
+  async isRunning(configuration: SharedBrowserSupervisorConfiguration, sessionId: string): Promise<boolean> {
+    if (!isSharedBrowserUuid(sessionId)) throw unavailable();
+    return this.call(configuration, 'GET', `/v1/sessions/${encodeURIComponent(sessionId)}/status`, undefined, 'running');
+  }
+
   private call(
     configuration: SharedBrowserSupervisorConfiguration,
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     pathname: string,
     payload: Record<string, unknown> | undefined,
-    acknowledgement: 'ready' | 'updated' | 'stopped',
-  ): Promise<void> {
+    acknowledgement: 'ready' | 'updated' | 'stopped' | 'running',
+  ): Promise<boolean> {
     const url = new URL(pathname, configuration.url);
     const body = payload === undefined ? undefined : Buffer.from(JSON.stringify(payload));
 
@@ -156,9 +162,18 @@ export class SharedBrowserSupervisorClient {
               } else fail();
               return;
             }
+            if (acknowledgement === 'running') {
+              // Reject duplicate keys before parsing, as with the other acknowledgements.
+              if (!/^\s*\{\s*"running"\s*:\s*(?:true|false)\s*\}\s*$/u.test(responseText)) throw unavailable();
+              const status = readSharedBrowserSupervisorStatusResponse(JSON.parse(responseText) as unknown);
+              if (!status) throw unavailable();
+              settled = true;
+              resolve(status.running);
+              return;
+            }
             if (!isExactAcknowledgement(responseText, acknowledgement)) throw unavailable();
             settled = true;
-            resolve();
+            resolve(true);
           } catch {
             fail();
           }

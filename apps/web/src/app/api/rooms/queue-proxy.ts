@@ -1,5 +1,6 @@
 import { readLocalFileQueueReference, readQueuePlaybackInput } from '../../../../../../packages/contracts/room-playback';
 import { readPlaybackRequestId } from '../../../../../../packages/contracts/room-playback-request';
+import { readRoomQueueMoveDirection } from '../../../../../../packages/contracts/room-queue-move';
 import { dateField, ID_PATTERN, isRecord, safeMediaUrl, stringField, titleField, type ProxyValidationResult } from './room-proxy-utils';
 
 export type QueueItem = {
@@ -37,8 +38,8 @@ export function parseQueueMutationBody(
     return { ok: false, message: 'Refresh the queue and try again.' };
   }
   if (kind === 'queue-move') {
-    const direction = value.direction;
-    if (direction !== 'up' && direction !== 'down') return { ok: false, message: 'Choose up or down.' };
+    const direction = readRoomQueueMoveDirection(value.direction);
+    if (!direction) return { ok: false, message: 'Choose up, down, first, or last.' };
     return { ok: true, value: { expectedRevision, direction } };
   }
   return { ok: true, value: { expectedRevision } };

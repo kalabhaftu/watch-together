@@ -236,6 +236,10 @@ export class MediaProbeDispatcher {
       const attemptId = match?.[2];
       if (!stagedJobId || stagedJobId.toLowerCase() !== jobId.toLowerCase() ||
         !attemptId || !JOB_ID_PATTERN.test(attemptId)) continue;
+      // A retry can start while an older queue delivery is being reconciled.
+      // Never cancel the attempt currently owned by that retry.
+      const beforeCancel = await this.readCurrentJob(payload);
+      if (beforeCancel?.state === 'probing' && beforeCancel.activeAttemptId === attemptId) continue;
       await this.writeCancelMarker(jobId, attemptId);
       const acknowledged = await this.waitForAttemptResult(payload, attemptId);
       const currentJob = await this.readCurrentJob(payload);
@@ -413,7 +417,7 @@ export class MediaProbeDispatcher {
            completed_at = now(), updated_at = now()
        WHERE id = $1 AND owner_id = $2 AND asset_id = $3
          AND state IN ('queued', 'probing', 'cancel_requested')
-         AND (($4::uuid IS NULL AND state = 'cancel_requested') OR
+         AND (($4::uuid IS NULL AND state = 'cancel_requested' AND active_attempt_id IS NULL) OR
            ($4::uuid IS NOT NULL AND active_attempt_id = $4))`,
       [payload.jobId, payload.ownerId, payload.assetId, attemptId ?? null],
     );

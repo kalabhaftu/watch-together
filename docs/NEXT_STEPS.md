@@ -1,5 +1,9 @@
 # Next steps
 
+**Queue controls and recovery**
+
+When runtime verification is scheduled, check concurrent queue revisions, canceled media attempts and supervisor-confirmed browser termination. Update the supervisor before the API when deploying the status endpoint.
+
 **Database pool monitoring and browser termination audit**
 
 When runtime verification is scheduled, check the instance-local pool counters and pending audit completion after idle or permission-driven browser shutdown.

@@ -183,11 +183,15 @@ export class MediaProcessingService {
   }
 
   async cancel(ownerId: string, assetId: string): Promise<MediaProcessingJobResponse> {
-    const canceled = await this.database.db.transaction(async (tx) => {
+    await this.database.db.transaction(async (tx) => {
       const [owner] = await tx.select({ id: users.id }).from(users)
         .where(eq(users.id, ownerId)).for('update').limit(1);
       if (!owner) throw new NotFoundException('Media processing job not found.');
-      const [job] = await tx.select({ id: mediaProcessingJobs.id, state: mediaProcessingJobs.state })
+      const [job] = await tx.select({
+        id: mediaProcessingJobs.id,
+        state: mediaProcessingJobs.state,
+        activeAttemptId: mediaProcessingJobs.activeAttemptId,
+      })
         .from(mediaProcessingJobs)
         .innerJoin(mediaAssets, eq(mediaAssets.id, mediaProcessingJobs.assetId))
         .where(and(
@@ -198,28 +202,20 @@ export class MediaProcessingService {
         .for('update', { of: mediaProcessingJobs })
         .limit(1);
       if (!job) throw new NotFoundException('Media processing job not found.');
-      if (job.state === 'ready' || job.state === 'failed' || job.state === 'canceled') return false;
+      if (job.state === 'ready' || job.state === 'failed' || job.state === 'canceled' ||
+        (job.state === 'cancel_requested' && job.activeAttemptId !== null)) return;
       const now = new Date();
+      // The worker reserves an attempt under the same owner/job locks. A queued
+      // job without an attempt can therefore be canceled without Redis.
+      const finishImmediately = job.state === 'waiting_capacity' ||
+        ((job.state === 'queued' || job.state === 'cancel_requested') && job.activeAttemptId === null);
       await tx.update(mediaProcessingJobs).set({
-        state: job.state === 'waiting_capacity' ? 'canceled' : 'cancel_requested',
+        state: finishImmediately ? 'canceled' : 'cancel_requested',
         cancelRequestedAt: now,
-        ...(job.state === 'waiting_capacity' ? { completedAt: now } : {}),
+        ...(finishImmediately ? { stage: 'complete', progressPercent: null, completedAt: now } : {}),
         updatedAt: now,
       }).where(eq(mediaProcessingJobs.id, job.id));
-      return job.state === 'queued' ? job.id : false;
     });
-
-    if (canceled) {
-      const removed = await this.queue.remove(canceled).catch(() => false);
-      if (removed) {
-        const now = new Date();
-        await this.database.db.update(mediaProcessingJobs).set({
-          state: 'canceled',
-          completedAt: now,
-          updatedAt: now,
-        }).where(and(eq(mediaProcessingJobs.id, canceled), eq(mediaProcessingJobs.state, 'cancel_requested')));
-      }
-    }
     return this.get(ownerId, assetId);
   }
 }

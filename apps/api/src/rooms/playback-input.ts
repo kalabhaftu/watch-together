@@ -2,6 +2,7 @@ import { BadRequestException } from '@nestjs/common';
 import { readLocalFileName, readPlaybackSource } from '../../../../packages/contracts/room-playback.js';
 import type { PlaybackCommand } from './playback-contracts.js';
 import { readPlaybackRequestId } from '../../../../packages/contracts/room-playback-request.js';
+import { readRoomQueueMoveDirection, type RoomQueueMoveDirection } from '../../../../packages/contracts/room-queue-move.js';
 
 type JsonObject = Record<string, unknown>;
 
@@ -85,13 +86,14 @@ export function queueAddInput(value: unknown): { sourceUrl: string; title?: stri
   };
 }
 
-export function queueMoveInput(value: unknown): { direction: 'up' | 'down'; expectedRevision: number } {
+export function queueMoveInput(value: unknown): { direction: RoomQueueMoveDirection; expectedRevision: number } {
   const body = asObject(value);
-  if (body.direction !== 'up' && body.direction !== 'down') {
-    throw new BadRequestException('direction must be up or down.');
+  const direction = readRoomQueueMoveDirection(body.direction);
+  if (!direction) {
+    throw new BadRequestException('direction must be up, down, first, or last.');
   }
   return {
-    direction: body.direction,
+    direction,
     expectedRevision: expectedRevision(body),
   };
 }

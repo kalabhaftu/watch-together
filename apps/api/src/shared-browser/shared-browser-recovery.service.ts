@@ -48,9 +48,11 @@ export class SharedBrowserRecoveryService implements OnModuleInit, OnModuleDestr
         .select({
           id: sharedBrowserSessions.id,
           roomId: sharedBrowserSessions.roomId,
+          supervisorSessionId: sharedBrowserSessions.supervisorSessionId,
+          status: sharedBrowserSessions.status,
         })
         .from(sharedBrowserSessions)
-        .where(inArray(sharedBrowserSessions.status, [...PENDING_STATUSES]))
+        .where(inArray(sharedBrowserSessions.status, [...PENDING_STATUSES, 'running']))
         .orderBy(asc(sharedBrowserSessions.updatedAt));
       if (sessions.length === 0) return;
 
@@ -67,9 +69,14 @@ export class SharedBrowserRecoveryService implements OnModuleInit, OnModuleDestr
       }
 
       for (const snapshot of sessions) {
-        const stopping = await this.reserveStop(snapshot.id, snapshot.roomId);
-        if (!stopping) continue;
         try {
+          // Only a successful authenticated status response can confirm a dead worker.
+          // Network failures leave the running session untouched for the next pass.
+          const confirmedUnavailable = snapshot.status === 'running' &&
+            !await this.supervisor.isRunning(supervisorConfiguration, snapshot.supervisorSessionId ?? snapshot.id);
+          if (snapshot.status === 'running' && !confirmedUnavailable) continue;
+          const stopping = await this.reserveStop(snapshot.id, snapshot.roomId, confirmedUnavailable);
+          if (!stopping) continue;
           await this.supervisor.stop(
             supervisorConfiguration,
             stopping.supervisorSessionId ?? stopping.id,
@@ -87,7 +94,7 @@ export class SharedBrowserRecoveryService implements OnModuleInit, OnModuleDestr
     }
   }
 
-  private async reserveStop(sessionId: string, roomId: string) {
+  private async reserveStop(sessionId: string, roomId: string, confirmedUnavailable: boolean) {
     return this.database.db.transaction(async (tx) => {
       const [room] = await tx
         .select({ id: rooms.id })
@@ -108,7 +115,8 @@ export class SharedBrowserRecoveryService implements OnModuleInit, OnModuleDestr
         session.status === 'starting' &&
         Date.now() - session.updatedAt.getTime() < STALE_START_MS
       ) return null;
-      if (session.status !== 'starting' && session.status !== 'stopping') return null;
+      if (session.status !== 'starting' && session.status !== 'stopping' &&
+        !(session.status === 'running' && confirmedUnavailable)) return null;
 
       const now = new Date();
       const [stopping] = await tx

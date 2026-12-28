@@ -14,6 +14,7 @@ import { roomRequest, RoomRequestError } from '../../room-request';
 import { requestPlaybackCommand } from '../../room-playback-request';
 import { importRoomQueue } from '../room-queue-client';
 import type { RoomQueueImportRequest } from '../../../../../../packages/contracts/room-queue-import';
+import type { RoomQueueMoveDirection } from '../../../../../../packages/contracts/room-queue-move';
 import { youtubeVideoIdFromUrl } from '../../../../../../packages/contracts/youtube-playback';
 
 type Command =
@@ -235,7 +236,7 @@ export function useRoomPlaybackOwnerActions({
   );
 
   const changeQueueItem = useCallback(
-    async (itemId: string, action: 'remove' | 'move', direction?: 'up' | 'down') => {
+    async (itemId: string, action: 'remove' | 'move', direction?: RoomQueueMoveDirection) => {
       if (!isOwner || busy || !UUID_PATTERN.test(itemId)) return;
       setBusy(true);
       setMessage('');

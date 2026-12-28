@@ -184,6 +184,15 @@ async function handleRequest(
       return;
     }
 
+    const statusMatch = /^\/v1\/sessions\/([^/]+)\/status$/u.exec(path);
+    if (role === 'api' && request.method === 'GET' && statusMatch) {
+      const sessionId = statusMatch[1]!;
+      if (!isSharedBrowserUuid(sessionId) || request.headers['content-length'] !== undefined ||
+        request.headers['transfer-encoding'] !== undefined) throw new InvalidRequest();
+      sendJson(response, 200, { running: await sessions.isRunning(sessionId) });
+      return;
+    }
+
     const controllerMatch = /^\/v1\/sessions\/([^/]+)\/controller$/u.exec(path);
     if (role === 'api' && request.method === 'PUT' && controllerMatch) {
       const rawSessionId = controllerMatch[1]!;

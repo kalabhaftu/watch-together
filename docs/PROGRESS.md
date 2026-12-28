@@ -1,5 +1,9 @@
 # Progress
 
+**Queue controls, media cancellation and browser recovery**
+
+Web room queues can move items to either end with revision checks. Queued media jobs can be canceled without Redis, and stale worker deliveries cannot cancel a newly active attempt. Shared-browser recovery checks authenticated supervisor status and revokes confirmed dead sessions. Watch-history deletion now shares the account lock used by writes. See [ADR 0272](decisions/0272-shared-browser-status-recovery.md).
+
 **Database pool monitoring and browser termination audit**
 
 The restricted service-health view can show local API PostgreSQL pool counters. Shared-browser idle shutdown and permission cleanup now resolve pending termination audits when a session ends. Desktop notification preferences use the unified API. Web room playback refreshes its authoritative state on event-stream connection, reconnection and network recovery. See [ADR 0271](decisions/0271-database-pool-monitoring.md).

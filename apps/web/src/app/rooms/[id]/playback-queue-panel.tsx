@@ -14,12 +14,12 @@ import { readTmdbCatalogLink } from '../../../../../../packages/contracts/discov
 import type { RoomQueue } from '../../playback-contracts';
 import { QueueItemPreview } from './queue-item-preview';
 import type { RoomQueueImportRequest } from '../../../../../../packages/contracts/room-queue-import';
+import type { RoomQueueMoveDirection } from '../../../../../../packages/contracts/room-queue-move';
 import { QueueUrlImport } from './queue-url-import';
 import { YouTubePlaylistImport } from './youtube-playlist-import';
 import { YouTubeSearchImport } from './youtube-search-import';
 
 type QueueItemAction = 'remove' | 'move';
-type MoveDirection = 'up' | 'down';
 
 type PlaybackQueuePanelProps = {
   roomId: string;
@@ -38,7 +38,7 @@ type PlaybackQueuePanelProps = {
   onImportQueue(request: RoomQueueImportRequest): Promise<void>;
   onLoadItem(id: string): void;
   onNextItem(): void;
-  onChangeQueueItem(itemId: string, action: QueueItemAction, direction?: MoveDirection): void;
+  onChangeQueueItem(itemId: string, action: QueueItemAction, direction?: RoomQueueMoveDirection): void;
 };
 
 export function PlaybackQueuePanel({
@@ -150,6 +150,18 @@ export function PlaybackQueuePanel({
                         >
                           <HugeiconsIcon icon={ArrowDown01Icon} size={18} aria-hidden />
                         </button>
+                        <button
+                          type="button"
+                          aria-label={`Move ${item.title} to first`}
+                          disabled={busy || index === 0}
+                          onClick={() => onChangeQueueItem(item.id, 'move', 'first')}
+                        >First</button>
+                        <button
+                          type="button"
+                          aria-label={`Move ${item.title} to last`}
+                          disabled={busy || index === queue.items.length - 1}
+                          onClick={() => onChangeQueueItem(item.id, 'move', 'last')}
+                        >Last</button>
                         <button
                           type="button"
                           aria-label={`Remove ${item.title}`}

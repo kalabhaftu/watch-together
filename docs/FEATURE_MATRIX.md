@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Queue controls and recovery**
+
+Web supports moving queue items to the first or last position. The API and worker handle queued cancellation without requiring Redis removal. Shared-browser status reconciliation uses the supervisor API. See [ADR 0272](decisions/0272-shared-browser-status-recovery.md).
+
 **Database pool monitoring**
 
 The web-only service-health view exposes instance-local pool counters. Desktop supports unified notification preferences. Web room playback resynchronizes after event-stream connection and network recovery. See [ADR 0271](decisions/0271-database-pool-monitoring.md).

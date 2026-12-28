@@ -1,5 +1,9 @@
 # Remaining work
 
+**Queue controls and recovery**
+
+Runtime verification remains open for queue moves, media cancellation and shared-browser status recovery. The supervisor must be updated before the API for the new status endpoint.
+
 **Database pool monitoring and browser termination audit**
 
 Live pool saturation, shared-browser termination reconciliation and Web playback recovery remain unverified. Desktop unified preferences require the updated API.

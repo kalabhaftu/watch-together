@@ -2,7 +2,7 @@ import { createHash } from 'node:crypto';
 import { Injectable, NotFoundException } from '@nestjs/common';
 import { and, desc, eq, notInArray } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
-import { DatabaseService } from '../database/database.service.js';
+import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
 import { userWatchHistory, users } from '../database/schema.js';
 import { normalizeMediaSource } from './media-source.js';
 import type { RecordWatchHistoryInput } from './watch-history.contracts.js';
@@ -22,6 +22,13 @@ type WatchHistoryRow = {
 
 function view(row: WatchHistoryRow) {
   return { ...row, lastWatchedAt: row.lastWatchedAt.toISOString() };
+}
+
+// Serialize history writes and privacy deletions with account deletion.
+async function lockHistoryAccount(tx: Pick<ApplicationDatabase, 'select'>, userId: string): Promise<void> {
+  const [user] = await tx.select({ id: users.id, deletedAt: users.deletedAt }).from(users)
+    .where(eq(users.id, userId)).for('update').limit(1);
+  if (!user || user.deletedAt) throw new NotFoundException('Account not found.');
 }
 
 @Injectable()
@@ -54,13 +61,7 @@ export class WatchHistoryService {
     await this.rateLimiter.consumeShared('watch-history-record', userId, HISTORY_WRITES_PER_HOUR, 60 * 60 * 1_000);
 
     return this.database.db.transaction(async (tx) => {
-      const [user] = await tx
-        .select({ id: users.id, deletedAt: users.deletedAt })
-        .from(users)
-        .where(eq(users.id, userId))
-        .for('update')
-        .limit(1);
-      if (!user || user.deletedAt) throw new NotFoundException('Account not found.');
+      await lockHistoryAccount(tx, userId);
 
       const [latest] = await tx
         .select({ lastWatchedAt: userWatchHistory.lastWatchedAt })
@@ -117,19 +118,22 @@ export class WatchHistoryService {
 
   async remove(userId: string, itemId: string): Promise<{ removed: true }> {
     await this.rateLimiter.consumeShared('watch-history-delete-item', userId, HISTORY_DELETES_PER_HOUR, 60 * 60 * 1_000);
-    const [item] = await this.database.db
-      .delete(userWatchHistory)
-      .where(and(eq(userWatchHistory.userId, userId), eq(userWatchHistory.id, itemId)))
-      .returning({ id: userWatchHistory.id });
-    if (!item) throw new NotFoundException('Watch history item not found.');
+    await this.database.db.transaction(async (tx) => {
+      await lockHistoryAccount(tx, userId);
+      const [item] = await tx.delete(userWatchHistory)
+        .where(and(eq(userWatchHistory.userId, userId), eq(userWatchHistory.id, itemId)))
+        .returning({ id: userWatchHistory.id });
+      if (!item) throw new NotFoundException('Watch history item not found.');
+    });
     return { removed: true };
   }
 
   async clear(userId: string): Promise<{ cleared: true }> {
     await this.rateLimiter.consumeShared('watch-history-delete-all', userId, HISTORY_DELETES_PER_HOUR, 60 * 60 * 1_000);
-    await this.database.db
-      .delete(userWatchHistory)
-      .where(eq(userWatchHistory.userId, userId));
+    await this.database.db.transaction(async (tx) => {
+      await lockHistoryAccount(tx, userId);
+      await tx.delete(userWatchHistory).where(eq(userWatchHistory.userId, userId));
+    });
     return { cleared: true };
   }
 }
