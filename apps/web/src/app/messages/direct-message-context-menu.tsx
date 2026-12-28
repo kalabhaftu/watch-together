@@ -11,7 +11,7 @@ import styles from './direct-message-context-menu.module.css';
 export type MessageAnchor = { x: number; y: number; above?: number };
 
 export function DirectMessageContextMenu({
-  id, anchor, trigger, message, canEdit, busy, replyDisabled, onReply, onClose, onEdit, onDelete,
+  id, anchor, trigger, message, canEdit, busy, replyDisabled, pinAction, onReply, onClose, onEdit, onDelete,
 }: {
   id: string;
   anchor: MessageAnchor;
@@ -20,6 +20,7 @@ export function DirectMessageContextMenu({
   canEdit: boolean;
   busy: boolean;
   replyDisabled: boolean;
+  pinAction?: { pinned: boolean; disabled: boolean; onToggle(): void };
   onReply(message: DirectMessage): void;
   onClose(): void;
   onEdit(): void;
@@ -73,6 +74,10 @@ export function DirectMessageContextMenu({
   return createPortal(
     <div className={styles.menu} id={id} ref={menuRef} role="menu" tabIndex={-1} aria-label="Message actions" onKeyDown={navigate}>
       <DirectMessageReplyButton message={message} disabled={replyDisabled} onReply={target=>{onClose(); onReply(target);}} />
+      {pinAction && <button type="button" role="menuitem" tabIndex={-1} disabled={pinAction.disabled}
+        onClick={() => { onClose(); pinAction.onToggle(); }}>
+        {pinAction.pinned ? 'Unpin message' : 'Pin message'}
+      </button>}
       {canEdit && <>
         <button type="button" role="menuitem" tabIndex={-1} disabled={busy} onClick={()=>{onClose();onEdit();}}>
           <HugeiconsIcon icon={PencilEdit01Icon} size={17} aria-hidden /> Edit

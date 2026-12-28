@@ -23,6 +23,8 @@ export type DirectMessageRoute =
   | { kind: 'message-delete'; path: string; conversationId: string; messageId: string }
   | { kind: 'reaction-list'; path: string; conversationId: string; query: URLSearchParams }
   | { kind: 'reaction-update'; path: string; conversationId: string; messageId: string }
+  | { kind: 'pin-list'; path: string; conversationId: string }
+  | { kind: 'pin-update'; path: string; conversationId: string; messageId: string; pinned: boolean }
   | { kind: 'typing-update'; path: string; conversationId: string }
   | { kind: 'account-events'; path: '/direct-messages/events' }
   | { kind: 'conversation-events'; path: string; conversationId: string };
@@ -38,6 +40,16 @@ export type ProxyBodyResult =
 
 export function routeShape(method: string, segments: string[], request: NextRequest): DirectMessageRoute | null {
   const query = request.nextUrl.searchParams;
+  if (segments[0] === 'conversations' && isDirectMessageUserId(segments[1] ?? '') &&
+    segments[2] === 'pins' && query.size === 0) {
+    const conversationId = segments[1]!.toLowerCase();
+    const path = `/direct-messages/conversations/${conversationId}/pins`;
+    if (segments.length === 3 && method === 'GET') return { kind: 'pin-list', path, conversationId };
+    if (segments.length === 4 && isDirectMessageUserId(segments[3] ?? '') && (method === 'POST' || method === 'DELETE')) {
+      const messageId = segments[3]!.toLowerCase();
+      return { kind: 'pin-update', path: `${path}/${messageId}`, conversationId, messageId, pinned: method === 'POST' };
+    }
+  }
   if (segments.length === 1 && segments[0] === 'events' && method === 'GET' && query.size === 0) {
     return { kind: 'account-events', path: '/direct-messages/events' };
   }

@@ -12,6 +12,7 @@ import {
   readDirectMessageReactionMutationResponse,
 } from '../../../../../../../packages/contracts/direct-message-reactions';
 import type { DirectMessageRoute } from './direct-message-proxy-input';
+import { readDirectMessagePinsResponse, readDirectMessagePinMutationResponse } from '../../../../../../../packages/contracts/direct-message-pins';
 
 type JsonDirectMessageRoute = Exclude<DirectMessageRoute, { kind: 'account-events' | 'conversation-events' }>;
 
@@ -48,6 +49,14 @@ export function errorResponse(status: number, retryAfter?: string | null, code?:
 }
 
 export function shapeUpstreamResponse(route: JsonDirectMessageRoute, payload: unknown, status: number) {
+  if (route.kind === 'pin-list') {
+    const result = readDirectMessagePinsResponse(payload, route.conversationId);
+    return result ? json(result, status) : errorResponse(502);
+  }
+  if (route.kind === 'pin-update') {
+    const result = readDirectMessagePinMutationResponse(payload);
+    return result?.messageId === route.messageId && result.pinned === route.pinned ? json(result, status) : errorResponse(502);
+  }
   if (route.kind === 'reaction-list') {
     const result = readDirectMessageReactionResponse(payload, route.query.get('messageIds')?.split(',') ?? []);
     return result ? json(result, status) : errorResponse(502);

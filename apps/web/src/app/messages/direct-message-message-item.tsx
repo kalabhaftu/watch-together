@@ -29,6 +29,7 @@ export function DirectMessageMessageItem({
   reactionGroup,
   reactionPending,
   onToggleReaction,
+  pinAction,
   onReply,
 }: {
   message: DirectMessage;
@@ -41,6 +42,7 @@ export function DirectMessageMessageItem({
   reactionGroup: DirectMessageReactionGroup | undefined;
   reactionPending: boolean;
   onToggleReaction(messageId: string, emoji: DirectMessageReactionEmoji, active: boolean): void | Promise<void>;
+  pinAction?: { pinned: boolean; disabled: boolean; onToggle(): void };
   onReply(message: DirectMessage): void;
 }) {
   const trigger = useRef<HTMLButtonElement>(null);
@@ -116,6 +118,7 @@ export function DirectMessageMessageItem({
         <strong className="visually-hidden">{isMine ? 'You' : message.sender.displayName}</strong>
         <time dateTime={message.createdAt}>{formatDirectMessageTime(message.createdAt)}</time>
         {message.editedAt ? <span className={styles.edited}>Edited</span> : null}
+        {pinAction?.pinned && !message.deletedAt && <span> Pinned</span>}
         {isMine && message.deletedAt === null ? (
           <span
             className="direct-message-message-status"
@@ -139,7 +142,7 @@ export function DirectMessageMessageItem({
           </button>
         )}
         {showActions && anchor && <DirectMessageContextMenu id={menuId} anchor={anchor} trigger={trigger}
-          message={message} canEdit={canEdit} busy={busy} replyDisabled={replyDisabled} onReply={onReply}
+          message={message} canEdit={canEdit} busy={busy} replyDisabled={replyDisabled} pinAction={pinAction} onReply={onReply}
           onClose={closeMenu} onEdit={()=>setEditing(true)} onDelete={()=>setConfirmingDelete(true)} />}
       </div>
       {!message.deletedAt && reactionGroup ? (

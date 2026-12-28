@@ -10,6 +10,8 @@ import { DesktopMessageAttachmentList } from './DesktopMessageAttachmentList';
 import { DesktopDirectMessageReactions } from './DesktopDirectMessageReactions';
 import type { useDesktopDirectMessageReactions } from './useDesktopDirectMessageReactions';
 import { DesktopMessageText } from './DesktopMessageText';
+import type { useDesktopDirectMessagePins } from './useDesktopDirectMessagePins';
+import { DesktopDirectMessagePinButton } from './DesktopDirectMessagePins';
 
 type Mutations = ReturnType<typeof useDesktopDirectMessageMutations>;
 
@@ -21,6 +23,7 @@ export function DesktopDirectMessageItem({
   readOnly,
   mutations,
   reactions,
+  pins,
   onReplyTo,
 }: {
   accountId: string;
@@ -30,6 +33,7 @@ export function DesktopDirectMessageItem({
   readOnly: boolean;
   mutations: Mutations;
   reactions: ReturnType<typeof useDesktopDirectMessageReactions>;
+  pins: ReturnType<typeof useDesktopDirectMessagePins>;
   onReplyTo(message: DirectMessage): void;
 }) {
   const isMine = message.sender.userId.toLowerCase() === accountId.toLowerCase();
@@ -70,6 +74,7 @@ export function DesktopDirectMessageItem({
         </span>
       ) : null}
       {canReply ? <button className="desktop-dm-icon-button desktop-dm-reply-button" type="button" onClick={() => onReplyTo(message)} aria-label="Reply to message" title="Reply"><HugeiconsIcon icon={ReplyIcon} size={17} aria-hidden /></button> : null}
+      {canReply ? <DesktopDirectMessagePinButton messageId={message.id} pins={pins} disabled={busy} /> : null}
       {canMutate ? (
         <DesktopDirectMessageActions
           messageId={message.id}

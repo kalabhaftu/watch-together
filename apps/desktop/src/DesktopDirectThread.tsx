@@ -17,6 +17,8 @@ import type { useDesktopDirectMessageReactions } from './useDesktopDirectMessage
 import { DesktopMessageEmojiPicker } from './DesktopMessageEmojiPicker';
 import { MAX_DIRECT_MESSAGE_LENGTH } from '../../../packages/contracts/direct-messages';
 import { useDesktopDirectCallActions } from './DesktopDirectCallsProvider';
+import type { useDesktopDirectMessagePins } from './useDesktopDirectMessagePins';
+import { DesktopDirectMessagePins } from './DesktopDirectMessagePins';
 
 type DirectConversation = Pick<DirectMessageSummary, 'id' | 'peer'>;
 
@@ -27,6 +29,7 @@ type DesktopDirectThreadProps = {
   peerReadSequence: number | null;
   mutations: ReturnType<typeof useDesktopDirectMessageMutations>;
   reactions: ReturnType<typeof useDesktopDirectMessageReactions>;
+  pins: ReturnType<typeof useDesktopDirectMessagePins>;
   search: ReturnType<typeof useDesktopDirectMessageSearch>;
   pendingMessages: readonly DesktopDirectMessageOutboxItem[];
   sendingMessageIds: ReadonlySet<string>;
@@ -68,6 +71,7 @@ export function DesktopDirectThread({
   peerReadSequence,
   mutations,
   reactions,
+  pins,
   search,
   pendingMessages,
   sendingMessageIds,
@@ -132,6 +136,7 @@ export function DesktopDirectThread({
               {loadingMessages ? 'Loading' : syncing ? 'Refreshing' : lastUpdated ? `Updated ${formatDirectMessageTime(lastUpdated)}` : 'Waiting'}
             </span>
             <DesktopDirectMessageSearch search={search} peerId={conversation.peer.id} accountId={accountId} />
+            {!conversation.peer.isDeleted && <DesktopDirectMessagePins pins={pins} />}
           </header>
           {historyUnavailable ? <button className="text-button desktop-dm-load-older" type="button" onClick={onRetryHistory}>Try loading conversation again</button> : null}
           {olderCursor ? <button className="text-button desktop-dm-load-older" type="button" onClick={onLoadOlder} disabled={loadingOlder || syncing}>{loadingOlder ? 'Loading earlier…' : 'Load earlier messages'}</button> : null}
@@ -148,6 +153,7 @@ export function DesktopDirectThread({
                 readOnly={conversation.peer.isDeleted}
                 mutations={mutations}
                 reactions={reactions}
+                pins={pins}
                 onReplyTo={onReplyTo}
               />
             ))}

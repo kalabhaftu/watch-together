@@ -1,6 +1,7 @@
 import { MAX_MESSAGE_ATTACHMENTS, MAX_MESSAGE_ATTACHMENT_BYTES } from '../../../../packages/contracts/message-attachments.js';
 import { MAX_ROOM_MESSAGE_LENGTH } from '../../../../packages/contracts/room-messages.js';
 import { MAX_DIRECT_MESSAGE_LENGTH } from '../../../../packages/contracts/direct-messages.js';
+import { MAX_DIRECT_MESSAGE_PINS } from '../../../../packages/contracts/direct-message-pins.js';
 import { MAX_ROOM_MESSAGE_SEARCH_LIMIT, MAX_ROOM_MESSAGE_SEARCH_QUERY_LENGTH } from '../../../../packages/contracts/room-message-search.js';
 import { ROOM_REACTION_EMOJIS, MAX_ROOM_REACTION_MEMBERS } from '../../../../packages/contracts/room-reactions.js';
 import { ROOM_MESSAGE_REPORT_REASONS, ROOM_MESSAGE_REPORT_STATUSES } from '../../../../packages/contracts/room-message-reports.js';
@@ -158,6 +159,15 @@ export const messageContracts: Record<string, OperationContract> = {
   },
   'DirectMessageReactionsController.set': {
     body: object({ emoji, active: boolean }), response: object({ messageId: uuid, emoji, active: boolean }),
+  },
+  'DirectMessagePinsController.listPins': {
+    response: object({ pins: { type: 'array', maxItems: MAX_DIRECT_MESSAGE_PINS, items: object({ message: directMessage, pinnedAt: timestamp }) } }),
+  },
+  'DirectMessagePinsController.pinMessage': {
+    noBody: true, response: object({ messageId: uuid, pinned: { ...boolean, enum: [true] } }),
+  },
+  'DirectMessagePinsController.unpinMessage': {
+    noBody: true, response: object({ messageId: uuid, pinned: { ...boolean, enum: [false] } }),
   },
   'DirectMessageTypingController.setTyping': { body: object({ isTyping: boolean }) },
 };

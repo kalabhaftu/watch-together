@@ -4,6 +4,8 @@ import type { RefObject } from 'react';
 import type { DirectMessage } from '../../../../../packages/contracts/direct-messages';
 import type { useDirectMessageMutations } from './use-direct-message-mutations';
 import type { useDirectMessageReactions } from './use-direct-message-reactions';
+import type { useDirectMessagePins } from './use-direct-message-pins';
+import { MAX_DIRECT_MESSAGE_PINS } from '../../../../../packages/contracts/direct-message-pins';
 import { DirectMessageMessageItem } from './direct-message-message-item';
 import { VirtualizedMessageList } from '../virtualized-message-list';
 
@@ -27,6 +29,7 @@ export function DirectMessageHistoryView({
   historyRef,
   mutations,
   reactions,
+  pins,
   onLoadOlder,
   onRetry,
   onReply,
@@ -44,6 +47,7 @@ export function DirectMessageHistoryView({
   historyRef: RefObject<HTMLOListElement | null>;
   mutations: Mutations;
   reactions: ReturnType<typeof useDirectMessageReactions>;
+  pins: ReturnType<typeof useDirectMessagePins>;
   onLoadOlder(): void;
   onRetry(): void;
   onReply(message: DirectMessage): void;
@@ -82,7 +86,9 @@ export function DirectMessageHistoryView({
         ariaLabel="Conversation messages"
         ariaLive="polite"
         ariaBusy={loading}
-        renderItem={(entry) => (
+        renderItem={(entry) => {
+          const pinned = pins.pins.some((pin) => pin.message.id === entry.id);
+          return (
           <DirectMessageMessageItem
             message={entry}
             peerId={peerId}
@@ -94,9 +100,15 @@ export function DirectMessageHistoryView({
             reactionGroup={reactions.groups.get(entry.id)}
             reactionPending={reactions.pending.has(entry.id)}
             onToggleReaction={reactions.toggle}
+            pinAction={!readOnly && !replyDisabled && !entry.deletedAt ? {
+              pinned,
+              disabled: !pins.loaded || Boolean(pins.pending) || (!pinned && pins.pins.length >= MAX_DIRECT_MESSAGE_PINS),
+              onToggle: () => { void pins.toggle(entry, !pinned); },
+            } : undefined}
             onReply={onReply}
           />
-        )}
+          );
+        }}
       />
       {mutations.error ? (
         <p className="direct-message-error" role="alert">

@@ -27,14 +27,16 @@ export function useDesktopMessages(accountId: string) {
       thread.refreshNewMessages();
       void thread.refreshDirectMessageSearch();
       void thread.reactions.refresh();
+      void thread.pins.refresh();
     }
-  }, [thread.refreshDirectMessageSearch, thread.refreshNewMessages, thread.reactions.refresh, workspace.refreshConversations, workspace.selectedId]);
+  }, [thread.refreshDirectMessageSearch, thread.refreshNewMessages, thread.reactions.refresh, thread.pins.refresh, workspace.refreshConversations, workspace.selectedId]);
   const onEventsConnected = useCallback(() => {
     void workspace.refreshConversations();
     thread.refreshNewMessages();
     void thread.refreshDirectMessageSearch();
     void thread.reactions.refresh();
-  }, [thread.refreshDirectMessageSearch, thread.refreshNewMessages, thread.reactions.refresh, workspace.refreshConversations]);
+    void thread.pins.refresh();
+  }, [thread.refreshDirectMessageSearch, thread.refreshNewMessages, thread.reactions.refresh, thread.pins.refresh, workspace.refreshConversations]);
   const onReadPositionChanged = useCallback((conversationId: string) => {
     if (workspace.selectedId?.toLowerCase() === conversationId.toLowerCase()) {
       thread.refreshNewMessages();

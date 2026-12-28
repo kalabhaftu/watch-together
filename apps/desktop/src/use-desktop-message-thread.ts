@@ -10,6 +10,7 @@ import { useDesktopDirectMessageMutations } from './useDesktopDirectMessageMutat
 import { useDesktopDirectMessageSearch } from './useDesktopDirectMessageSearch';
 import { useDesktopDirectMessageReply } from './use-desktop-direct-message-reply';
 import { useDesktopDirectMessageReactions } from './useDesktopDirectMessageReactions';
+import { useDesktopDirectMessagePins } from './useDesktopDirectMessagePins';
 
 export function useDesktopMessageThread({
   state,
@@ -40,6 +41,11 @@ export function useDesktopMessageThread({
     conversationId: selectedId,
     messages: history.messages,
     enabled: state === 'ready' && !history.loadingMessages && !peerDeleted,
+  });
+  const pins = useDesktopDirectMessagePins({
+    accountId,
+    conversationId: selectedId,
+    enabled: state === 'ready' && !peerDeleted,
   });
   const onMessageChanged = useCallback((message: DirectMessage) => {
     history.replaceMessage(message);
@@ -140,6 +146,7 @@ export function useDesktopMessageThread({
     peerReadSequence: history.peerReadSequence,
     mutations,
     reactions,
+    pins,
     search,
     refreshDirectMessageSearch: search.refreshActiveSearch,
     pendingMessages: outbox.items,

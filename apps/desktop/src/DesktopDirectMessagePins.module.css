@@ -1,0 +1,33 @@
+.pins {
+  position: relative;
+}
+
+.pins > summary {
+  cursor: pointer;
+  color: var(--watch-color-text-secondary);
+}
+
+.panel {
+  position: absolute;
+  z-index: 6;
+  inset-block-start: 100%;
+  inset-inline-end: 0;
+  width: min(320px, 75vw);
+  max-height: min(420px, 55vh);
+  overflow: auto;
+  padding: 12px;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: var(--watch-color-elevated);
+  box-shadow: var(--watch-shadow-elevated);
+}
+
+.panel > div {
+  padding-block: 8px;
+  border-bottom: 1px solid var(--watch-color-border);
+  overflow-wrap: anywhere;
+}
+
+.panel p {
+  margin: 4px 0;
+}

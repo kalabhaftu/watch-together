@@ -3,7 +3,7 @@ import { and, eq } from 'drizzle-orm';
 import type { DirectMessage } from '../../../../packages/contracts/direct-messages.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
-import { directMessageReactions, directMessages, messageAttachments, profiles } from '../database/schema.js';
+import { directMessagePins, directMessageReactions, directMessages, messageAttachments, profiles } from '../database/schema.js';
 import {
   DirectMessageConversationAccessService,
   type DirectMessageTransaction,
@@ -91,6 +91,7 @@ export class DirectMessageMutationsService {
         .returning({ id: directMessages.id });
       if (!deleted) throw new NotFoundException('Message not found.');
       await tx.delete(directMessageReactions).where(eq(directMessageReactions.messageId, messageId));
+      await tx.delete(directMessagePins).where(eq(directMessagePins.messageId, messageId));
       await tx
         .update(messageAttachments)
         .set({ status: 'cleanup_pending' })

@@ -15,6 +15,8 @@ import type {
 import type { DirectMessageOutboxItem } from './direct-message-outbox';
 import { DirectMessageComposer } from './direct-message-composer';
 import { DirectMessageHistoryView } from './direct-message-history-view';
+import { DirectMessagePinsPanel } from './direct-message-pins-panel';
+import { useDirectMessagePins } from './use-direct-message-pins';
 import { DirectMessageSearchPanel } from './direct-message-search-panel';
 import { DirectMessagePendingList } from './direct-message-pending-list';
 import { DirectMessageTypingIndicator } from './direct-message-typing-indicator';
@@ -98,6 +100,8 @@ export function DirectMessageThreadView({
   onRemovePending(clientMessageId: string): void | Promise<void>;
 }) {
   const [searchPeer, setSearchPeer] = useState<string | null>(null);
+  const pinsEnabled = canCompose && !blocking && !loading && !conversation.peer.isDeleted;
+  const pins = useDirectMessagePins({ conversationId: conversation.id, peerId: conversation.peer.id, enabled: pinsEnabled, messages });
   const searchOpen = searchPeer === conversation.id;
   const draftRef = useRef<HTMLTextAreaElement>(null);
   const handleReply = (message: DirectMessage) => {
@@ -146,6 +150,7 @@ export function DirectMessageThreadView({
         )}
       </header>
       {searchOpen && <DirectMessageSearchPanel search={search} peerId={conversation.peer.id} />}
+      {pinsEnabled && <DirectMessagePinsPanel key={conversation.id} pins={pins} />}
       <DirectMessageHistoryView
         peerId={conversation.peer.id}
         peerDisplayName={conversation.peer.displayName}
@@ -160,6 +165,7 @@ export function DirectMessageThreadView({
         historyRef={historyRef}
         mutations={mutations}
         reactions={reactions}
+        pins={pins}
         onLoadOlder={onLoadOlder}
         onRetry={onRetryHistory}
         onReply={handleReply}

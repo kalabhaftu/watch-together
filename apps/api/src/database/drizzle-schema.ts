@@ -1,6 +1,7 @@
 import { notificationFcmDevices, notificationFcmOutbox } from './notification-fcm.schema.js';
 import { authChallenges, authEmailOutbox, sessions } from './auth.schema.js';
 import { directMessageReactions } from './direct-message-reactions.schema.js';
+import { directMessagePins } from './direct-message-pins.schema.js';
 import { directCalls } from './direct-calls.schema.js';
 import {
   directConversations,
@@ -63,6 +64,7 @@ export const schema = {
   directCalls,
   directMessages,
   directMessageReactions,
+  directMessagePins,
   directMessageReadPositions,
   sessions,
   authChallenges,

@@ -1,5 +1,9 @@
 # Progress
 
+**Shared direct-message pins and conditional notifications**
+
+Web and desktop now let either active conversation participant pin or unpin messages for both. The API enforces current friendship, a 50-pin limit, and deletion cleanup. Migration 0102 is generated and has not been applied to a live database. Notification pages now support authorized ETag revalidation with a bounded Web memory cache. See [ADR 0278](decisions/0278-direct-message-pins.md) and [ADR 0277](decisions/0277-conditional-notification-pages.md).
+
 **Piano keyboard layout and focus**
 
 Fixed corrupted activity punctuation and piano controls. Web and desktop piano now use two rows on wider screens, with octave navigation and selectable keyboard rows. Piano focus prevents playback fullscreen shortcuts from intercepting notes. Web and desktop TypeScript checks and the desktop Vite build passed. Visual and audio behavior remain unverified on devices.

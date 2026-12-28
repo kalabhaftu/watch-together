@@ -1,5 +1,9 @@
 # Next steps
 
+**Direct-message pins and notification revalidation**
+
+Apply migration 0102 only during an authorized deployment. When runtime verification is scheduled, check shared pin permissions and cleanup, reconnect refresh, and notification cache isolation across account changes.
+
 **Piano keyboard layout and focus**
 
 Check piano rows at desktop and phone widths, play F and other shortcuts with the piano focused, and confirm fullscreen still works from its button.

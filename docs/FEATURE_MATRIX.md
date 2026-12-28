@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Direct-message pins and notification revalidation**
+
+Web and desktop implement shared direct-message pins. The API checks active friendship, limits each conversation to 50 pins, and removes pins on message deletion. Migration 0102 is pending application. Web notification pages use account-bound ETags and a bounded in-memory cache. Runtime behavior remains unverified.
+
 **Piano keyboard layout and focus**
 
 The shared Web and desktop piano adapts to one or two rows. Keyboard input supports F as a note and keeps playback shortcuts out of the focused piano. TypeScript and desktop Vite build passed. Device behavior remains unverified.

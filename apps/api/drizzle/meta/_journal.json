@@ -715,6 +715,13 @@
       "when": 1798468550277,
       "tag": "0101_discovery_privacy",
       "breakpoints": true
+    },
+    {
+      "idx": 102,
+      "version": "7",
+      "when": 1798479026122,
+      "tag": "0102_direct_message_pins",
+      "breakpoints": true
     }
   ]
 }
