@@ -26,6 +26,9 @@ internal fun DmMessageActions(
     onReact: (String, Boolean) -> Unit,
     onEdit: () -> Unit,
     onDelete: () -> Unit,
+    pinned: Boolean = false,
+    pinEnabled: Boolean = false,
+    onTogglePin: (() -> Unit)? = null,
 ) {
     var menu by remember { mutableStateOf(false) }
     var pickingReaction by remember { mutableStateOf(false) }
@@ -35,6 +38,13 @@ internal fun DmMessageActions(
         }
         DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
             DropdownMenuItem(text = { Text("Reply") }, onClick = { menu = false; onReply() })
+            if (onTogglePin != null) {
+                DropdownMenuItem(
+                    text = { Text(if (pinned) "Unpin message" else "Pin message") },
+                    enabled = pinEnabled,
+                    onClick = { menu = false; onTogglePin() },
+                )
+            }
             DropdownMenuItem(text = { Text("Add reaction") }, onClick = {
                 menu = false
                 pickingReaction = true

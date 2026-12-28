@@ -129,6 +129,14 @@ fun DmThreadView(
         onDispose { if (controller.hasSnapshot) saveThread(controller.snapshot()) }
     }
     LaunchedEffect(controller) { controller.loadInitial() }
+    LaunchedEffect(controller, isReadOnly) {
+        if (!isReadOnly) {
+            while (true) {
+                controller.pins.refresh()
+                delay(30_000)
+            }
+        }
+    }
 
     LaunchedEffect(controller.peerTyping) {
         if (controller.peerTyping) {
@@ -156,6 +164,7 @@ fun DmThreadView(
                     } else {
                         connectedOnce = true
                     }
+                    controller.pins.refresh()
                 }
             },
             onEvent = controller::handleSseEvent,
@@ -184,6 +193,8 @@ fun DmThreadView(
                 WatchBanner(message = msg, isError = controller.bannerIsError)
             }
         }
+
+        if (!isReadOnly) DirectMessagePinsPanel(controller.pins)
 
         if (controller.showSearch) {
             DmSearchBar(
@@ -279,6 +290,10 @@ fun DmThreadView(
                             message = msg,
                             isOwn = msg.sender.userId.equals(currentUserId, ignoreCase = true),
                             isReadOnly = isReadOnly,
+                            pinned = controller.pins.isPinned(msg.id),
+                            pinEnabled = controller.pins.loaded && controller.pins.pending == null &&
+                                (controller.pins.isPinned(msg.id) || controller.pins.pins.size < MAX_DIRECT_MESSAGE_PINS),
+                            onTogglePin = { controller.pins.toggle(msg, !controller.pins.isPinned(msg.id)) },
                             peerReadSequence = controller.peerReadSequence,
                             reactions = controller.reactionsByMessage[msg.id.lowercase()].orEmpty(),
                             attachmentBaseUrl = controller.attachmentBaseUrl,

@@ -1,5 +1,9 @@
 # Progress
 
+**Android message pins and notification revalidation**
+
+Android now supports shared direct-message pins with access-revocation handling, conditional private notification pages and responsive piano keyboard controls. Offline assembly, unit checks and lint passed. The APK installed on the Tecno device. Home, room, chat, activity picker and notification navigation were inspected across the recent builds. Live pin synchronization and piano audio remain unverified.
+
 **Android call recovery and shared previews**
 
 Calls now reflect LiveKit reconnection and cancel pending joins safely. Shared links have a sandboxed preview and external fallback, media processing refreshes while active, and browser owner controls sit below the viewport. Offline assembly, unit checks and lint passed. The APK installed on the Tecno device. The notification shade prevented inspection of the new screens.

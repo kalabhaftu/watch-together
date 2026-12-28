@@ -43,6 +43,7 @@ internal class DmThreadController(
     private val onMessagesRead: () -> Unit,
     cached: DmThreadSnapshot? = null,
 ) {
+    val pins = DmMessagePins(conversationId, repository.pins, scope, !isReadOnly)
     var messages by mutableStateOf(cached?.messages.orEmpty())
     var nextCursor by mutableStateOf(cached?.nextCursor)
     private var newestPageCursor = cached?.newestPageCursor
@@ -331,7 +332,10 @@ internal class DmThreadController(
     fun saveEdit(messageId: String, newContent: String) {
         scope.launch {
             runCatching { repository.editMessage(conversationId, messageId, newContent, currentUserId) }
-                .onSuccess { edited -> messages = messages.map { if (it.id == edited.id) edited else it } }
+                .onSuccess { edited ->
+                    messages = messages.map { if (it.id == edited.id) edited else it }
+                    pins.refresh()
+                }
                 .onFailure { setStatus(it.message ?: "Edit failed.", isError = true) }
         }
     }
@@ -339,7 +343,7 @@ internal class DmThreadController(
     fun deleteMessage(messageId: String) {
         scope.launch {
             runCatching { repository.deleteMessage(conversationId, messageId) }
-                .onSuccess { refreshChanged(messageId) }
+                .onSuccess { refreshChanged(messageId); pins.refresh() }
                 .onFailure { setStatus(it.message ?: "Delete failed.", isError = true) }
         }
     }
@@ -406,9 +410,13 @@ internal class DmThreadController(
             is DmConversationEvent.ReadPositionChanged -> fetchUpdates()
             is DmConversationEvent.MessageChange -> {
                 refreshChanged(event.messageId)
+                pins.refresh()
                 refreshActiveSearch()
             }
-            is DmConversationEvent.AccessRevoked -> setStatus(event.message, isError = true)
+            is DmConversationEvent.AccessRevoked -> {
+                pins.revoke(event.message)
+                setStatus(event.message, isError = true)
+            }
         }
     }
 }

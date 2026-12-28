@@ -47,7 +47,7 @@ sealed interface DmConversationEvent {
 private data class CreateDmConversationBody(val userId: String)
 
 @Serializable
-private data class WireMessageAttachment(
+internal data class WireMessageAttachment(
     val id: String,
     val fileName: String,
     val mediaType: String = "application/octet-stream",
@@ -68,7 +68,7 @@ private data class WireMessageAttachment(
 }
 
 @Serializable
-private data class WireDirectMessage(
+internal data class WireDirectMessage(
     val id: String,
     val conversationId: String,
     val sequence: Long,
@@ -153,6 +153,7 @@ class DirectMessagesRepository(
     sse: WatchSseClient,
 ) {
     private val realtime = DirectMessageRealtime(http, sse)
+    internal val pins = DirectMessagePinsRepository(http)
 
     suspend fun listConversations(): List<DirectMessageSummary> =
         http.get<DirectMessageConversationsResponse>("/direct-messages/conversations").conversations

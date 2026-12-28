@@ -63,6 +63,9 @@ internal fun DmMessageBubble(
     onRequestDelete: () -> Unit,
     onPreviewImage: (MessageAttachment) -> Unit,
     onDownloadAttachment: (MessageAttachment) -> Unit,
+    pinned: Boolean = false,
+    pinEnabled: Boolean = false,
+    onTogglePin: (() -> Unit)? = null,
 ) {
     var editing by remember(message.id) { mutableStateOf(false) }
     var editDraft by remember(message.id, message.content) { mutableStateOf(message.content) }
@@ -100,6 +103,7 @@ internal fun DmMessageBubble(
                         text = buildString {
                             append(timestamp)
                             if (message.editedAt != null && !isDeleted) append(" · Edited")
+                            if (pinned && !isDeleted) append(" · Pinned")
                         },
                         fontSize = 11.sp,
                         color = WatchColors.textMuted,
@@ -233,6 +237,9 @@ internal fun DmMessageBubble(
                                     editing = true
                                 },
                                 onDelete = onRequestDelete,
+                                pinned = pinned,
+                                pinEnabled = pinEnabled,
+                                onTogglePin = onTogglePin,
                             )
                         } else {
                             Box(Modifier.size(1.dp))

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android message pins and notification revalidation**
+
+Android provides shared message pins, session-scoped notification revalidation and responsive piano controls. Offline build, unit checks and lint passed. Installation and basic navigation passed on the Tecno device. Live cross-client pin updates and audio remain unverified.
+
 **Android call recovery and shared previews**
 
 Android handles SDK reconnection events, previews shared links in a restricted WebView and polls active processing jobs. Offline build, unit checks and lint passed. Installation succeeded. Live call recovery and preview behavior remain unverified.

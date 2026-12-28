@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -39,7 +40,10 @@ private fun blackKey(pitch: Int) = pitch % 12 in setOf(1, 3, 6, 8, 10)
 private fun noteName(pitch: Int) = "${noteNames[pitch % 12]}${pitch / 12 - 1}"
 
 @Composable
-internal fun PianoKeyboard(first: Int, last: Int, enabled: Boolean, recentPitch: Int?, onNote: (Int) -> Unit) {
+internal fun PianoKeyboard(
+    first: Int, last: Int, enabled: Boolean, recentPitch: Int?,
+    keyLabels: Map<Int, String>, onNote: (Int) -> Unit,
+) {
     val keys = remember(first, last) {
         var whites = 0
         (first..last).map { pitch ->
@@ -99,9 +103,14 @@ internal fun PianoKeyboard(first: Int, last: Int, enabled: Boolean, recentPitch:
                     },
                 contentAlignment = Alignment.BottomCenter,
             ) {
-                if (!key.black && key.pitch % 12 == 0 && unit >= 20.dp) {
-                    Text(noteName(key.pitch), Modifier.padding(bottom = 8.dp), color = Color(0xFF333333),
-                        fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                Column(horizontalAlignment = Alignment.CenterHorizontally, modifier = Modifier.padding(bottom = 8.dp)) {
+                    if (!key.black && key.pitch % 12 == 0 && unit >= 20.dp) {
+                        Text(noteName(key.pitch), color = Color(0xFF333333), fontSize = 10.sp, fontWeight = FontWeight.Medium)
+                    }
+                    keyLabels[key.pitch]?.let { label ->
+                        Text(label, color = if (key.black) Color.White else Color(0xFF333333),
+                            fontSize = 10.sp, fontWeight = FontWeight.Bold, maxLines = 1)
+                    }
                 }
             }
         }

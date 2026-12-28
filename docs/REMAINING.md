@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android message pins and notification revalidation**
+
+The latest APK installed and basic navigation passed. Cross-account pins, live call recovery, processed playback, browser media and piano audio remain unverified.
+
 **Android call recovery and shared previews**
 
 The latest APK installed successfully. The device notification shade was open during inspection. Live call media, shared-link framing and browser recovery still need runtime verification.
@@ -14,7 +18,7 @@ Visual layout, physical keyboard input and shared audio need manual verification
 
 **Android processed sharing and activity controls**
 
-The latest APK awaits device installation after ADB disconnected. Processed room playback, shared-browser connection and arcade interaction remain unverified at runtime.
+The APK has since been installed. Processed sharing, browser reconnection and arcade interactions still need live verification.
 
 **Desktop microphone level and signed installers**
 
@@ -62,7 +66,7 @@ Other partial operations still need detailed coverage. Account-export schemas ar
 
 **Android chat, playback and watchlist parity**
 
-The latest APK awaits installation after ADB disconnected. Live room moderation, attachment retry, PiP, source search, discovery privacy and conditional watchlist behavior remain unverified.
+The app has since been installed and room navigation checked. Live moderation, attachment retry, PiP, discovery privacy and conditional watchlist behavior remain unverified.
 
 **Readiness and upload coordination**
 

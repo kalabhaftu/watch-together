@@ -1,5 +1,9 @@
 # Next steps
 
+**Android message pins and notification revalidation**
+
+Verify shared pins with two authorized accounts, notification revalidation against the updated API and piano audio on a device. Live call and processed playback checks remain open.
+
 **Android call recovery and shared previews**
 
 Check call reconnection, shared-link framing, browser controls and processing updates on the installed device when it is available for interaction.
@@ -14,7 +18,7 @@ Check piano rows at desktop and phone widths, play F and other shortcuts with th
 
 **Android processed sharing and activity controls**
 
-Install the latest APK when ADB reconnects. Verify processed sharing, browser reconnection and arcade interaction in a room.
+Verify processed sharing, browser reconnection and arcade interaction on the installed device.
 
 **Desktop microphone level and signed installers**
 
@@ -62,7 +66,7 @@ Continue filling explicitly partial operation schemas from their runtime contrac
 
 **Android chat, playback and watchlist parity**
 
-Reconnect ADB and install the latest APK. Verify multi-file uploads and retry, moderation and pins, PiP geometry, source search, discovery privacy and conditional watchlist recovery on the device against the updated API.
+When runtime verification is scheduled, check multi-file uploads, moderation, PiP, source search and conditional watchlists against the updated API.
 
 **Readiness and upload coordination**
 
