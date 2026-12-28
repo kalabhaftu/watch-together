@@ -1,5 +1,9 @@
 # Progress
 
+**Web private-library drag and drop**
+
+The Web library accepts one dropped video and starts the existing private resumable upload flow. The file picker remains available. Multiple files and empty files are rejected. Interactive browser behavior remains unverified.
+
 **Private media deletion schedules and HLS stream copy**
 
 Web owners can opt into permanent deletion of a private video between one minute and 365 days ahead, or remove the schedule before deletion starts. The API claims due assets and retries interrupted cleanup. Migration 0100 is required. Desktop and Android accept the new response field. The processor can copy compatible H.264 video after a bounded keyframe check and validates output before promotion.

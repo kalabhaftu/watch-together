@@ -1,5 +1,9 @@
 # Next steps
 
+**Web private-library drag and drop**
+
+Verify a dropped video, invalid and multiple-file drops, and the keyboard file picker in supported browsers.
+
 **Private media deletion schedules and HLS stream copy**
 
 Apply migration 0100 before deploying the API. Verify owner authorization, cancellation before claim, retry after interrupted deletion, and stream-copy fallback on representative media in an authorized environment. See [ADR 0258](decisions/0258-private-media-deletion-schedule.md) and [ADR 0259](decisions/0259-hls-stream-copy-eligibility.md).

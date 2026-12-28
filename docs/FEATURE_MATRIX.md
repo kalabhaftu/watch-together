@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web private-library drag and drop**
+
+Web supports dropping a single video into the private library upload area. Upload validation, progress and recovery use the existing upload flow. Browser interaction remains unverified.
+
 **Private media deletion schedules and HLS stream copy**
 
 Web supports opt-in per-video deletion schedules. The API owns authorization and retryable cleanup. Desktop and Android accept the schedule field. HLS processing can copy compatible video after bounded validation, with encoding fallback. Live behavior remains unverified. See [ADR 0258](decisions/0258-private-media-deletion-schedule.md) and [ADR 0259](decisions/0259-hls-stream-copy-eligibility.md).

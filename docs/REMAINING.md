@@ -1,5 +1,9 @@
 # Remaining work
 
+**Web private-library drag and drop**
+
+Browser interaction and interrupted-upload recovery after a drop remain unverified.
+
 **Private media deletion schedules and HLS stream copy**
 
 Migration 0100 and live filesystem, concurrency and FFmpeg verification remain outstanding. Schedule editing is currently Web-only. See [ADR 0258](decisions/0258-private-media-deletion-schedule.md) and [ADR 0259](decisions/0259-hls-stream-copy-eligibility.md).

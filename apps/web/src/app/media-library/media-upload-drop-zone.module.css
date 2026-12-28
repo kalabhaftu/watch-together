@@ -1,0 +1,22 @@
+.zone {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: .65rem;
+  padding: .85rem 1rem;
+  border: 1px dashed var(--watch-color-text-muted);
+  border-radius: var(--watch-radius-medium);
+  color: var(--watch-color-text-secondary);
+  font-size: var(--watch-font-small);
+}
+
+.dragging {
+  border-color: var(--watch-color-focus);
+  background: rgb(255 255 255 / 6%);
+}
+
+.zone p {
+  flex-basis: 100%;
+  margin: 0;
+}

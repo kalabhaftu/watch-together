@@ -10,6 +10,7 @@ import { formatMediaBytes } from './media-library-format';
 import { MediaAssetList, MediaUploadList } from './media-library-item-list';
 import { useMediaLibrary } from './use-media-library';
 import { ContentSkeleton } from '../ui/content-skeleton';
+import { MediaUploadDropZone } from './media-upload-drop-zone';
 import styles from './media-library.module.css';
 
 function friendlyPanelError(error: string, state: string): string {
@@ -104,6 +105,11 @@ export function MediaLibraryPanel() {
       <p className={styles.uploadHint}>
         Private until shared. MP4 and WebM play here. Other accepted files are download-only.
       </p>
+      <MediaUploadDropZone
+        disabled={library.busyAction !== null}
+        onChoose={() => openPicker()}
+        onFile={(file) => void library.startUpload(file)}
+      />
 
       <div className={styles.quota}>
         <div className={styles.quotaLabel}>
