@@ -1,5 +1,9 @@
 # Progress
 
+**Web installation guidance**
+
+Help offers a user-initiated install prompt where supported and manual guidance otherwise. Web typecheck, build and asset budgets passed. Browser installation remains unverified. See [ADR 0241](decisions/0241-web-install-guidance.md).
+
 **Desktop playback completion and SSE schemas**
 
 Desktop uses the owner-authorized completion operation for native and YouTube playback. OpenAPI describes room and direct-message event payloads through x-sse-events. Desktop TypeScript and offline Cargo check, API typecheck and build passed. Native playback and served OpenAPI remain unverified. See [ADR 0240](decisions/0240-desktop-completion-and-event-schemas.md).

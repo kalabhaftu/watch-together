@@ -1,6 +1,7 @@
 import type { Metadata } from 'next';
 import Link from 'next/link';
 import { HelpTopics } from './help-topics';
+import { PwaInstallHelp } from '../pwa/install-help';
 
 export const metadata: Metadata = {
   title: 'Help and FAQ — Watch',
@@ -24,9 +25,11 @@ export default function HelpPage() {
             <li><a href="#playback">Playback</a></li>
             <li><a href="#permissions">Room permissions</a></li>
             <li><a href="#availability">Feature availability</a></li>
+            <li><a href="#install">Install Watch</a></li>
           </ul>
         </nav>
         <HelpTopics />
+        <PwaInstallHelp />
         <p className="legal-back-link"><Link href="/">Back to Watch</Link></p>
       </article>
     </main>

@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { ServiceWorkerRegistration } from './service-worker-registration';
+import { PwaInstallProvider } from './pwa/install-provider';
 import { ToastProvider } from './ui/toast-provider';
 import { ConfirmationProvider } from './ui/confirmation-provider';
 import { LocalFilePlaybackSessionProvider } from './rooms/local-file-playback-session';
@@ -37,11 +38,11 @@ export default function RootLayout({ children }: Readonly<{ children: React.Reac
   return (
     <html lang="en">
       <body>
-        <LocalFilePlaybackSessionProvider>
+        <PwaInstallProvider><LocalFilePlaybackSessionProvider>
           <ViewerProvider><DirectCallsProvider>
             <ToastProvider><ConfirmationProvider>{children}</ConfirmationProvider></ToastProvider>
           </DirectCallsProvider></ViewerProvider>
-        </LocalFilePlaybackSessionProvider>
+        </LocalFilePlaybackSessionProvider></PwaInstallProvider>
         <ServiceWorkerRegistration />
       </body>
     </html>

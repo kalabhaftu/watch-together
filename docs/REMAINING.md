@@ -1,5 +1,9 @@
 # Remaining work
 
+**Web installation guidance**
+
+Browser installation and standalone launch remain unverified. See [ADR 0241](decisions/0241-web-install-guidance.md).
+
 **Desktop completion and SSE schemas**
 
 Native playback and served OpenAPI delivery remain unverified. See [ADR 0240](decisions/0240-desktop-completion-and-event-schemas.md).

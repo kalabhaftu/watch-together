@@ -1,5 +1,9 @@
 # Next steps
 
+**Web installation guidance**
+
+Verify install, dismissal and standalone launch over HTTPS in supported browsers. See [ADR 0241](decisions/0241-web-install-guidance.md).
+
 **Desktop completion and SSE schemas**
 
 Verify desktop queue transitions and final pause in a live room. Inspect served OpenAPI and confirm event payloads during reconnect. See [ADR 0240](decisions/0240-desktop-completion-and-event-schemas.md).

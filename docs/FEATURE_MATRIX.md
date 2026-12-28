@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web installation guidance**
+
+Help exposes the browser install prompt when available and explains manual installation. Web typecheck, build and asset budgets passed. Browser installation remains unverified. See [ADR 0241](decisions/0241-web-install-guidance.md).
+
 **Desktop playback completion and SSE schemas**
 
 Desktop native and YouTube players use the owner-authorized completion operation. OpenAPI includes per-event schemas for room and direct-message streams. Desktop TypeScript and offline Cargo check and API build passed. Runtime delivery remains unverified. See [ADR 0240](decisions/0240-desktop-completion-and-event-schemas.md).
