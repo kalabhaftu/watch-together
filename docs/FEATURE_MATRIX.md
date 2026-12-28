@@ -1,5 +1,9 @@
 # Feature matrix
 
+**HTTP request correlation**
+
+The API generates a request ID for each request and includes it in response headers and server-error events when available. API typecheck and build passed. Streaming headers and proxy propagation remain unverified. See [ADR 0220](decisions/0220-http-request-correlation.md).
+
 **Local browser performance diagnostics**
 
 The connection page can observe document navigation and rendering timings locally on request. Web typecheck, production build and asset budgets passed. Browser behavior and representative device measurements remain unverified. See [performance](PERFORMANCE.md).

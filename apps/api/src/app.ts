@@ -1,4 +1,5 @@
 import type { IncomingMessage } from 'node:http';
+import { randomUUID } from 'node:crypto';
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
@@ -10,6 +11,8 @@ import { HttpMetricsService } from './observability/http-metrics.service.js';
 export async function createApp(): Promise<NestFastifyApplication> {
   const adapter = new FastifyAdapter({
     bodyLimit: MEDIA_UPLOAD_PART_BYTES,
+    requestIdHeader: false,
+    genReqId: () => randomUUID(),
     rewriteUrl: (request: IncomingMessage) => rewriteVersionedApiUrl(request.url ?? '/'),
   });
   adapter.getInstance().addContentTypeParser(
@@ -21,7 +24,8 @@ export async function createApp(): Promise<NestFastifyApplication> {
     adapter,
   );
   const metrics = app.get(HttpMetricsService);
-  adapter.getInstance().addHook('onRequest', (request, _reply, done) => {
+  adapter.getInstance().addHook('onRequest', (request, reply, done) => {
+    reply.header('X-Request-Id', request.id);
     metrics.begin(request);
     done();
   });

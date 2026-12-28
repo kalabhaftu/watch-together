@@ -15,7 +15,7 @@ export class HttpErrorFilter implements ExceptionFilter {
     const base = new BaseExceptionFilter(adapter);
     const http = host.switchToHttp();
     const response = http.getResponse();
-    const request = http.getRequest<{ method?: string; routeOptions?: { url?: string } }>();
+    const request = http.getRequest<{ id?: string; method?: string; routeOptions?: { url?: string } }>();
 
     if (exception instanceof HttpException) {
       if (exception.getStatus() >= 500) this.record(exception, request, response, exception.getStatus());
@@ -34,7 +34,7 @@ export class HttpErrorFilter implements ExceptionFilter {
     base.catch(new InternalServerErrorException(), host);
   }
 
-  private record(exception: unknown, request: { method?: string; routeOptions?: { url?: string } }, response: unknown, status: number): void {
+  private record(exception: unknown, request: { id?: string; method?: string; routeOptions?: { url?: string } }, response: unknown, status: number): void {
     const id = this.events.record(exception, request, status);
     const adapter = this.adapterHost.httpAdapter;
     if (id && !adapter.isHeadersSent(response)) adapter.setHeader(response, 'X-Error-Id', id);
