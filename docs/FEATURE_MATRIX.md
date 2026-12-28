@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Private media recovery tooling**
+
+Database and private-media recovery procedures are documented. Media restore requires a verified manifest and a new isolated destination. Real recovery remains unverified. See [ADR 0261](decisions/0261-private-media-recovery.md).
+
 **Web private-library drag and drop**
 
 Web supports dropping a single video into the private library upload area. Upload validation, progress and recovery use the existing upload flow. Browser interaction remains unverified.

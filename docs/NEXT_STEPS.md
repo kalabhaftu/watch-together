@@ -1,5 +1,9 @@
 # Next steps
 
+**Private media recovery tooling**
+
+Rehearse a paired database and media backup and isolated restore using [the recovery runbook](DATABASE_RECOVERY.md). Verify references, permissions and representative media before cutover.
+
 **Web private-library drag and drop**
 
 Verify a dropped video, invalid and multiple-file drops, and the keyboard file picker in supported browsers.

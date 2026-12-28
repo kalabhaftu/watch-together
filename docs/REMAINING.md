@@ -1,5 +1,9 @@
 # Remaining work
 
+**Private media recovery tooling**
+
+An actual paired restore, access-control verification and encrypted off-host retention remain outstanding. See [ADR 0261](decisions/0261-private-media-recovery.md).
+
 **Web private-library drag and drop**
 
 Browser interaction and interrupted-upload recovery after a drop remain unverified.
