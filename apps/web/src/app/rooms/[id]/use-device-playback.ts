@@ -5,23 +5,9 @@ import { playbackSourceKey, type PlaybackSnapshot } from '../../playback-contrac
 import { expectedPlaybackPositionSeconds } from './playback-sync-clock';
 import { useAutoDismiss } from './use-auto-dismiss';
 import { useVideoPlayIntent } from './use-video-play-intent';
+import { seekablePlaybackTarget } from './playback-seekable-target';
 
 const REMEMBERED_SOURCE_PREFIX = 'watch:room-media:';
-
-function seekableTarget(video: HTMLVideoElement, target: number): number | null {
-  if (!Number.isFinite(target)) return null;
-  try {
-    const ranges = video.seekable;
-    for (let index = 0; index < ranges.length; index += 1) {
-      const start = ranges.start(index);
-      const end = ranges.end(index);
-      if (target >= start - 0.05 && target <= end + 0.05) return Math.max(start, Math.min(end, target));
-    }
-  } catch {
-    // The media timeline may have changed while it was being inspected.
-  }
-  return null;
-}
 
 function readRememberedSource(roomId: string): string | null {
   if (typeof window === 'undefined') return null;
@@ -131,7 +117,7 @@ export function useDevicePlayback({
       target = Math.min(target, snapshot.isPlaying ? Math.max(0, video.duration - 0.05) : video.duration);
     }
     if (forceSeek) {
-      const seekable = seekableTarget(video, target);
+      const seekable = seekablePlaybackTarget(video, target);
       if (seekable === null) {
         setLocalMessage('The room position is outside this video’s current seekable range. Try again when more media is available.');
         return false;
@@ -157,7 +143,7 @@ export function useDevicePlayback({
         return false;
       }
     } else if (needsSeek) {
-      const seekable = seekableTarget(video, target);
+      const seekable = seekablePlaybackTarget(video, target);
       if (seekable === null) {
         if (forceSeek) {
           setLocalMessage('The room position is outside this video’s current seekable range. Try again when more media is available.');

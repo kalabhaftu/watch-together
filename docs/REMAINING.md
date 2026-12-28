@@ -1,5 +1,10 @@
 # Remaining work
 
+**Web guest-room recovery**
+
+Verify invite expiry and revocation, temporary network loss, prolonged disconnection and resumed native playback in a browser. Check screening schemas in the served OpenAPI document. See [ADR 0234](decisions/0234-guest-room-recovery.md).
+
+
 **Android system bars and buffering pauses**
 
 Verify the system status bar and cutout spacing on the unlocked Tecno. After API migration 0096, verify owner settings and sustained buffering with two signed-in room members.

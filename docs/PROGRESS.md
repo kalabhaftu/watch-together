@@ -1,5 +1,10 @@
 # Progress
 
+**Web guest-room recovery and screening API descriptions**
+
+Guest rooms retry transient failures with backoff, disable controls during reconnect, and clear cached room media after prolonged failed revalidation. Native guest video corrects drift and guards play attempts. OpenAPI now describes screening list, create, RSVP and cancel operations. API and Web builds, Web typecheck and asset budgets passed. Live guest reconnection and generated document delivery remain unverified. See [ADR 0234](decisions/0234-guest-room-recovery.md).
+
+
 **Android system status bar and buffering pauses**
 
 Android shows the platform status bar and reserves safe drawing space for system bars and cutouts. Room owners can configure buffering pauses, and foreground Media3 playback reports sustained buffering against the current room revision. Offline assembly, unit checks and lint passed. The APK installed on Tecno. The device was locked, so visual and live multi-client behavior remain unverified. Buffering requires API migration 0096. See [ADR 0233](decisions/0233-room-buffering-pause.md).

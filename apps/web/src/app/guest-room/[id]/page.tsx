@@ -8,7 +8,7 @@ export default async function GuestRoomPage({ params }: { params: Promise<{ id: 
   if (!isGuestRoomId(id)) notFound();
   return (
     <main className={styles.shell}>
-      <GuestRoom roomId={id} />
+      <GuestRoom key={id} roomId={id} />
     </main>
   );
 }

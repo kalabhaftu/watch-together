@@ -5,6 +5,7 @@ import { identityContracts } from './openapi-identity-contracts.js';
 import { roomContracts } from './openapi-room-contracts.js';
 import { sharedBrowserContracts } from './openapi-shared-browser-contracts.js';
 import { mediaLibraryContracts } from './openapi-media-library-contracts.js';
+import { screeningContracts } from './openapi-screening-contracts.js';
 
 // Schemas describe the HTTP boundary. Runtime validators remain authoritative.
 export type ApiSchema = Record<string, unknown>;
@@ -54,6 +55,7 @@ export const operationContracts: Record<string, OperationContract> = {
   ...roomContracts,
   ...sharedBrowserContracts,
   ...mediaLibraryContracts,
+  ...screeningContracts,
   'PlaybackEventsController.events': {
     responseMediaType: 'text/event-stream', response: { type: 'string' },
     description: 'Room playback, queue, chat and presence updates as server-sent events. Access is rechecked during the stream.',
