@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Desktop microphone level and Windows signing**
+
+Desktop source includes an outgoing microphone level control, unavailable during push-to-talk. The manually dispatched Windows packaging workflow optionally signs NSIS and MSI installers and verifies their checksums. Native audio behavior and actual certificate signing remain unverified.
+
 **Desktop window and microphone controls**
 
 Desktop source implements window-state persistence and visible/tray launch preferences. Windows adds opt-in global push-to-talk for connected room voice. Other desktop platforms do not offer the global shortcut. Offline locked Cargo and desktop TypeScript/Vite build passed. Installed Windows behavior remains unverified. See [ADR 0276](decisions/0276-desktop-window-and-push-to-talk.md).

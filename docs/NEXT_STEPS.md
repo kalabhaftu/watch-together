@@ -1,5 +1,9 @@
 # Next steps
 
+**Desktop microphone level and signed installers**
+
+When runtime verification is scheduled, check outgoing microphone level, mute and push-to-talk transitions. When signing is authorized and configured, verify the signed installer artifacts and their checksums.
+
 **Desktop window and push-to-talk**
 
 When native verification is scheduled, check window restoration, tray launch, shortcut conflicts, microphone permissions and release/cleanup in an installed Windows build.

@@ -5,6 +5,8 @@ import type { useDesktopRoomAudio } from './useDesktopRoomAudio';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import { DesktopPushToTalkControl } from './DesktopPushToTalkControl';
 import { useDesktopPushToTalk } from './useDesktopPushToTalk';
+import { DesktopMicrophoneLevelControl } from './DesktopMicrophoneLevelControl';
+import { useDesktopMicrophoneLevel } from './useDesktopMicrophoneLevel';
 import type { DataSaverMode } from '../../../packages/contracts/account-settings';
 import { CallEnd01Icon, Mic01Icon, MicOff01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -25,6 +27,7 @@ export function DesktopRoomVoice({ voice, accountId, accountQualityMode, account
   accountQualityLoading: boolean;
 }) {
   const pushToTalk = useDesktopPushToTalk(voice);
+  const microphoneLevel = useDesktopMicrophoneLevel(voice.room, voice.runMicrophoneOperation, !pushToTalk.enabled);
   const canControlMicrophone = voice.state === 'connected' || voice.state === 'reconnecting';
   const canJoin = voice.state === 'idle' || voice.state === 'disconnected' || voice.state === 'error';
   const localIdentity = voice.room?.localParticipant.identity;
@@ -69,6 +72,10 @@ export function DesktopRoomVoice({ voice, accountId, accountQualityMode, account
 
       <DesktopPushToTalkControl control={pushToTalk} connected={voice.state === 'connected'}
         busy={voice.state === 'joining' || voice.state === 'reconnecting'} />
+
+      {canControlMicrophone && (
+        <DesktopMicrophoneLevelControl control={microphoneLevel} pushToTalkEnabled={pushToTalk.enabled} />
+      )}
 
       {canControlMicrophone ? (
         <DesktopRoomMediaPanel

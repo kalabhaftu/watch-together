@@ -1,4 +1,5 @@
 import { LocalAudioTrack, Track, type Room } from 'livekit-client';
+import { DesktopMicrophoneLevelProcessor } from './desktop-microphone-level-processor';
 
 /** Acquire locally, then publish only after muting the track. */
 export async function prepareDesktopPttMicrophone(
@@ -42,5 +43,18 @@ export async function prepareDesktopPttMicrophone(
 export function silenceDesktopMicrophone(room: Room): void {
   // Close the media gate immediately, before queued SDK mute signaling completes.
   const track = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack;
-  if (track) track.mediaStreamTrack.enabled = false;
+  if (!track) return;
+  const processor = track.getProcessor();
+  if (processor instanceof DesktopMicrophoneLevelProcessor) processor.setInputEnabled(false);
+  track.mediaStreamTrack.enabled = false;
+}
+
+export function reopenDesktopMicrophone(room: Room): void {
+  const track = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack;
+  if (!track || track.isMuted || track.mediaStreamTrack.readyState !== 'live') {
+    throw new Error('Microphone access ended.');
+  }
+  const processor = track.getProcessor();
+  if (processor instanceof DesktopMicrophoneLevelProcessor) processor.setInputEnabled(true);
+  track.mediaStreamTrack.enabled = true;
 }

@@ -11,7 +11,7 @@ import {
   type LocalAudioTrack,
 } from 'livekit-client';
 import { desktopRoomAudioErrorMessage } from './desktop-room-audio-errors';
-import { prepareDesktopPttMicrophone, silenceDesktopMicrophone } from './desktop-ptt-microphone';
+import { prepareDesktopPttMicrophone, reopenDesktopMicrophone, silenceDesktopMicrophone } from './desktop-ptt-microphone';
 import { requestDesktopRoomLiveKitSession } from './desktop-room-livekit-client';
 
 export type DesktopRoomAudioState = 'idle' | 'joining' | 'connected' | 'reconnecting' | 'disconnected' | 'error';
@@ -247,12 +247,8 @@ export function useDesktopRoomAudio(roomId: string) {
           await room.localParticipant.setMicrophoneEnabled(!targetMuted);
           if (muteIntentRef.current) silenceDesktopMicrophone(room);
           else if (!targetMuted) {
-            const track = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack;
-            if (!track || track.isMuted || track.mediaStreamTrack.readyState !== 'live') {
-              throw new Error('Microphone access ended.');
-            }
             // An earlier release may have closed the media gate before SDK mute completed.
-            track.mediaStreamTrack.enabled = true;
+            reopenDesktopMicrophone(room);
           }
         } catch (cause) {
           if (roomRef.current !== room) return false;
@@ -277,6 +273,20 @@ export function useDesktopRoomAudio(roomId: string) {
   }, []);
 
   const toggleMute = useCallback(() => setMicrophoneMuted(!muteIntentRef.current), [setMicrophoneMuted]);
+
+  // Track processors and mute commands must not swap the sender concurrently.
+  const runMicrophoneOperation = useCallback((room: Room, operation: () => Promise<void>): Promise<void> => {
+    const command = muteCommandRef.current.catch(() => false).then(async () => {
+      if (roomRef.current !== room) throw new Error('The voice room has changed.');
+      try {
+        await operation();
+      } finally {
+        if (muteIntentRef.current) silenceDesktopMicrophone(room);
+      }
+    });
+    muteCommandRef.current = command.then(() => true, () => false);
+    return command;
+  }, []);
 
   const ensureMicrophoneMuted = useCallback(async (): Promise<boolean> => {
     const room = roomRef.current;
@@ -355,6 +365,7 @@ export function useDesktopRoomAudio(roomId: string) {
     join,
     leave,
     toggleMute,
+    runMicrophoneOperation,
     setMicrophoneMuted,
     ensureMicrophoneMuted,
     preparePushToTalkMicrophone,

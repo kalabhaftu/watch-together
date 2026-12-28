@@ -1,5 +1,9 @@
 # Remaining work
 
+**Desktop microphone level and signed installers**
+
+Verify microphone attenuation, mute during processor changes, and push-to-talk transitions on Windows. Run the optional signing workflow only with an authorized code-signing certificate and timestamp service. Signed automatic updates remain unimplemented.
+
 **Desktop window and push-to-talk**
 
 Verify window restoration across monitor/DPI changes, tray launch and recovery, shortcut conflicts, permission denial, quick press/release, and microphone cleanup on disconnect or exit in an installed Windows build. Global push-to-talk is Windows-only. Signed automatic updates remain open.
@@ -18,7 +22,7 @@ Activity stage layout and piano audio still need manual device checks. Older cli
 
 **Windows system notifications**
 
-Installed Windows toast delivery and shortcut lookup remain unverified. Other desktop operating systems have no native notification implementation. Desktop typechecking is currently blocked by errors in separately edited piano UI source.
+Installed Windows toast delivery and shortcut lookup remain unverified. Other desktop operating systems have no native notification implementation. Desktop TypeScript and the production build now pass.
 
 **Processing failure diagnostics**
 

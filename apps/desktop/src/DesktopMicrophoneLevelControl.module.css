@@ -1,0 +1,5 @@
+.section { display: grid; width: min(100%, 320px); min-width: 0; gap: 5px; }
+.label { display: flex; justify-content: space-between; gap: 8px; color: var(--watch-color-text-primary); font-size: var(--watch-font-caption); }
+.label span:last-child { color: var(--watch-color-text-muted); }
+.slider { width: 100%; margin: 0; accent-color: var(--watch-color-focus); }
+.section p { margin: 0; }

@@ -1,5 +1,9 @@
 # Progress
 
+**Desktop microphone level and installer signing**
+
+Desktop room voice now offers outgoing microphone attenuation when push-to-talk is off. The microphone processor shares the mute command queue and gates the capture input and processed output on mute. Manual Windows packaging can optionally Authenticode-sign installers and verify SHA-256 sidecars. Signing requires configured secrets and a timestamp service. Automatic updates remain open.
+
 **Desktop launch, window state and push-to-talk**
 
 The desktop app persists normal window bounds and maximized state, restores them against available monitors, and offers a device-local choice to open visibly or in the tray. Windows room voice now has opt-in global Ctrl+Shift+Space push-to-talk with session-fenced events and a muted microphone preparation path. The API OpenAPI descriptions now cover room queues, realtime media, viewer playheads, media picks, guest access and direct reactions/typing. API TypeScript, desktop TypeScript/Vite production build and offline locked Cargo check passed. Native Windows behavior remains unverified. See [ADR 0276](decisions/0276-desktop-window-and-push-to-talk.md).
@@ -14,7 +18,7 @@ Web and desktop activity controls now sit in the toolbar. The stage no longer re
 
 **Windows system notifications and media compatibility**
 
-The desktop app offers opt-in Windows toasts for new activity while running. It checks the installed Start menu identity and Windows notification settings, respects account preferences, and keeps notification text generic. Other desktop platforms do not offer this option. Offline locked Cargo check passed. Desktop TypeScript currently reports errors in the separately edited piano keyboard component. See [media compatibility](MEDIA_COMPATIBILITY.md) for source-based format and subtitle limits.
+The desktop app offers opt-in Windows toasts for new activity while running. It checks the installed Start menu identity and Windows notification settings, respects account preferences, and keeps notification text generic. Other desktop platforms do not offer this option. Offline locked Cargo check passed. The subsequent desktop TypeScript and Vite production build passed after the piano changes landed. See [media compatibility](MEDIA_COMPATIBILITY.md) for source-based format and subtitle limits.
 
 **Administrative processing diagnostics**
 
