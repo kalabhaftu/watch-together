@@ -1692,3 +1692,7 @@ Desktop TypeScript and offline Rust checks passed, as did the focused Web typech
 ### Desktop peer files and room relays
 
 Desktop can host and receive direct peer file ranges through room-authorized signaling and a native range bridge. It can also consume a Web or Android room HLS relay through a bounded authenticated native bridge. Peer capabilities are revoked when the desktop account or API origin changes. Desktop TypeScript and offline locked Cargo checks passed. Interactive playback and network recovery remain unverified. See [desktop room relay playback](decisions/0290-desktop-room-relay-playback.md).
+
+### Peer signaling recovery
+
+Redis signaling connections and commands now have bounded deadlines. A stalled connection fails the request and later requests can reconnect. The API TypeScript check passed. Runtime Redis recovery remains unverified. See [bounded peer signaling](decisions/0291-bounded-peer-signaling.md).

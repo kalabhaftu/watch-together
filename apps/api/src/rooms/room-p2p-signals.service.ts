@@ -1,35 +1,16 @@
 import { ConflictException, ForbiddenException, Injectable, NotFoundException, ServiceUnavailableException, type OnModuleDestroy } from '@nestjs/common';
-import { createClient } from '@redis/client';
 import { and, eq } from 'drizzle-orm';
 import { readP2pReceived, type P2pEnvelope, type P2pScope } from '../../../../packages/contracts/room-p2p-signals.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { roomMembers, roomPlayback, rooms } from '../database/schema.js';
 import { p2pIceServers } from './room-p2p-ice-servers.js';
+import { RoomP2pSignalStore } from './room-p2p-signal-store.js';
 
 @Injectable()
 export class RoomP2pSignalsService implements OnModuleDestroy {
-  private client: ReturnType<typeof createClient> | undefined;
-  private connecting: Promise<unknown> | undefined;
+  private readonly store = new RoomP2pSignalStore();
   constructor(private readonly database: DatabaseService, private readonly limiter: AuthRateLimiter) {}
-
-  private async redis() {
-    const url = process.env.REDIS_URL?.trim();
-    if (!url) throw new ServiceUnavailableException('Peer sharing requires Redis.');
-    if (!this.client) {
-      const parsed = new URL(url);
-      if (!['redis:', 'rediss:'].includes(parsed.protocol) || !parsed.hostname || parsed.search || parsed.hash)
-        throw new ServiceUnavailableException('Peer sharing is unavailable.');
-      this.client = createClient({ url, disableOfflineQueue: true, commandsQueueMaxLength: 256,
-        socket: { connectTimeout: 2000, reconnectStrategy: false } });
-      this.client.on('error', () => undefined);
-    }
-    if (!this.client.isReady) {
-      if (!this.connecting) this.connecting = this.client.connect().finally(() => { this.connecting = undefined; });
-      try { await this.connecting; } catch { this.client = undefined; throw new ServiceUnavailableException('Peer sharing is unavailable.'); }
-    }
-    return this.client!;
-  }
 
   private async access(roomId: string, userId: string, scope: P2pScope, target?: string) {
     return this.database.db.transaction(async (tx) => {
@@ -65,9 +46,7 @@ export class RoomP2pSignalsService implements OnModuleDestroy {
       throw new ForbiddenException('Invalid signaling role.');
     const payload = JSON.stringify({ peerId: input.peerId, senderUserId: userId, signal: input.signal });
     try {
-      const client = await this.redis();
-      await client.sendCommand(['EVAL', "redis.call('RPUSH',KEYS[1],ARGV[1]); redis.call('LTRIM',KEYS[1],-128,-1); redis.call('EXPIRE',KEYS[1],30); return 1",
-        '1', this.key(roomId, input, input.targetUserId, access.owner ? input.peerId : undefined), payload]);
+      await this.store.push(this.key(roomId, input, input.targetUserId, access.owner ? input.peerId : undefined), payload);
     } catch { throw new ServiceUnavailableException('Peer signaling is unavailable.'); }
     return { sent: true };
   }
@@ -78,10 +57,7 @@ export class RoomP2pSignalsService implements OnModuleDestroy {
     if (access.owner ? peerId !== undefined : peerId === undefined)
       throw new ForbiddenException('Invalid peer subscription.');
     try {
-      const client = await this.redis();
-      const rows = await client.sendCommand(['EVAL', "local a=redis.call('LRANGE',KEYS[1],0,7); redis.call('LTRIM',KEYS[1],8,-1); return a",
-        '1', this.key(roomId, scope, userId, peerId)]);
-      if (!Array.isArray(rows)) throw new Error();
+      const rows = await this.store.pop(this.key(roomId, scope, userId, peerId));
       const signals = rows.flatMap((row) => {
         try { const parsed = readP2pReceived(JSON.parse(String(row))); return parsed ? [parsed] : []; } catch { return []; }
       });
@@ -89,5 +65,5 @@ export class RoomP2pSignalsService implements OnModuleDestroy {
     } catch { throw new ServiceUnavailableException('Peer signaling is unavailable.'); }
   }
 
-  onModuleDestroy() { this.client?.destroy(); }
+  onModuleDestroy() { this.store.close(); }
 }
