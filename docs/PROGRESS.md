@@ -1,5 +1,9 @@
 # Progress
 
+**Media library API documentation**
+
+OpenAPI describes media uploads, byte-range playback and downloads, HLS assets and shared subtitles. The generator supports binary media types, headers and range responses. API typecheck and build passed. Runtime document delivery remains unverified. See [ADR 0227](decisions/0227-media-openapi.md).
+
 **Shared-browser API documentation**
 
 The generated OpenAPI document now describes browser start, status, control, stop and join responses. Join credentials remain in an HttpOnly cookie. API typecheck and build passed. See [ADR 0226](decisions/0226-shared-browser-openapi.md).

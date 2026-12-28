@@ -4,6 +4,7 @@ import { messageContracts } from './openapi-message-contracts.js';
 import { identityContracts } from './openapi-identity-contracts.js';
 import { roomContracts } from './openapi-room-contracts.js';
 import { sharedBrowserContracts } from './openapi-shared-browser-contracts.js';
+import { mediaLibraryContracts } from './openapi-media-library-contracts.js';
 
 // Schemas describe the HTTP boundary. Runtime validators remain authoritative.
 export type ApiSchema = Record<string, unknown>;
@@ -30,9 +31,13 @@ const fcmToken = object({ token: { type: 'string', minLength: 32, maxLength: 409
 
 export type OperationContract = {
   body?: ApiSchema;
+  bodyMediaType?: string;
+  noBody?: boolean;
   response?: ApiSchema;
-  responseMediaType?: 'text/event-stream';
+  responseMediaType?: string | string[];
+  supportsByteRanges?: boolean;
   query?: { name: string; schema: ApiSchema; description?: string; required?: boolean }[];
+  headers?: { name: string; schema: ApiSchema; description?: string; required?: boolean }[];
   description?: string;
 };
 
@@ -48,6 +53,7 @@ export const operationContracts: Record<string, OperationContract> = {
   ...identityContracts,
   ...roomContracts,
   ...sharedBrowserContracts,
+  ...mediaLibraryContracts,
   'PlaybackEventsController.events': {
     responseMediaType: 'text/event-stream', response: { type: 'string' },
     description: 'Room playback, queue, chat and presence updates as server-sent events. Access is rechecked during the stream.',

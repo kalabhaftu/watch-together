@@ -84,14 +84,21 @@ export class OpenApiDocumentService {
               parameters.push({ name: match[1], in: 'path', required: true, schema: { type: 'string' } });
             }
             for (const query of contract?.query ?? []) parameters.push({ ...query, in: 'query', required: query.required ?? false });
+            for (const header of contract?.headers ?? []) parameters.push({ ...header, in: 'header', required: header.required ?? false });
+            const responseTypes = contract?.responseMediaType ?? 'application/json';
+            const content = contract?.response ? Object.fromEntries(
+              (Array.isArray(responseTypes) ? responseTypes : [responseTypes]).map((type) => [type, { schema: contract.response }]),
+            ) : undefined;
             const responses: Record<string, unknown> = {
               [success]: {
                 description: success === '204' ? 'No content' : 'Successful response',
-                ...(contract?.response && success !== '204' ? {
-                  content: { [contract.responseMediaType ?? 'application/json']: { schema: contract.response } },
-                } : {}),
+                ...(content && success !== '204' ? { content } : {}),
               },
               default: { description: 'Request failed. The status and response depend on the operation.' },
+              ...(contract?.supportsByteRanges ? {
+                '206': { description: 'Requested byte range', ...(content ? { content } : {}) },
+                '416': { description: 'Requested byte range is not satisfiable' },
+              } : {}),
             };
             const hasBody = Object.keys(args).some((key) => key.startsWith('3:'));
             const routeItem = routes[path] ??= {};
@@ -101,14 +108,14 @@ export class OpenApiDocumentService {
               security: securityFor(operation),
               ...(contract?.description ? { description: contract.description } : {}),
               ...(parameters.length ? { parameters } : {}),
-              ...(contract?.body || hasBody ? {
+              ...(!contract?.noBody && (contract?.body || hasBody) ? {
                 requestBody: {
                   required: !!contract?.body,
-                  content: { 'application/json': { schema: contract?.body ?? {} } },
+                  content: { [contract?.bodyMediaType ?? 'application/json']: { schema: contract?.body ?? {} } },
                 },
               } : {}),
               responses,
-              ...(!contract?.body && hasBody || !contract?.response ? { 'x-schema-coverage': 'partial' } : {}),
+              ...((!contract?.noBody && !contract?.body && hasBody) || !contract?.response ? { 'x-schema-coverage': 'partial' } : {}),
             };
           }
         }
