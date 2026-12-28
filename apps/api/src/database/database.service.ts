@@ -10,6 +10,7 @@ import { databaseUrl } from '../config.js';
 import * as schema from './schema.js';
 
 export type ApplicationDatabase = NodePgDatabase<typeof schema>;
+const DATABASE_POOL_MAX = 10;
 
 function safeDatabaseErrorCode(error: unknown): string | null {
   if (typeof error !== 'object' || error === null || !('code' in error)) return null;
@@ -30,7 +31,7 @@ export class DatabaseService implements OnApplicationShutdown {
 
     this.pool = new Pool({
       connectionString,
-      max: 10,
+      max: DATABASE_POOL_MAX,
       connectionTimeoutMillis: 5_000,
       query_timeout: 10_000,
       statement_timeout: 10_000,
@@ -49,6 +50,18 @@ export class DatabaseService implements OnApplicationShutdown {
       throw new ServiceUnavailableException('Database is not configured');
     }
     return this.client;
+  }
+
+  /** Local pool counters only. No connection strings or database queries are exposed. */
+  poolSnapshot() {
+    if (!this.pool) return null;
+    return {
+      scope: 'instance' as const,
+      maximum: DATABASE_POOL_MAX,
+      total: this.pool.totalCount,
+      idle: this.pool.idleCount,
+      waiting: this.pool.waitingCount,
+    };
   }
 
   async isReady(): Promise<boolean> {

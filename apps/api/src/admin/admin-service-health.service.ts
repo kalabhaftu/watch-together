@@ -44,6 +44,10 @@ export class AdminServiceHealthService {
       throw new ServiceUnavailableException('Service health is unavailable.');
     }
     const [mediaQueue, sharedBrowser] = await Promise.all([this.queue.health(), this.sharedBrowser.get()]);
-    return { checkedAt: new Date().toISOString(), database: 'ready', mediaQueue, sharedBrowser, processing };
+    const databasePool = this.database.poolSnapshot();
+    return {
+      checkedAt: new Date().toISOString(), database: 'ready', mediaQueue, sharedBrowser, processing,
+      ...(databasePool ? { databasePool } : {}),
+    };
   }
 }

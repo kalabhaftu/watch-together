@@ -1,5 +1,9 @@
 # Remaining work
 
+**Database pool monitoring and browser termination audit**
+
+Live pool saturation, shared-browser termination reconciliation and Web playback recovery remain unverified. Desktop unified preferences require the updated API.
+
 **Unified notification preferences and admin activity**
 
 Live notification delivery, active-room counts, call reconnection and concurrent upload expiry remain unverified.

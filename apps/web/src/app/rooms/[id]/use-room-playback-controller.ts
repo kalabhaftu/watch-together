@@ -114,7 +114,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     setLoadState('no-access');
     setMessage('Your access to this room has ended.');
   }, []);
-  const onEventVisible = useCallback(() => {
+  const onEventResync = useCallback(() => {
     refreshRef.current();
   }, []);
   const {
@@ -130,7 +130,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     onMembersChanged,
     onHeartbeat,
     onAccessRevoked,
-    onVisible: onEventVisible,
+    onResync: onEventResync,
   });
 
   useEffect(() => {

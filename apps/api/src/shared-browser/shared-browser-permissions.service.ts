@@ -23,6 +23,7 @@ import {
   type SharedBrowserSupervisorConfiguration,
 } from './shared-browser.config.service.js';
 import { SharedBrowserSupervisorClient } from './shared-browser-supervisor.client.js';
+import { completePendingBrowserTerminations } from './shared-browser-termination-audit.js';
 
 type SharedBrowserTransaction = Pick<ApplicationDatabase, 'select' | 'insert' | 'update' | 'delete'>;
 type SessionRow = typeof sharedBrowserSessions.$inferSelect;
@@ -357,10 +358,12 @@ export class SharedBrowserPermissionsService {
         .limit(1);
       if (!room) return;
       const now = new Date();
-      await tx
+      const [ended] = await tx
         .update(sharedBrowserSessions)
         .set({ status: 'ended', endedAt: now, updatedAt: now })
-        .where(and(eq(sharedBrowserSessions.id, sessionId), eq(sharedBrowserSessions.status, 'stopping')));
+        .where(and(eq(sharedBrowserSessions.id, sessionId), eq(sharedBrowserSessions.status, 'stopping')))
+        .returning({ id: sharedBrowserSessions.id });
+      if (ended) await completePendingBrowserTerminations(tx, sessionId, now);
     });
   }
 }

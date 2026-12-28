@@ -114,6 +114,7 @@ export const adminContracts: Record<string, OperationContract> = {
       checkedAt: timestamp, database: { type: 'string', enum: ['ready'] },
       mediaQueue: { type: 'string', enum: ['ready', 'unavailable', 'not-configured'] },
       sharedBrowser: { type: 'string', enum: ['ready', 'unavailable', 'disabled'] },
+      databasePool: object({ scope: { type: 'string', enum: ['instance'] }, maximum: count, total: count, idle: count, waiting: count }),
       processing: object({ waiting: count, active: count, failed: count }),
     }, ['checkedAt', 'database', 'mediaQueue', 'processing']),
   },

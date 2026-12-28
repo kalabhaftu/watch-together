@@ -1,13 +1,12 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import {
-  readDesktopNotificationPreferences,
-  type DesktopNotificationPreferences,
-  type DesktopNotificationPreferencesPatch,
-} from './desktop-notification-contracts';
+  readUnifiedNotificationPreferences,
+  type UnifiedNotificationPreferences,
+} from '../../../packages/contracts/notification-unified-preferences';
 
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
-type PreferenceKey = keyof DesktopNotificationPreferences;
+type PreferenceKey = keyof UnifiedNotificationPreferences;
 
 function isUnauthorized(error: unknown): boolean {
   if (typeof error === 'string') return /(?:401|unauthori[sz]ed|sign in)/iu.test(error);
@@ -25,7 +24,7 @@ function readableError(error: unknown): string {
 
 export function useDesktopNotificationPreferences() {
   const [state, setState] = useState<LoadState>('loading');
-  const [preferences, setPreferences] = useState<DesktopNotificationPreferences | null>(null);
+  const [preferences, setPreferences] = useState<UnifiedNotificationPreferences | null>(null);
   const [saving, setSaving] = useState<PreferenceKey | null>(null);
   const [error, setError] = useState('');
   const mountedRef = useRef(false);
@@ -36,8 +35,8 @@ export function useDesktopNotificationPreferences() {
     if (initial) setState('loading');
     setError('');
     try {
-      const response: unknown = await invoke('desktop_get_notification_preferences');
-      const nextPreferences = readDesktopNotificationPreferences(response);
+      const response: unknown = await invoke('desktop_get_unified_notification_preferences');
+      const nextPreferences = readUnifiedNotificationPreferences(response);
       if (!nextPreferences) throw new Error('The notification preferences service returned an unexpected response.');
       if (!mountedRef.current || requestVersion !== requestVersionRef.current) return;
       setPreferences(nextPreferences);
@@ -66,13 +65,13 @@ export function useDesktopNotificationPreferences() {
   const update = useCallback(async (key: PreferenceKey, value: boolean) => {
     if (!preferences || saving) return;
     const previous = preferences;
-    const changes: DesktopNotificationPreferencesPatch = { [key]: value };
+    const changes: Partial<UnifiedNotificationPreferences> = { [key]: value };
     setSaving(key);
     setPreferences({ ...previous, [key]: value });
     setError('');
     try {
-      const response: unknown = await invoke('desktop_update_notification_preferences', changes);
-      const nextPreferences = readDesktopNotificationPreferences(response);
+      const response: unknown = await invoke('desktop_update_unified_notification_preferences', { changes });
+      const nextPreferences = readUnifiedNotificationPreferences(response);
       if (!nextPreferences) throw new Error('The notification preferences service returned an unexpected response.');
       if (!mountedRef.current) return;
       setPreferences(nextPreferences);

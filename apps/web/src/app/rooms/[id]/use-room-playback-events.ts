@@ -15,7 +15,7 @@ type RoomPlaybackEventsOptions = {
   onMembersChanged(): void;
   onHeartbeat(serverTime: number | null): void;
   onAccessRevoked(): void;
-  onVisible(): void;
+  onResync(): void;
 };
 
 type EventHandlers = Omit<RoomPlaybackEventsOptions, 'roomId' | 'enabled'>;
@@ -79,10 +79,14 @@ export function useRoomPlaybackEvents({ roomId, enabled, ...handlers }: RoomPlay
       open();
     });
     current.onopen = () => {
-      if (eventSourceRef.current === current) setConnection('connected');
+      if (eventSourceRef.current !== current) return;
+      setConnection('connected');
+      // Recover changes between the snapshot and subscription, including after reconnects.
+      if (handlersRef.current.canOpen()) handlersRef.current.onResync();
     };
     current.onerror = () => {
-      if (eventSourceRef.current === current) setConnection('reconnecting');
+      if (eventSourceRef.current !== current) return;
+      setConnection('reconnecting');
     };
     current.addEventListener('snapshot', (event) => {
       if (eventSourceRef.current === current) handlersRef.current.onSnapshot(readEventData(event));
@@ -116,17 +120,26 @@ export function useRoomPlaybackEvents({ roomId, enabled, ...handlers }: RoomPlay
       if (document.visibilityState === 'visible') {
         setConnection('connecting');
         open();
-        if (handlersRef.current.canOpen()) handlersRef.current.onVisible();
+        if (handlersRef.current.canOpen()) handlersRef.current.onResync();
       } else {
         close();
         setConnection('paused');
       }
     };
 
+    const onOnline = () => {
+      if (activeRoomIdRef.current !== roomId || document.visibilityState !== 'visible' ||
+          !handlersRef.current.canOpen()) return;
+      open();
+      handlersRef.current.onResync();
+    };
+
     document.addEventListener('visibilitychange', onVisibilityChange);
+    window.addEventListener('online', onOnline);
     return () => {
       if (activeRoomIdRef.current === roomId) activeRoomIdRef.current = null;
       document.removeEventListener('visibilitychange', onVisibilityChange);
+      window.removeEventListener('online', onOnline);
       close();
     };
   }, [close, enabled, open, roomId]);

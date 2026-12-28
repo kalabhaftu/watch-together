@@ -30,6 +30,13 @@ function ServiceHealthForViewer() {
           <p>Checked {new Date(state.health.checkedAt).toLocaleString()}</p>
           <dl className="account-details">
             <div><dt>Database</dt><dd>Ready</dd></div>
+            {state.health.databasePool && (
+              <>
+                <div><dt>This API instance’s database connections</dt><dd>{state.health.databasePool.total} / {state.health.databasePool.maximum}</dd></div>
+                <div><dt>Idle database connections</dt><dd>{state.health.databasePool.idle}</dd></div>
+                <div><dt>Connection requests waiting</dt><dd>{state.health.databasePool.waiting}</dd></div>
+              </>
+            )}
             <div><dt>Shared-browser runtime preflight</dt><dd>{
               state.health.sharedBrowser === 'ready' ? 'Ready'
                 : state.health.sharedBrowser === 'disabled' ? 'Disabled'

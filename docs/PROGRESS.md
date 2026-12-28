@@ -1,5 +1,9 @@
 # Progress
 
+**Database pool monitoring and browser termination audit**
+
+The restricted service-health view can show local API PostgreSQL pool counters. Shared-browser idle shutdown and permission cleanup now resolve pending termination audits when a session ends. Desktop notification preferences use the unified API. Web room playback refreshes its authoritative state on event-stream connection, reconnection and network recovery. See [ADR 0271](decisions/0271-database-pool-monitoring.md).
+
 **Unified notification preferences and admin activity**
 
 Web now presents social, media and security notification preferences together using the authenticated unified API. The web-only admin overview includes a 90-second active-room count. Web call retries use jitter and pause while offline. Private upload expiry rechecks the session under lock before deleting files. API and Web typechecks passed. See [ADR 0269](decisions/0269-unified-notification-preferences.md) and [ADR 0270](decisions/0270-admin-active-room-count.md).

@@ -1,5 +1,9 @@
 # Next steps
 
+**Database pool monitoring and browser termination audit**
+
+When runtime verification is scheduled, check the instance-local pool counters and pending audit completion after idle or permission-driven browser shutdown.
+
 **Unified notification preferences and admin activity**
 
 When runtime verification is scheduled, check preference persistence, the active-room window, call recovery and upload completion during expiry cleanup.

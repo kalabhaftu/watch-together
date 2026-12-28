@@ -1,4 +1,4 @@
-import type { DesktopNotificationPreferences as Preferences } from './desktop-notification-contracts';
+import type { UnifiedNotificationPreferences as Preferences } from '../../../packages/contracts/notification-unified-preferences';
 
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'unavailable';
 type PreferenceKey = keyof Preferences;
@@ -48,6 +48,14 @@ export function DesktopNotificationPreferences({
           <label>
             <span><strong>Room invitations</strong><small>Show alerts when a friend invites you to a private room.</small></span>
             <input type="checkbox" checked={preferences.roomInvitations} onChange={(event) => onChange('roomInvitations', event.currentTarget.checked)} disabled={saving !== null} aria-label="Receive room invitation notifications" />
+          </label>
+          <label>
+            <span><strong>Video processing</strong><small>Show alerts when a private video finishes processing.</small></span>
+            <input type="checkbox" checked={preferences.mediaProcessing} onChange={(event) => onChange('mediaProcessing', event.currentTarget.checked)} disabled={saving !== null} aria-label="Receive media processing notifications" />
+          </label>
+          <label>
+            <span><strong>Account security</strong><small>Show alerts when your password or email address changes.</small></span>
+            <input type="checkbox" checked={preferences.accountSecurity} onChange={(event) => onChange('accountSecurity', event.currentTarget.checked)} disabled={saving !== null} aria-label="Receive account security notifications" />
           </label>
           {saving ? <p className="desktop-notification-state" role="status">Saving preference…</p> : null}
           {error ? <p className="desktop-notification-error" role="alert">{error}</p> : null}

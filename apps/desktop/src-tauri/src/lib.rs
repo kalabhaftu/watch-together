@@ -24,6 +24,7 @@ mod message_attachments;
 mod message_reaction_contract;
 mod notification_event_preferences;
 mod notifications;
+mod unified_notification_preferences;
 mod password_recovery;
 mod personal_watchlist;
 mod playback;
@@ -217,6 +218,8 @@ pub fn run() {
             notifications::desktop_mark_all_notifications_read,
             notifications::desktop_get_notification_preferences,
             notifications::desktop_update_notification_preferences,
+            unified_notification_preferences::desktop_get_unified_notification_preferences,
+            unified_notification_preferences::desktop_update_unified_notification_preferences,
             notification_event_preferences::desktop_get_notification_event_preference,
             notification_event_preferences::desktop_update_notification_event_preference,
             watch_history::desktop_list_watch_history,

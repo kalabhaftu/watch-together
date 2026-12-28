@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Database pool monitoring**
+
+The web-only service-health view exposes instance-local pool counters. Desktop supports unified notification preferences. Web room playback resynchronizes after event-stream connection and network recovery. See [ADR 0271](decisions/0271-database-pool-monitoring.md).
+
 **Unified notification preferences and admin activity**
 
 The Web preferences panel uses the unified authenticated API. The Web admin overview includes active-room counts. Call retry scheduling and upload-expiry cleanup have additional recovery safeguards. See [ADR 0269](decisions/0269-unified-notification-preferences.md) and [ADR 0270](decisions/0270-admin-active-room-count.md).

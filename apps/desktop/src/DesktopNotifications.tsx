@@ -1,6 +1,5 @@
 import { DesktopNotificationFeed } from './DesktopNotificationFeed';
 import { DesktopNotificationPreferences } from './DesktopNotificationPreferences';
-import { DesktopNotificationEventPreference } from './DesktopNotificationEventPreference';
 import type { DesktopNotificationItem } from './desktop-notification-contracts';
 import { useDesktopNotificationFeed } from './useDesktopNotificationFeed';
 import { useDesktopNotificationPreferences } from './useDesktopNotificationPreferences';
@@ -72,8 +71,6 @@ export function DesktopNotifications({ onOpenFriends, onOpenMessages, onOpenRoom
         onChange={(key, value) => void preferences.update(key, value)}
         onRetry={() => void preferences.load(true)}
       />
-      <DesktopNotificationEventPreference event="mediaProcessing" />
-      <DesktopNotificationEventPreference event="accountSecurity" />
     </div>
   );
 }

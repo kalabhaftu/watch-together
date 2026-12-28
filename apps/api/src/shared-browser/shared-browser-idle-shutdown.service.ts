@@ -7,6 +7,7 @@ import {
   type SharedBrowserSupervisorConfiguration,
 } from './shared-browser.config.service.js';
 import { SharedBrowserSupervisorClient } from './shared-browser-supervisor.client.js';
+import { completePendingBrowserTerminations } from './shared-browser-termination-audit.js';
 
 const IDLE_GRACE_MS = 60_000;
 const SHUTDOWN_INTERVAL_MS = 15_000;
@@ -144,13 +145,15 @@ export class SharedBrowserIdleShutdownService implements OnModuleInit, OnModuleD
         .limit(1);
       if (!room) return;
       const now = new Date();
-      await tx
+      const [ended] = await tx
         .update(sharedBrowserSessions)
         .set({ status: 'ended', endedAt: now, updatedAt: now })
         .where(and(
           eq(sharedBrowserSessions.id, sessionId),
           eq(sharedBrowserSessions.status, 'stopping'),
-        ));
+        ))
+        .returning({ id: sharedBrowserSessions.id });
+      if (ended) await completePendingBrowserTerminations(tx, sessionId, now);
     });
   }
 }
