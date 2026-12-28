@@ -1,5 +1,9 @@
 # Next steps
 
+**Android performance diagnostics**
+
+Check frame reports, stopping measurement and foreground lifecycle on an unlocked device.
+
 **HTTP error collection**
 
 Confirm structured error events reach the restricted service logs and retention is configured. See [ADR 0217](decisions/0217-http-error-events.md).

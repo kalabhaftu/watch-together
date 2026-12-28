@@ -90,6 +90,7 @@ private fun HelpSection(title: String, items: List<Pair<String, String>>) {
 fun ConnectionDiagnosticsScreen(
     authRepository: AuthRepository,
     apiOrigin: String,
+    window: android.view.Window,
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -152,6 +153,8 @@ fun ConnectionDiagnosticsScreen(
                     Text("Validated internet: ${if (networkInfo.validated) "Yes" else "No"}", style = MaterialTheme.typography.bodyMedium, color = WatchColors.textSecondary)
                 }
             }
+            com.watch.app.feature.account.DevicePerformanceSettingsCard()
+            AndroidFrameDiagnosticsCard(window)
         }
     }
 }

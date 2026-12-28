@@ -1,5 +1,9 @@
 # Progress
 
+**Android local performance diagnostics**
+
+Connection diagnostics now offer opt-in window frame measurements and the existing low-memory setting. Measurements stay on the device and stop when the screen leaves the foreground. Offline assembly, unit checks and lint passed with 0 errors. The APK installed on the Tecno. Frame reporting and screen interaction remain unverified.
+
 **Socket.IO room updates**
 
 The API and Web source now support authenticated Socket.IO room updates with authorized SSE fallback. API and Web typechecks, production builds and Web asset budgets passed. Live upgrades and revocation remain unverified. See [ADR 0222](decisions/0222-room-socket-io.md).

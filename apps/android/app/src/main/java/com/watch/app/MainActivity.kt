@@ -719,6 +719,7 @@ private fun WatchRootApp(
                         ConnectionDiagnosticsScreen(
                             authRepository = graph.authRepository,
                             apiOrigin = apiOrigin,
+                            window = activity.window,
                             onBack = { popBack() },
                         )
                     }

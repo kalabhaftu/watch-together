@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android performance diagnostics**
+
+Check frame reports, stopping measurement and foreground lifecycle on an unlocked device.
+
 **HTTP error collection**
 
 Verify runtime log collection and retention. External alerting is not configured. See [ADR 0217](decisions/0217-http-error-events.md).
