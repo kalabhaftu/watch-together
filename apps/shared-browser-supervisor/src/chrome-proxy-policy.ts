@@ -109,6 +109,9 @@ export function buildChromeProxyPolicy(proxyUrl: string): Buffer {
     // while retaining the new-tab page used for ordinary navigation.
     URLBlocklist: ['file://*', 'chrome://*', 'chrome-extension://*'],
     URLAllowlist: ['chrome://newtab', 'chrome://new-tab-page'],
+    // Chromium otherwise gathers WebRTC candidates on every interface, outside
+    // the HTTP proxy. Neko's separate server process owns the display stream.
+    WebRtcIPHandling: 'disable_non_proxied_udp',
     ProxySettings: {
       ProxyMode: 'fixed_servers',
       ProxyServer: validatedProxyUrl,

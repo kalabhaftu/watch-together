@@ -1,5 +1,9 @@
 # Next steps
 
+**Object storage and shared-browser input**
+
+Continue the private media storage port while retaining the processing volume. Schedule S3 attachment and shared-browser input verification separately when runtime verification is authorized.
+
 **Private download cache and buffering policy**
 
 When runtime verification is scheduled, check cache reuse, clearing, eviction and account changes on Windows, and sustained YouTube buffering in a room with the pause policy enabled.

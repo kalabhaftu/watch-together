@@ -38,7 +38,7 @@ function characterKeys(character: string): number[] {
   if (/^[A-Z]$/.test(character)) return [SHIFT, character.toLowerCase().charCodeAt(0)];
   const base = SHIFTED_KEYS[character];
   if (base) return [SHIFT, base.charCodeAt(0)];
-  if (/^[\x21-\x7e]$/.test(character)) return [character.charCodeAt(0)];
+  if (/^[\x20-\x7e]$/.test(character)) return [character.charCodeAt(0)];
   throw new Error('The address contains an unsupported character.');
 }
 
@@ -70,14 +70,14 @@ function pause(milliseconds: number): Promise<void> {
 
 export type SharedBrowserNavigation = 'back' | 'forward' | 'refresh' | { address: string };
 
-export async function sendSharedBrowserNavigation(
-  input: SharedBrowserNekoInput,
-  navigation: SharedBrowserNavigation,
-  isActive: () => boolean,
-): Promise<void> {
+export const SHARED_BROWSER_TEXT_LIMIT = 128;
+
+export function isSharedBrowserText(value: string): boolean {
+  return value.length > 0 && value.length <= SHARED_BROWSER_TEXT_LIMIT && /^[\x20-\x7e]+$/.test(value);
+}
+
+async function withInputSequence(input: SharedBrowserNekoInput, isActive: () => boolean, action: () => Promise<void>) {
   if (activeSequences.has(input) || !isActive()) throw new Error('Browser control is unavailable.');
-  const address = typeof navigation === 'object' ? normalizeSharedBrowserAddress(navigation.address) : null;
-  if (typeof navigation === 'object' && !address) throw new Error('Enter an HTTP or HTTPS address without credentials or a custom port.');
   activeSequences.add(input);
   try {
     const deadline = Date.now() + CONTROL_READY_TIMEOUT_MS;
@@ -85,6 +85,32 @@ export async function sendSharedBrowserNavigation(
       if (!isActive() || Date.now() >= deadline) throw new Error('Browser control is not ready. Try again.');
       await pause(100);
     }
+    if (!isActive()) throw new Error('Browser control is no longer available.');
+    await action();
+  } finally {
+    activeSequences.delete(input);
+  }
+}
+
+/** Types into the remotely focused field without accessing either device's clipboard. */
+export async function sendSharedBrowserText(input: SharedBrowserNekoInput, text: string, isActive: () => boolean): Promise<void> {
+  if (!isSharedBrowserText(text)) throw new Error('Use up to 128 printable ASCII characters.');
+  await withInputSequence(input, isActive, async () => {
+    for (const character of text) {
+      await sendChord(input, characterKeys(character), isActive);
+      await pause(ADDRESS_CHARACTER_DELAY_MS);
+    }
+  });
+}
+
+export async function sendSharedBrowserNavigation(
+  input: SharedBrowserNekoInput,
+  navigation: SharedBrowserNavigation,
+  isActive: () => boolean,
+): Promise<void> {
+  const address = typeof navigation === 'object' ? normalizeSharedBrowserAddress(navigation.address) : null;
+  if (typeof navigation === 'object' && !address) throw new Error('Enter an HTTP or HTTPS address without credentials or a custom port.');
+  await withInputSequence(input, isActive, async () => {
     if (navigation === 'back') await sendChord(input, [ALT, LEFT], isActive);
     else if (navigation === 'forward') await sendChord(input, [ALT, RIGHT], isActive);
     else if (navigation === 'refresh') await sendChord(input, [CONTROL, 0x72], isActive);
@@ -98,7 +124,5 @@ export async function sendSharedBrowserNavigation(
       }
       await sendChord(input, [ENTER], isActive);
     }
-  } finally {
-    activeSequences.delete(input);
-  }
+  });
 }

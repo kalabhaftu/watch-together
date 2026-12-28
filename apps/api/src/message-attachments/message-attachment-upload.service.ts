@@ -123,9 +123,13 @@ export class MessageAttachmentUploadService {
       });
     });
 
+    let stagingName: string | undefined;
+    let published = false;
     try {
       const staged = await this.storage.stage(id, body, expectedSizeBytes);
+      stagingName = staged.stagingName;
       await this.storage.publish(staged);
+      published = true;
       const expiresAt = new Date(Date.now() + PENDING_ATTACHMENT_LIFETIME_MS);
       const attachment = await this.database.db.transaction(async (tx) => {
         await this.assertCanUpload(tx, ownerId, scope);
@@ -154,7 +158,7 @@ export class MessageAttachmentUploadService {
       });
       return { ...attachment, mediaType: attachment.mediaType as MessageAttachment['mediaType'] };
     } catch (error) {
-      await this.discardFailedUpload(id, ownerId);
+      await this.discardFailedUpload(id, ownerId, published, stagingName);
       if (error instanceof MessageAttachmentTooLargeError) {
         throw new PayloadTooLargeException('Each message attachment must be 4 MiB or smaller.');
       }
@@ -194,9 +198,17 @@ export class MessageAttachmentUploadService {
     await this.directMessageAccess.authorizeInTransaction(tx, scope.conversationId, ownerId, true);
   }
 
-  private async discardFailedUpload(attachmentId: string, ownerId: string): Promise<void> {
+  private async discardFailedUpload(
+    attachmentId: string,
+    ownerId: string,
+    published: boolean,
+    stagingName: string | undefined,
+  ): Promise<void> {
     try {
-      await this.storage.remove(attachmentId);
+      // A failed conditional publish may have collided with an existing object.
+      // Leave uncertain stored objects to the age- and database-aware reconciler.
+      if (published) await this.storage.remove(attachmentId);
+      else if (stagingName) await this.storage.removeStaging(attachmentId, stagingName);
       await this.database.db.delete(messageAttachments).where(and(
         eq(messageAttachments.id, attachmentId),
         eq(messageAttachments.ownerId, ownerId),

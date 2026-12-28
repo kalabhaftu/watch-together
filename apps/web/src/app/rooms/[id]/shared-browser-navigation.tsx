@@ -7,16 +7,19 @@ import type { SharedBrowserNekoInput } from './shared-browser-neko-adapter';
 import {
   normalizeSharedBrowserAddress,
   sendSharedBrowserNavigation,
+  sendSharedBrowserText,
   type SharedBrowserNavigation as Navigation,
 } from './shared-browser-remote-navigation';
 import styles from './shared-browser-navigation.module.css';
 import { browserDestination, type BrowserSearchProvider } from './shared-browser-search';
+import { SharedBrowserTextEntry } from './shared-browser-text-entry';
 
 export function SharedBrowserNavigation({ input, onBusyChange }: {
   input: SharedBrowserNekoInput;
   onBusyChange(busy: boolean): void;
 }) {
   const activeInput = useRef<SharedBrowserNekoInput | null>(input);
+  const cancelled = useRef(false);
   const [address, setAddress] = useState('');
   const [provider, setProvider] = useState<BrowserSearchProvider>('duckduckgo');
   useEffect(() => {
@@ -30,6 +33,7 @@ export function SharedBrowserNavigation({ input, onBusyChange }: {
     try { localStorage.setItem('watch-browser-search', value); } catch { /* Storage may be unavailable. */ }
   }
   const [busy, setBusy] = useState(false);
+  const [sendingText, setSendingText] = useState(false);
   const [message, setMessage] = useState('');
   const [failed, setFailed] = useState(false);
 
@@ -51,6 +55,7 @@ export function SharedBrowserNavigation({ input, onBusyChange }: {
       return;
     }
     setBusy(true);
+    cancelled.current = false;
     onBusyChange(true);
     try {
       await sendSharedBrowserNavigation(input, action, () => activeInput.current === input);
@@ -64,6 +69,31 @@ export function SharedBrowserNavigation({ input, onBusyChange }: {
     } finally {
       if (activeInput.current === input) {
         setBusy(false);
+        onBusyChange(false);
+      }
+    }
+  }
+
+  async function sendText(text: string) {
+    if (busy || activeInput.current !== input) return;
+    cancelled.current = false;
+    setBusy(true);
+    setSendingText(true);
+    setMessage('');
+    setFailed(false);
+    onBusyChange(true);
+    try {
+      await sendSharedBrowserText(input, text, () => activeInput.current === input && !cancelled.current);
+      if (activeInput.current === input) setMessage('Text sent to the browser.');
+    } catch {
+      if (activeInput.current === input) {
+        setFailed(true);
+        setMessage('Text entry stopped. Some characters may have been sent.');
+      }
+    } finally {
+      if (activeInput.current === input) {
+        setBusy(false);
+        setSendingText(false);
         onBusyChange(false);
       }
     }
@@ -100,6 +130,8 @@ export function SharedBrowserNavigation({ input, onBusyChange }: {
           <button className="button-secondary" type="submit" disabled={busy || !address.trim()}>{busy ? 'Sending…' : 'Go'}</button>
         </div>
       </form>
+      <SharedBrowserTextEntry disabled={busy} sending={sendingText} onSend={(text) => void sendText(text)}
+        onCancel={() => { cancelled.current = true; }} />
       {message ? <p role={failed ? 'alert' : 'status'}>{message}</p> : null}
     </div>
   );

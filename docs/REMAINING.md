@@ -1,5 +1,9 @@
 # Remaining work
 
+**Object storage and shared-browser input**
+
+Verify attachment reads, conditional writes and cleanup with an authorized S3-compatible provider when runtime verification is scheduled. Private library originals and renditions still require filesystem storage. Shared-browser text entry and the changed Chromium policy require runtime verification on recreated workers.
+
 **Private download cache and buffering policy**
 
 Windows cache cleanup, eviction and reuse, and live YouTube buffering reports remain unverified.

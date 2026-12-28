@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Private attachment storage and shared-browser input**
+
+The API offers optional S3-compatible storage for newly published message attachments. Private library media remains local. Web offers bounded ASCII text entry through the shared-browser controller channel. The updated Chromium WebRTC policy is in source. Live S3 and browser behavior remain unverified.
+
 **Private download cache and buffering policy**
 
 Desktop supports optional verified private-download caching with account-scoped clearing and bounded disk use. Web includes YouTube stalls in opt-in room buffering reports. Source checks passed. Native cache behavior and live playback remain unverified.

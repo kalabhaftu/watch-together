@@ -114,31 +114,52 @@ export class MessageAttachmentReconcilerService implements OnApplicationBootstra
 
   private async removeOrphanFiles(): Promise<void> {
     const entries = await this.storage.listFiles();
-    if (entries.length === 0) return;
-    const known = await this.database.db.select({
-      id: messageAttachments.id,
-      status: messageAttachments.status,
-    })
-      .from(messageAttachments)
-      .where(inArray(messageAttachments.id, [...new Set(entries.map((entry) => entry.attachmentId))]));
-    const records = new Map(known.map((entry) => [entry.id.toLowerCase(), entry.status]));
-    const olderThan = Date.now() - ORPHAN_GRACE_MS;
-
+    const byId = new Map<string, typeof entries>();
     for (const entry of entries) {
-      if (entry.modifiedAt.getTime() > olderThan) continue;
-      const status = records.get(entry.attachmentId);
-      try {
-        if (entry.kind === 'stored' && status === undefined) {
-          await this.storage.remove(entry.attachmentId);
-        } else if (entry.kind === 'staging' && status !== 'uploading') {
-          await this.storage.removeStaging(entry.attachmentId, entry.fileName);
+      const group = byId.get(entry.attachmentId);
+      if (group) group.push(entry);
+      else byId.set(entry.attachmentId, [entry]);
+    }
+    const ids = [...byId.keys()];
+    const cutoff = Date.now() - ORPHAN_GRACE_MS;
+    let attempted = 0;
+    // Bound SQL parameters and cleanup work even when remote listings are large.
+    for (let offset = 0; offset < ids.length && attempted < RECONCILE_BATCH_SIZE; offset += RECONCILE_BATCH_SIZE) {
+      const batch = ids.slice(offset, offset + RECONCILE_BATCH_SIZE);
+      const known = await this.database.db.select({ id: messageAttachments.id, status: messageAttachments.status })
+        .from(messageAttachments).where(inArray(messageAttachments.id, batch));
+      const records = new Map(known.map((entry) => [entry.id.toLowerCase(), entry.status]));
+      for (const id of batch) {
+        const group = byId.get(id)!;
+        const status = records.get(id);
+        const stored = group.filter((entry) => entry.kind === 'stored');
+        // A local and remote copy can coexist. Never remove either if one is recent.
+        if (status === undefined && stored.length > 0 && stored.every((entry) => entry.modifiedAt.getTime() <= cutoff) &&
+          attempted < RECONCILE_BATCH_SIZE) {
+          attempted++;
+          try {
+            await this.storage.removeStored(id);
+          } catch (error) {
+            this.logOrphanCleanupFailure(error);
+          }
         }
-      } catch (error) {
-        const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
-          ? error.code
-          : 'unknown';
-        this.logger.warn(`Orphan message attachment cleanup is pending (${code}).`);
+        for (const entry of group) {
+          if (attempted >= RECONCILE_BATCH_SIZE) break;
+          if (entry.kind !== 'staging' || status === 'uploading' || entry.modifiedAt.getTime() > cutoff) continue;
+          attempted++;
+          try {
+            await this.storage.removeStaging(id, entry.fileName);
+          } catch (error) {
+            this.logOrphanCleanupFailure(error);
+          }
+        }
       }
     }
+  }
+
+  private logOrphanCleanupFailure(error: unknown): void {
+    const code = typeof error === 'object' && error !== null && 'code' in error && typeof error.code === 'string'
+      ? error.code : 'unknown';
+    this.logger.warn(`Orphan message attachment cleanup is pending (${code}).`);
   }
 }

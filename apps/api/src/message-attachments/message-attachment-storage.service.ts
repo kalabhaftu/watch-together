@@ -26,6 +26,7 @@ import {
   getMessageAttachmentsRoot,
   isValidMessageAttachmentStagingName,
 } from './message-attachment-storage-paths.js';
+import { MessageAttachmentObjectStorage } from './message-attachment-object-storage.js';
 
 const SHA256_PATTERN = /^[0-9a-f]{64}$/;
 
@@ -59,6 +60,8 @@ export type MessageAttachmentStorageEntry = {
 
 @Injectable()
 export class MessageAttachmentStorageService {
+  private readonly objects = new MessageAttachmentObjectStorage();
+
   async stage(
     attachmentId: string,
     body: Readable,
@@ -116,6 +119,18 @@ export class MessageAttachmentStorageService {
       throw new Error('MESSAGE_ATTACHMENT_STAGING_FILE_INVALID');
     }
 
+    if (this.objects.enabled) {
+      // Open with the same identity checks as a local download before streaming the staged file.
+      const stream = await this.openLocalFile(stagingPath, staged.sizeBytes, stagedFile);
+      try {
+        await this.objects.publish(staged.attachmentId, stream, staged.sizeBytes, staged.sha256);
+      } finally {
+        stream.destroy();
+      }
+      await unlink(stagingPath);
+      return;
+    }
+
     // Hard-linking is atomic and refuses to replace an existing attachment ID.
     await link(stagingPath, finalPath);
     await unlink(stagingPath);
@@ -126,11 +141,22 @@ export class MessageAttachmentStorageService {
     this.assertExpectedSize(expectedSizeBytes);
     await ensureMessageAttachmentDirectories();
     const path = getMessageAttachmentPath(attachmentId);
-    const beforeOpen = await lstat(path);
+    let beforeOpen;
+    try {
+      beforeOpen = await lstat(path);
+    } catch (error) {
+      // Existing local attachments remain readable after enabling S3.
+      if (this.objects.enabled && isMissingFile(error)) return this.objects.open(attachmentId, expectedSizeBytes);
+      throw error;
+    }
     if (!beforeOpen.isFile() || beforeOpen.isSymbolicLink() || beforeOpen.size !== expectedSizeBytes) {
       throw new Error('MESSAGE_ATTACHMENT_FILE_INVALID');
     }
 
+    return this.openLocalFile(path, expectedSizeBytes, beforeOpen);
+  }
+
+  private async openLocalFile(path: string, expectedSizeBytes: number, beforeOpen: import('node:fs').Stats): Promise<Readable> {
     const flags = constants.O_RDONLY |
       (process.platform !== 'win32' && typeof constants.O_NOFOLLOW === 'number' ? constants.O_NOFOLLOW : 0);
     let handle: FileHandle | undefined;
@@ -153,11 +179,17 @@ export class MessageAttachmentStorageService {
   }
 
   async remove(attachmentId: string): Promise<void> {
+    await this.removeStored(attachmentId);
+    await this.removeStagingForAttachment(attachmentId.toLowerCase());
+  }
+
+  async removeStored(attachmentId: string): Promise<void> {
     assertMessageAttachmentId(attachmentId);
     await ensureMessageAttachmentDirectories();
     const normalizedId = attachmentId.toLowerCase();
+    // A failed remote removal must leave the record eligible for retry.
+    await this.objects.remove(normalizedId);
     await rm(getMessageAttachmentPath(normalizedId), { force: true });
-    await this.removeStagingForAttachment(normalizedId);
   }
 
   async removeStaging(attachmentId: string, stagingName: string): Promise<void> {
@@ -202,7 +234,7 @@ export class MessageAttachmentStorageService {
         modifiedAt: file.mtime,
       });
     }
-    return entries;
+    return [...entries, ...await this.objects.list()];
   }
 
   private async removeStagingForAttachment(attachmentId: string): Promise<void> {
@@ -228,6 +260,10 @@ export class MessageAttachmentStorageService {
       throw new Error('MESSAGE_ATTACHMENT_STAGING_METADATA_INVALID');
     }
   }
+}
+
+function isMissingFile(error: unknown): boolean {
+  return typeof error === 'object' && error !== null && 'code' in error && error.code === 'ENOENT';
 }
 
 function sniffMessageAttachmentMediaType(signature: Buffer): MessageAttachmentMediaType {

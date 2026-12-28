@@ -1,5 +1,9 @@
 # Progress
 
+**Private attachment storage and shared-browser text entry**
+
+The API supports optional private S3-compatible storage for new message attachments, with local staging and legacy local reads. Web can send bounded ASCII text through the shared-browser controller channel. Chromium's managed policy disables non-proxied WebRTC UDP. See [ADR 0282](decisions/0282-private-attachment-object-storage.md) and [ADR 0283](decisions/0283-shared-browser-text-entry.md). Live provider and browser behavior remain unverified.
+
 **Desktop private-media cache and YouTube buffering**
 
 Desktop offers an opt-in, account-scoped cache for verified private downloads, with bounded storage and explicit clearing. Web reports sustained YouTube buffering to the existing opt-in room pause policy. Web TypeScript, desktop Vite build and offline locked Cargo check passed. Native cache and live playback behavior remain unverified. See [ADR 0281](decisions/0281-desktop-private-media-cache.md).
