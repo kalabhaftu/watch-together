@@ -5,6 +5,7 @@ import {
   isSharedBrowserIsoTimestamp, isSharedBrowserScreenPreset, isSharedBrowserUuid,
 } from '../../../packages/contracts/shared-browser.js';
 import type { SupervisorSessionRecord, SupervisorSessionStore, SupervisorSessionStatus } from './model.js';
+import { acquireLinuxStateFileLock, assertLinuxStateLockIdentity } from './linux-state-file-lock.js';
 
 const STATE_VERSION = 1;
 const MAX_STATE_BYTES = 64 * 1024 * 1024;
@@ -210,6 +211,7 @@ export class JsonSupervisorSessionStore implements SupervisorSessionStore {
 
   async get(sessionId: string): Promise<SupervisorSessionRecord | null> {
     this.assertInitialized();
+    await this.assertLinuxLockIdentity();
     if (!isSharedBrowserUuid(sessionId)) return null;
     await this.writeTail;
     const record = this.records.get(sessionId.toLowerCase());
@@ -218,6 +220,7 @@ export class JsonSupervisorSessionStore implements SupervisorSessionStore {
 
   async list(): Promise<SupervisorSessionRecord[]> {
     this.assertInitialized();
+    await this.assertLinuxLockIdentity();
     await this.writeTail;
     return [...this.records.values()]
       .sort((left, right) => left.sessionId.localeCompare(right.sessionId))
@@ -283,6 +286,9 @@ export class JsonSupervisorSessionStore implements SupervisorSessionStore {
     this.lockHandle = null;
     this.initialized = false;
     await handle.close().catch(() => undefined);
+    // Linux keeps the marker inode in place. Closing the descriptor releases
+    // the kernel lock without allowing a second process to lock another inode.
+    if (process.platform === 'linux') return;
     try {
       const ownerPid = Number((await readFile(this.lockPath, 'utf8')).trim());
       if (ownerPid === process.pid) await unlink(this.lockPath);
@@ -295,7 +301,17 @@ export class JsonSupervisorSessionStore implements SupervisorSessionStore {
     if (!this.initialized) throw stateError();
   }
 
+  private async assertLinuxLockIdentity(): Promise<void> {
+    if (process.platform !== 'linux') return;
+    if (!this.lockHandle) throw stateError();
+    await assertLinuxStateLockIdentity(this.lockHandle, this.lockPath);
+  }
+
   private async acquireProcessLock(): Promise<void> {
+    if (process.platform === 'linux') {
+      this.lockHandle = await acquireLinuxStateFileLock(this.lockPath);
+      return;
+    }
     try {
       const handle = await open(this.lockPath, 'wx', 0o600);
       try {
@@ -318,6 +334,7 @@ export class JsonSupervisorSessionStore implements SupervisorSessionStore {
   }
 
   private async persist(records: Map<string, SupervisorSessionRecord>): Promise<void> {
+    await this.assertLinuxLockIdentity();
     const contents = `${JSON.stringify({
       version: STATE_VERSION,
       sessions: [...records.values()]

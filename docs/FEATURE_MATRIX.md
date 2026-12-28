@@ -1,5 +1,10 @@
 # Feature matrix
 
+**Playback clocks, supervisor recovery and notification API descriptions**
+
+Web playback uses a monotonic time source and discards stale offset samples after a large clock step. Linux supervisor state locking uses a kernel-held flock that releases after a crash. Existing legacy lock files require a one-time operator migration. Notification and Web Push OpenAPI schemas cover existing operations. API and supervisor builds, Web typecheck and production build, and Web asset budgets passed. Live clock changes, Linux lock migration and served OpenAPI remain unverified. See [ADR 0235](decisions/0235-web-monotonic-playback-clock.md), [ADR 0236](decisions/0236-linux-supervisor-state-lock.md) and [ADR 0237](decisions/0237-notification-openapi.md).
+
+
 **Web guest-room recovery and screening API descriptions**
 
 Guest rooms retry transient failures with backoff, disable controls during reconnect, and clear cached room media after prolonged failed revalidation. Native guest video corrects drift and guards play attempts. OpenAPI now describes screening list, create, RSVP and cancel operations. API and Web builds, Web typecheck and asset budgets passed. Live guest reconnection and generated document delivery remain unverified. See [ADR 0234](decisions/0234-guest-room-recovery.md).

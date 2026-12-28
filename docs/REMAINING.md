@@ -1,5 +1,10 @@
 # Remaining work
 
+**Playback clocks and supervisor state locks**
+
+Verify Web synchronization across device clock changes and sleep. On Linux, confirm util-linux flock, local filesystem support, legacy lock migration and crash restart in an isolated staging release. Check notification schemas in the served OpenAPI document. See [ADR 0235](decisions/0235-web-monotonic-playback-clock.md), [ADR 0236](decisions/0236-linux-supervisor-state-lock.md) and [ADR 0237](decisions/0237-notification-openapi.md).
+
+
 **Web guest-room recovery**
 
 Verify invite expiry and revocation, temporary network loss, prolonged disconnection and resumed native playback in a browser. Check screening schemas in the served OpenAPI document. See [ADR 0234](decisions/0234-guest-room-recovery.md).

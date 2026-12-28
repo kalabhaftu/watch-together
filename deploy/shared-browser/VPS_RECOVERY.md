@@ -1,5 +1,10 @@
 # Shared-browser VPS recovery
 
+## Linux supervisor lock migration
+
+The new supervisor requires /usr/bin/flock from util-linux and a local filesystem supporting flock. Before switching from the legacy supervisor, stop the old service and confirm no supervisor uses its state directory. Remove only the confirmed legacy PID or incomplete lock file after that confirmation. The new persistent marker must never be removed while a supervisor is running. A clean restart or crash releases the kernel lock automatically. See ADR 0236.
+
+
 **WebRTC diagnostics release, 2026-12-27**
 
 The Web-only release `/opt/watch-web-releases/shared-browser-webrtc-ZPqBiXLl` is active through `zzzzzzzz-shared-browser-webrtc.conf`. The previous release remains available. Web readiness, signaling and session cleanup passed. An isolated Brave/Chromium probe decoded video through a UDP TURN relay. Full Web UI playback, audible output, filtering and multi-user controls remain unverified. See [ADR 0139](../../docs/decisions/0139-shared-browser-external-media.md).
