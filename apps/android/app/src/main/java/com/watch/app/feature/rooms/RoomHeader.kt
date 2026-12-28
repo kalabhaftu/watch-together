@@ -17,6 +17,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -46,8 +48,6 @@ fun RoomHeader(
         net.transport == "Wi-Fi" || net.transport == "Ethernet" -> WatchIcons.WifiHigh
         else -> WatchIcons.WifiMediumSignal
     }
-    val compactActions = LocalConfiguration.current.screenWidthDp < 400
-
     Surface(color = WatchTokens.colorBackground) {
         Row(
             modifier = Modifier
@@ -83,18 +83,14 @@ fun RoomHeader(
                     WatchIcon(WatchIcons.Message01, "Jump to chat", size = 19.dp)
                 }
             }
-            if (compactActions) {
-                RoomHeaderMoreActions(onOpenSearch, onOpenConnection, net.online)
-            } else {
-                IconButton(onClick = onOpenSearch) {
-                    WatchIcon(WatchIcons.Search01, "Search Watch", size = 19.dp)
-                }
-                IconButton(onClick = onOpenConnection) {
-                    WatchIcon(wifiIcon, "Connection status", size = 19.dp,
-                        tint = if (net.online) WatchTokens.colorSuccess else WatchTokens.colorError)
-                }
+            IconButton(onClick = onOpenSearch) {
+                WatchIcon(WatchIcons.Search01, "Search Watch", size = 19.dp)
             }
-            IconButton(onClick = onOpenAccount) {
+            IconButton(onClick = onOpenConnection) {
+                WatchIcon(wifiIcon, "Connection status", size = 19.dp,
+                    tint = if (net.online) WatchTokens.colorSuccess else WatchTokens.colorError)
+            }
+            IconButton(onClick = onOpenAccount, modifier = Modifier.semantics { contentDescription = "Account" }) {
                 WatchAvatar(
                     displayName = currentUser?.profile?.displayName ?: "Account",
                     photoUrl = avatarUrl,
