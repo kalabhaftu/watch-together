@@ -10,6 +10,7 @@ import { notificationContracts } from './openapi-notification-contracts.js';
 import { eventContracts } from './openapi-event-contracts.js';
 import { discoveryContracts } from './openapi-discovery-contracts.js';
 import { watchHistoryContracts } from './openapi-watch-history-contracts.js';
+import { watchlistContracts } from './openapi-watchlist-contracts.js';
 
 // Schemas describe the HTTP boundary. Runtime validators remain authoritative.
 export type ApiSchema = Record<string, unknown>;
@@ -58,6 +59,7 @@ export const operationContracts: Record<string, OperationContract> = {
   ...eventContracts,
   ...discoveryContracts,
   ...watchHistoryContracts,
+  ...watchlistContracts,
   'HealthController.live': { response: object({ status: { type: 'string', enum: ['ok'] } }) },
   'HealthController.ready': { response: object({ status: { type: 'string', enum: ['ok'] } }) },
   'AuthController.register': { body: object({ email, password, username: string(24), displayName: string(200) }) },

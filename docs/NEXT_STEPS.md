@@ -1,5 +1,9 @@
 # Next steps
 
+**Watchlist OpenAPI**
+
+Inspect the served watchlist schemas. See [ADR 0250](decisions/0250-watchlist-openapi.md). See [ADR 0250](decisions/0250-watchlist-openapi.md).
+
 **Web voice priority**
 
 Verify opt-in camera subscription recovery during a live call. See [ADR 0248](decisions/0248-web-voice-priority.md).

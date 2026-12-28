@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Watchlist OpenAPI**
+
+OpenAPI describes personal and room watchlist operations with separate item shapes. API build passed; served delivery remains unverified. See [ADR 0250](decisions/0250-watchlist-openapi.md).
+
 **Web voice priority**
 
 Incoming camera video can be paused automatically during sustained poor browser estimates. The opt-in control restores subscriptions after recovery. Live behavior remains unverified. See [ADR 0248](decisions/0248-web-voice-priority.md).

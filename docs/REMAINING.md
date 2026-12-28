@@ -1,5 +1,9 @@
 # Remaining work
 
+**Watchlist OpenAPI**
+
+Verify the served watchlist schemas. Other operation coverage remains open. See [ADR 0250](decisions/0250-watchlist-openapi.md).
+
 **Web voice priority**
 
 Verify remote camera pausing and restoration, new publications and reconnects during a live call. See [ADR 0248](decisions/0248-web-voice-priority.md).
