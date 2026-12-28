@@ -1,5 +1,9 @@
 # Progress
 
+**Database recovery tools**
+
+Guarded PostgreSQL backup and isolated restore scripts are in source. Syntax checks passed. A real restore remains unverified. See [recovery instructions](DATABASE_RECOVERY.md).
+
 **Shared API rate limits**
 
 The remaining administrative, media, notification, screening and history limits now use Redis when configured, with a bounded local fallback when it is absent. API typecheck and build passed. Multi-instance behavior remains unverified. See [ADR 0211](decisions/0211-shared-api-rate-limits.md).

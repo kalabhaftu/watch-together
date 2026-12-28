@@ -9,3 +9,5 @@ The API issues short-lived LiveKit tokens but does not host the media server. Co
 Before production, provide a deployment diagram, secret management, migrations and rollback, health/readiness probes, TLS and origin policy, database and object-storage backup/restore, monitoring, firewall rules, cost limits and a tested recovery process. No deployment command or production architecture has been verified yet.
 
 For Nginx Web proxying, [the compression fragment](../deploy/nginx/watch-web-compression.conf) can be included inside the Web proxy location. Validate with `nginx -t` before reloading. It enables gzip for JavaScript and CSS in addition to Nginx's default HTML handling. Verify `Content-Encoding: gzip` on a public static asset with an `Accept-Encoding: gzip` request.
+
+See [PostgreSQL backup and recovery](DATABASE_RECOVERY.md) for guarded backup and isolated restore commands. A successful restore exercise and separate media-storage recovery remain required.

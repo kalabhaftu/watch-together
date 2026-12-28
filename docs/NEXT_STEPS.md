@@ -1,5 +1,9 @@
 # Next steps
 
+**Database recovery**
+
+Perform an isolated restore exercise and document recovery time. Private media requires a separate recovery plan. See [recovery instructions](DATABASE_RECOVERY.md).
+
 **Shared rate limits**
 
 Verify cross-instance limits and Redis outage recovery in an isolated environment. See [ADR 0211](decisions/0211-shared-api-rate-limits.md).

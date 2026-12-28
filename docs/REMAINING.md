@@ -1,5 +1,9 @@
 # Remaining work
 
+**Database recovery**
+
+Verify backup and restore against an isolated PostgreSQL database and separately verify private media recovery. See [recovery instructions](DATABASE_RECOVERY.md).
+
 **Shared rate limits**
 
 Verify configured Redis limits across API instances and confirm 503 behavior during an outage. See [ADR 0211](decisions/0211-shared-api-rate-limits.md).

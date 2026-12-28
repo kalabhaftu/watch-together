@@ -24,3 +24,7 @@ MASTER DEVELOPMENT PROMPT.md
 design_rewrite/
 scripts/run-local.ps1
 apps/android/.kotlin/
+
+# Database backup archives must stay outside the repository.
+*.dump
+*.dump.*.partial

@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Database recovery:** Backup and isolated restore commands are available with digest and destination guards. Syntax checks passed; a restore exercise remains open. See [recovery instructions](DATABASE_RECOVERY.md).
+
 **Rate limits:** API mutation and administrative limits use the shared Redis limiter when configured. Build and typecheck passed; Redis failure and multi-instance behavior remain unverified. See [ADR 0211](decisions/0211-shared-api-rate-limits.md).
 
 **CI:** Platform build and security workflows are configured without publishing. GitHub execution and signed releases remain unverified. See [CI](CI.md).
