@@ -5,11 +5,15 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.rememberUpdatedState
 import com.watch.app.core.contracts.SharedBrowserSession
+import com.watch.app.core.network.ApiException
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
+import java.io.IOException
 import java.time.Instant
 
-/** Refreshes a connected viewer's grant when its role changes or its grant expires. */
+/** Renews a valid grant before expiry and disconnects immediately on a failed role change. */
 @Composable
 internal fun SharedBrowserCredentialRenewal(
     gateway: SharedBrowserGateway,
@@ -27,24 +31,63 @@ internal fun SharedBrowserCredentialRenewal(
         val joined = connection ?: return@LaunchedEffect
         val sessionExpiry = runCatching { Instant.parse(active.expiresAt).toEpochMilli() }.getOrNull()
             ?: return@LaunchedEffect failed(joined)
+        val remaining = joined.expiresAtMillis - System.currentTimeMillis()
+        if (remaining <= 0) return@LaunchedEffect failed(joined)
         val roleChanged = joined.controller != controller
-        val remaining = (joined.expiresAtMillis - System.currentTimeMillis()).coerceAtLeast(0)
         val capped = joined.expiresAtMillis >= sessionExpiry
-        if (!roleChanged) {
-            if (capped) {
-                delay(remaining)
-                failed(joined)
-                return@LaunchedEffect
+        coroutineScope {
+            var disconnected = false
+            fun disconnect() {
+                if (!disconnected) {
+                    disconnected = true
+                    failed(joined)
+                }
             }
-            val margin = minOf(30_000L, maxOf(1_000L, remaining / 10))
-            delay(if (remaining < 2_000) remaining / 2 else (remaining - margin).coerceAtLeast(0))
-        }
-        try {
-            renewed(joined, gateway.join(active, userId))
-        } catch (cancel: CancellationException) {
-            throw cancel
-        } catch (_: Exception) {
-            failed(joined)
+            // Expiry must also be enforced while a renewal request is in flight.
+            val expiry = launch {
+                delay(remaining)
+                disconnect()
+            }
+            try {
+                if (!roleChanged) {
+                    if (capped) {
+                        expiry.join()
+                        return@coroutineScope
+                    }
+                    val margin = minOf(30_000L, maxOf(1_000L, remaining / 10))
+                    delay((remaining - margin).coerceAtLeast(0))
+                }
+                var retryDelay = 1_000L
+                while (!disconnected) {
+                    if (System.currentTimeMillis() >= joined.expiresAtMillis) {
+                        disconnect()
+                        break
+                    }
+                    try {
+                        val next = gateway.join(active, userId)
+                        if (!disconnected && System.currentTimeMillis() < joined.expiresAtMillis) renewed(joined, next)
+                        else disconnect()
+                        break
+                    } catch (cancelled: CancellationException) {
+                        throw cancelled
+                    } catch (error: Exception) {
+                        val transient = when (error) {
+                            is ApiException -> error.status == null || error.status in setOf(408, 429) || error.status >= 500
+                            is IOException -> true
+                            else -> false
+                        }
+                        val timeLeft = joined.expiresAtMillis - System.currentTimeMillis()
+                        if (roleChanged || !transient || timeLeft <= retryDelay) {
+                            disconnect()
+                            break
+                        }
+                        delay(retryDelay)
+                        retryDelay = minOf(retryDelay * 2, 5_000L)
+                    }
+                }
+            } finally {
+                expiry.cancel()
+            }
         }
     }
 }
