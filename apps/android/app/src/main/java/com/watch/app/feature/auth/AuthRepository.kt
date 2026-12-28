@@ -22,6 +22,7 @@ import com.watch.app.core.network.ApiException
 import com.watch.app.core.network.WatchHttpClient
 import com.watch.app.core.network.sessionFingerprint
 import com.watch.app.BuildConfig
+import com.watch.app.feature.notifications.push.PushSignOut
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -41,6 +42,7 @@ sealed interface ViewerState {
 class AuthRepository(
     private val http: WatchHttpClient,
     private val profiles: SessionProfileStore,
+    private val pushSignOut: PushSignOut,
 ) {
     private val _viewer = MutableStateFlow<ViewerState>(ViewerState.Loading)
     val viewer: StateFlow<ViewerState> = _viewer.asStateFlow()
@@ -175,6 +177,7 @@ class AuthRepository(
     }
 
     suspend fun logout() {
+        pushSignOut.unregister()
         http.postNoContent("/auth/logout")
         http.cookieJar.clearAll()
         profiles.clear()

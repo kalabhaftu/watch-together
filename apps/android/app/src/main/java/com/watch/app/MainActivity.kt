@@ -73,6 +73,7 @@ import com.watch.app.feature.library.MediaProcessingScreen
 import com.watch.app.feature.library.WatchHistoryScreen
 import com.watch.app.feature.library.WatchlistScreen
 import com.watch.app.feature.notifications.NotificationPollWorker
+import com.watch.app.feature.notifications.push.PushWork
 import com.watch.app.feature.social.AccountPresenceHeartbeat
 import com.watch.app.feature.notifications.NotificationsScreen
 import com.watch.app.feature.notifications.ForegroundNotificationHost
@@ -245,6 +246,7 @@ private fun WatchRootApp(
                 if (viewer.verified) {
                     OutboxRetryWorker.schedule(activity, viewer.user.id)
                     NotificationPollWorker.schedule(activity, viewer.user.id)
+                    PushWork.enqueueRegistration(activity, viewer.user.id)
                 }
                 val top = backStack.lastOrNull() as? WatchRoute
                 if (top == null || top == WatchRoute.Landing || top == WatchRoute.Login || top == WatchRoute.Register) {
@@ -253,6 +255,7 @@ private fun WatchRootApp(
             }
             is ViewerState.SignedOut -> {
                 NotificationPollWorker.cancel(activity)
+                PushWork.cancel(activity)
                 unreadNotifications = 0
                 val top = backStack.lastOrNull() as? WatchRoute
                 if (!top.isPublicRoute()) {

@@ -19,3 +19,18 @@ The Neko viewer bundle is checked in. Regenerate it from the repository root wit
 The activity and room-tool illustrations are converted from the Web catalog originals. With Pillow 13.0.0 available, regenerate them from the repository root with `python apps/android/tools/catalog/sync-artwork.py`. The generated WebP files are checked in and require no Python dependency to build the app.
 
 Dependency locks cover the configurations resolved by the debug verification build. After an intentional dependency change, run `.\gradlew.bat --offline --write-locks assembleDebug lintDebug testDebugUnitTest` from this directory and review the lockfile changes. Release configurations need their own verification before distribution.
+
+## Optional Android push
+
+To enable FCM, set all four client identifiers in the untracked `local.properties` file before building.
+
+```properties
+FIREBASE_APP_ID=your_firebase_android_app_id
+FIREBASE_PROJECT_ID=your_firebase_project_id
+FIREBASE_API_KEY=your_firebase_client_api_key
+FIREBASE_SENDER_ID=your_firebase_project_number
+```
+
+Register the matching Android application ID in Firebase. Debug builds use `com.watch.app.debug` and release builds use `com.watch.app`. These are client identifiers, not service-account credentials. Keep the server service account and encryption key on the API host. See [ADR 0207](../../docs/decisions/0207-android-push-backend.md) for server configuration.
+
+After notification permission is granted, the app registers its token with the signed-in account if the API reports push enabled. Push messages contain only a refresh hint. The app fetches notification content with the current session. Sign-out attempts to remove the registration before ending the session. Periodic polling remains available when push is unconfigured. Live FCM delivery and account switching require verification with a configured project.

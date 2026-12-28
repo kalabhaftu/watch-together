@@ -12,6 +12,12 @@ androidxWork = "2.9.1"
 coroutines = "1.10.2"
 coreSplashscreen = "1.2.0"
 datastorePreferences = "1.2.1"
+firebaseMessaging = "24.0.0"
+firebaseInstallations = "18.0.0"
+playServicesTasks = "18.1.0"
+playServicesBasement = "18.3.0"
+kotlinJdk = "1.9.25"
+kotlinJdk8 = "1.9.0"
 hugeiconsCompose = "1.5"
 kotlin = "2.3.20"
 kotlinxSerializationJson = "1.7.3"
@@ -24,6 +30,12 @@ okhttp = "4.12.0"
 junit = "4.13.2"
 
 [libraries]
+firebase-messaging = { module = "com.google.firebase:firebase-messaging", version.ref = "firebaseMessaging" }
+firebase-installations = { module = "com.google.firebase:firebase-installations", version.ref = "firebaseInstallations" }
+play-services-tasks = { module = "com.google.android.gms:play-services-tasks", version.ref = "playServicesTasks" }
+play-services-basement = { module = "com.google.android.gms:play-services-basement", version.ref = "playServicesBasement" }
+kotlin-stdlib-jdk7 = { module = "org.jetbrains.kotlin:kotlin-stdlib-jdk7", version.ref = "kotlinJdk" }
+kotlin-stdlib-jdk8 = { module = "org.jetbrains.kotlin:kotlin-stdlib-jdk8", version.ref = "kotlinJdk8" }
 androidx-exifinterface = { module = "androidx.exifinterface:exifinterface", version.ref = "androidxExif" }
 androidx-core-ktx = { module = "androidx.core:core-ktx", version.ref = "androidxCore" }
 androidx-core-splashscreen = { module = "androidx.core:core-splashscreen", version.ref = "coreSplashscreen" }

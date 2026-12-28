@@ -19,6 +19,11 @@ val localProps = Properties().apply {
 val defaultApiOrigin = "https://172.233.12.170:8443"
 val releaseApiOrigin = defaultApiOrigin
 val configuredWebOrigin = "https://172.233.12.170"
+val firebaseFields = listOf("FIREBASE_APP_ID", "FIREBASE_PROJECT_ID", "FIREBASE_API_KEY", "FIREBASE_SENDER_ID")
+val firebaseValues = firebaseFields.associateWith { localProps.getProperty(it, "").trim() }
+require(firebaseValues.values.all { it.isEmpty() } || firebaseValues.values.all { it.matches(Regex("[A-Za-z0-9_:.-]+")) }) {
+    "Set all four Firebase client identifiers in local.properties, or leave all of them unset."
+}
 fun linkHost(origin: String): String = requireNotNull(URI(origin).host)
 
 android {
@@ -33,6 +38,7 @@ android {
         versionName = "0.1.0"
         buildConfigField("String", "DEFAULT_API_ORIGIN", "\"$defaultApiOrigin\"")
         buildConfigField("String", "WEB_ORIGIN", "\"$configuredWebOrigin\"")
+        firebaseValues.forEach { (name, value) -> buildConfigField("String", name, "\"$value\"") }
         manifestPlaceholders["watchLinkHost"] = linkHost(configuredWebOrigin.ifBlank { defaultApiOrigin })
     }
 
@@ -124,6 +130,13 @@ dependencies {
 
     implementation(libs.androidx.datastore.preferences)
     implementation(libs.androidx.work.runtime.ktx)
+    implementation(libs.firebase.messaging)
+    implementation(libs.firebase.installations)
+    // Align Firebase's transitive dependencies with the cached, locked versions.
+    implementation(libs.play.services.tasks)
+    implementation(libs.play.services.basement)
+    implementation(libs.kotlin.stdlib.jdk7)
+    implementation(libs.kotlin.stdlib.jdk8)
     implementation(libs.coil.compose)
     implementation(libs.hugeicons.compose)
     implementation(libs.kotlinx.coroutines.android)

@@ -16,6 +16,8 @@ import com.watch.app.feature.discover.DiscoverRepository
 import com.watch.app.feature.home.HomeRepository
 import com.watch.app.feature.library.MediaLibraryRepository
 import com.watch.app.feature.notifications.NotificationsRepository
+import com.watch.app.feature.notifications.push.PushSignOut
+import com.watch.app.feature.notifications.push.WatchFirebase
 import com.watch.app.feature.rooms.RoomQueueRepository
 import com.watch.app.feature.rooms.QueueSuggestionsRepository
 import com.watch.app.feature.rooms.RoomsRepository
@@ -29,6 +31,7 @@ class WatchApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         graph = AppGraph(this)
+        WatchFirebase.initialize(this)
     }
 
     override fun newImageLoader(): ImageLoader {
@@ -46,7 +49,8 @@ class AppGraph(app: Application) {
     val sseClient = WatchSseClient(httpClient)
     val outboxStore = MessageOutboxStore(app)
 
-    val authRepository = AuthRepository(httpClient, SessionProfileStore(app))
+    val pushSignOut = PushSignOut(app, httpClient)
+    val authRepository = AuthRepository(httpClient, SessionProfileStore(app), pushSignOut)
     val homeRepository = HomeRepository(httpClient)
     val discoverRepository = DiscoverRepository(httpClient)
     val roomsRepository = RoomsRepository(httpClient)

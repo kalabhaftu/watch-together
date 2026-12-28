@@ -1,6 +1,7 @@
 package com.watch.app.feature.notifications
 
 import com.watch.app.core.design.WatchColors
+import com.watch.app.feature.notifications.push.PushWork
 
 import android.Manifest
 import android.os.Build
@@ -94,6 +95,7 @@ fun NotificationsScreen(
         hasOsPermission = granted
         if (granted) {
             NotificationPollWorker.schedule(context, accountId)
+            PushWork.enqueueRegistration(context, accountId)
         }
     }
 
@@ -136,7 +138,10 @@ fun NotificationsScreen(
 
     LaunchedEffect(Unit) {
         load(page = 1)
-        if (hasOsPermission) NotificationPollWorker.schedule(context, accountId)
+        if (hasOsPermission) {
+            NotificationPollWorker.schedule(context, accountId)
+            PushWork.enqueueRegistration(context, accountId)
+        }
     }
 
     Column(
