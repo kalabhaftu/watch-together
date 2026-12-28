@@ -1,5 +1,9 @@
 # Next steps
 
+**Desktop notifications**
+
+Interactive verification of media and security alerts and export v9 remains open. See [ADR 0208](decisions/0208-desktop-notification-parity.md).
+
 **Room chat retention**
 
 Apply migration 0095 before enabling the optional retention setting. Verify reported-message preservation and attachment cleanup in an isolated environment. See [ADR 0206](decisions/0206-room-chat-retention.md).

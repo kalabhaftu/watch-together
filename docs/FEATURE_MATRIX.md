@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Desktop notifications:** Media and security alerts, preferences and export v9 are implemented in source. Build and offline Cargo check passed; interactive behavior remains unverified. See [ADR 0208](decisions/0208-desktop-notification-parity.md).
+
 **Room chat retention:** Optional configured expiry preserves reported messages and message sequence tombstones. It defaults to disabled. Typecheck and migration consistency passed. Runtime cleanup remains unverified. See [ADR 0206](decisions/0206-room-chat-retention.md).
 
 **Android push backend:** Optional FCM delivery, authenticated device registration and encrypted token storage are in API source. Build and migration checks passed. Native registration and live delivery remain unverified. See [ADR 0207](decisions/0207-android-push-backend.md).

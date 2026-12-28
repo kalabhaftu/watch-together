@@ -173,6 +173,8 @@ export function DesktopAuthenticatedWorkspace({
                   onOpenMessages={() => onNavigate('messages')}
                   onOpenRoom={(roomId) => rooms.onOpenRoom(roomId)}
                   onOpenRoomInvitations={() => { rooms.onBackToRooms(); onNavigate('rooms'); }}
+                  onOpenMediaLibrary={() => onNavigate('media-library')}
+                  onOpenAccount={() => onNavigate('account')}
                 />
               </Suspense>
             </section>

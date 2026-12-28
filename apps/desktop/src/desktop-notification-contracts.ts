@@ -1,4 +1,4 @@
-export type DesktopNotificationKind = 'friend_request' | 'direct_message' | 'room_mention' | 'room_invitation' | 'missed_call';
+export type DesktopNotificationKind = 'friend_request' | 'direct_message' | 'room_mention' | 'room_invitation' | 'missed_call' | 'media_processing_complete' | 'account_password_changed' | 'account_email_changed';
 
 export type DesktopNotificationActor = {
   id: string;
@@ -79,7 +79,7 @@ export function readDesktopNotificationItem(value: unknown): DesktopNotification
   ])) return null;
   if (
     typeof value.id !== 'string' || !UUID_PATTERN.test(value.id) ||
-    (value.kind !== 'friend_request' && value.kind !== 'direct_message' && value.kind !== 'room_mention' && value.kind !== 'room_invitation' && value.kind !== 'missed_call') || !isActor(value.actor) ||
+    (value.kind !== 'friend_request' && value.kind !== 'direct_message' && value.kind !== 'room_mention' && value.kind !== 'room_invitation' && value.kind !== 'missed_call' && value.kind !== 'media_processing_complete' && value.kind !== 'account_password_changed' && value.kind !== 'account_email_changed') || !isActor(value.actor) ||
     !isResourceId(value.resourceId) || typeof value.unreadCount !== 'number' ||
     !isResourceName(value.resourceName) ||
     !Number.isSafeInteger(value.unreadCount) || value.unreadCount < 0 || value.unreadCount > MAX_ITEM_UNREAD_COUNT ||

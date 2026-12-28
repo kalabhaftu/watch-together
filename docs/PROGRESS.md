@@ -1,5 +1,9 @@
 # Progress
 
+**Desktop notification and export parity**
+
+Desktop source supports media and account-security alerts, independent preferences and export v9. The production build and offline Cargo check passed. Interactive behavior remains unverified. See [ADR 0208](decisions/0208-desktop-notification-parity.md).
+
 **Room chat retention settings**
 
 Optional API retention soft-deletes old unreported room messages, cleans up attachments and invalidates room views. It defaults to disabled. Typecheck and Drizzle consistency passed. Runtime cleanup remains unverified. See [ADR 0206](decisions/0206-room-chat-retention.md).

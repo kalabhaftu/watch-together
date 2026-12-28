@@ -1,6 +1,7 @@
 import { HugeiconsIcon } from '@hugeicons/react';
 import { MeetingRoomIcon, Message01Icon, Notification02Icon, UserAdd01Icon } from '@hugeicons/core-free-icons';
 import type { DesktopNotificationItem, DesktopNotificationPage } from './desktop-notification-contracts';
+import { notificationPresentation } from './desktop-notification-presentation';
 
 function formatTime(value: string): string {
   const date = new Date(value);
@@ -23,28 +24,14 @@ function NotificationGroup({ title, items, action, onMarkRead, onOpen }: {
       <header className="desktop-notification-group-heading"><h3 id={headingId}>{title}</h3><span>{items.length}</span></header>
       <ul className="desktop-notification-list">
         {items.map((item) => {
-          const actor = item.actor?.displayName ?? 'Someone';
-          const titleText = item.kind === 'friend_request'
-            ? `Friend request from ${actor}`
-            : item.kind === 'missed_call' ? `Missed call from ${actor}`
-            : item.kind === 'direct_message'
-              ? item.unreadCount > 1 ? `${item.unreadCount} new messages from ${actor}` : `New message from ${actor}`
-              : item.kind === 'room_mention'
-                ? item.unreadCount > 1 ? `${item.unreadCount} new mentions${item.resourceName ? ` in ${item.resourceName}` : ' in a room'}` : `${actor} mentioned you${item.resourceName ? ` in ${item.resourceName}` : ' in a room'}`
-                : `Invitation to ${item.resourceName ?? 'a room'} from ${actor}`;
-          const category = item.kind === 'friend_request'
-            ? 'Friend request'
-            : item.kind === 'missed_call' ? 'Missed call' : item.kind === 'direct_message' ? 'Direct message' : item.kind === 'room_mention' ? 'Room mention' : 'Room invitation';
-          const openLabel = item.kind === 'friend_request'
-            ? 'Open friends'
-            : item.kind === 'direct_message' || item.kind === 'missed_call' ? 'Open messages' : item.kind === 'room_mention' ? 'Open room' : 'Review invitations';
+          const { title: titleText, category, action: openLabel, unit } = notificationPresentation(item);
           return (
             <li key={item.id} className={item.readAt === null ? 'is-unread' : 'is-read'}>
               <span className="desktop-notification-kind" aria-hidden="true"><HugeiconsIcon icon={item.kind === 'friend_request' ? UserAdd01Icon : item.kind === 'direct_message' ? Message01Icon : item.kind === 'room_invitation' ? MeetingRoomIcon : Notification02Icon} size={20} /></span>
               <span className="desktop-notification-copy">
                 <strong>{titleText}</strong>
                 <small>{category} · {formatTime(item.updatedAt)}</small>
-                {item.readAt === null && item.unreadCount > 1 ? <small className="desktop-notification-unread-count">{item.unreadCount} unread {item.kind === 'room_mention' ? 'mentions' : 'messages'}</small> : null}
+                {item.readAt === null && item.unreadCount > 1 ? <small className="desktop-notification-unread-count">{item.unreadCount} unread {unit}</small> : null}
               </span>
               <span className="desktop-notification-actions">
                 <button className="secondary-button" type="button" onClick={() => onOpen(item)}>

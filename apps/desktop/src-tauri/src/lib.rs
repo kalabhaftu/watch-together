@@ -21,6 +21,7 @@ mod media_upload_file;
 mod media_uploads;
 mod message_attachments;
 mod message_reaction_contract;
+mod notification_event_preferences;
 mod notifications;
 mod password_recovery;
 mod personal_watchlist;
@@ -203,6 +204,8 @@ pub fn run() {
             notifications::desktop_mark_all_notifications_read,
             notifications::desktop_get_notification_preferences,
             notifications::desktop_update_notification_preferences,
+            notification_event_preferences::desktop_get_notification_event_preference,
+            notification_event_preferences::desktop_update_notification_event_preference,
             watch_history::desktop_list_watch_history,
             watch_history::desktop_record_watch_history,
             watch_history::desktop_remove_watch_history_item,

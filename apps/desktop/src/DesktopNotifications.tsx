@@ -1,14 +1,17 @@
 import { DesktopNotificationFeed } from './DesktopNotificationFeed';
 import { DesktopNotificationPreferences } from './DesktopNotificationPreferences';
+import { DesktopNotificationEventPreference } from './DesktopNotificationEventPreference';
 import type { DesktopNotificationItem } from './desktop-notification-contracts';
 import { useDesktopNotificationFeed } from './useDesktopNotificationFeed';
 import { useDesktopNotificationPreferences } from './useDesktopNotificationPreferences';
 
-export function DesktopNotifications({ onOpenFriends, onOpenMessages, onOpenRoom, onOpenRoomInvitations }: {
+export function DesktopNotifications({ onOpenFriends, onOpenMessages, onOpenRoom, onOpenRoomInvitations, onOpenMediaLibrary, onOpenAccount }: {
   onOpenFriends(): void;
   onOpenMessages(): void;
   onOpenRoom(roomId: string): void;
   onOpenRoomInvitations(): void;
+  onOpenMediaLibrary(): void;
+  onOpenAccount(): void;
 }) {
   const preferences = useDesktopNotificationPreferences();
   const feed = useDesktopNotificationFeed();
@@ -42,7 +45,9 @@ export function DesktopNotifications({ onOpenFriends, onOpenMessages, onOpenRoom
     if (item.kind === 'friend_request') onOpenFriends();
     else if (item.kind === 'direct_message' || item.kind === 'missed_call') onOpenMessages();
     else if (item.kind === 'room_mention') onOpenRoom(item.resourceId);
-    else onOpenRoomInvitations();
+    else if (item.kind === 'room_invitation') onOpenRoomInvitations();
+    else if (item.kind === 'media_processing_complete') onOpenMediaLibrary();
+    else onOpenAccount();
   };
 
   return (
@@ -67,6 +72,8 @@ export function DesktopNotifications({ onOpenFriends, onOpenMessages, onOpenRoom
         onChange={(key, value) => void preferences.update(key, value)}
         onRetry={() => void preferences.load(true)}
       />
+      <DesktopNotificationEventPreference event="mediaProcessing" />
+      <DesktopNotificationEventPreference event="accountSecurity" />
     </div>
   );
 }

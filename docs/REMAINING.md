@@ -1,5 +1,9 @@
 # Remaining work
 
+**Desktop notifications**
+
+Verify the new alert navigation, preference controls and export v9 in the desktop client. See [ADR 0208](decisions/0208-desktop-notification-parity.md).
+
 **Room chat retention**
 
 Verify expiry, report races, attachment cleanup and live invalidation with migration 0095 in an isolated environment. Direct-message retention remains outside this setting. See [ADR 0206](decisions/0206-room-chat-retention.md).

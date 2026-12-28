@@ -18,7 +18,7 @@ export function DesktopAccountExport({ onExportStarted, onSessionExpired }: Desk
       </header>
       <p className="desktop-account-export-description">
         Save a versioned JSON copy of your profile and settings, sign-in timestamps, social records, private messages,
-        room activity and invitations, personal watchlist, uploaded media metadata, watch history, and notifications.
+        room activity and invitations, personal watchlist, uploaded media metadata, watch history, and notification preferences and activity.
       </p>
       <p className="desktop-account-export-privacy">
         The file can include private message text and media source URLs, including sensitive values in URL queries. Keep it private.
