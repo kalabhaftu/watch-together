@@ -1,5 +1,7 @@
 # Next steps
 
+Verify Android HLS conversion, seek and pause recovery, and screen-audio gain on physical devices with authorized room participants.
+
 Verify Android browser display selection against servers with different allowed presets and the older-server fallback.
 
 **Android browser start options**

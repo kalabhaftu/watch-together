@@ -1,5 +1,7 @@
 # Remaining work
 
+Android native codec conversion and screen-audio gain need physical-device verification. Confirm relay seeking, audio alignment, rotation and device codec compatibility.
+
 Android browser display presets need runtime verification against the configured supervisor. Offline debug assembly, unit checks and lint passed.
 
 **Android browser start options**
@@ -8,7 +10,7 @@ Verify server-provided duration limits, cloud profiles and idempotent start retr
 
 **Android shared media**
 
-Peer sharing, torrent playback and HLS relay paths require cross-client runtime verification. The HLS publisher currently supports compatible AVC/AAC samples with ordered timestamps and bounded fragments. Other local formats use the LiveKit sharing path.
+Peer sharing, torrent playback and HLS relay paths require cross-client runtime verification. The HLS publisher remuxes compatible AVC/AAC samples and can convert other supported formats with device codecs. Codec availability, rotation and multi-client playback remain unverified.
 
 **Android room controls and recovery**
 

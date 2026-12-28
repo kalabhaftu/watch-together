@@ -1,5 +1,7 @@
 # Feature matrix
 
+Android source includes phone room-header icon actions, pending-request blocking, labeled playback settings, screen-audio gain, and a MediaCodec HLS conversion fallback. Device codec behavior and live calls remain unverified.
+
 Android browser display quality uses the server's available presets, with a low-bandwidth fallback for older servers. Offline debug assembly, unit checks and lint passed. Runtime verification remains open.
 
 **Android browser start options**
@@ -8,7 +10,7 @@ The room browser stage supports server-bounded duration requests and approved cl
 
 **Android shared media**
 
-Android has source for room-scoped peer file sharing, opt-in torrent playback, and authenticated HLS relay playback. The HLS publisher remuxes compatible AVC/AAC files and requires ordered samples. LiveKit remains available for other local videos. Cross-client operation and device support for native WebTorrent remain unverified.
+Android has source for room-scoped peer file sharing, opt-in torrent playback, and authenticated HLS relay playback. The HLS publisher remuxes compatible AVC/AAC files or uses device codecs for streaming conversion. LiveKit remains available for other local videos. Cross-client operation and device support for native WebTorrent remain unverified.
 
 **Android room controls and recovery**
 

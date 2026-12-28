@@ -1,5 +1,7 @@
 # Progress
 
+Android now keeps room header actions visible on phones, supports blocking pending friend requests, and uses labeled playback preference selectors. Screen-share audio has a device-level volume control. The HLS relay adds a streaming MediaCodec conversion path and restarts at the new position after a seek. Offline debug assembly, unit checks and lint passed for the integrated source. The latest APK could not be installed because ADB had no connected device.
+
 Android loads the server's browser display presets and offers the available quality choices, with a low-bandwidth fallback for older servers. Offline debug assembly, unit checks and lint passed for the latest source. No device was connected for this build.
 
 
@@ -10,7 +12,7 @@ The room browser stage reads the server's duration limits and lets the owner req
 
 **Android peer sharing and media sources**
 
-Android source now includes managed direct invitations, room-scoped WebRTC file ranges, opt-in torrent playback, and authenticated HLS relay playback. A local AVC/AAC relay publisher is available for compatible files. The publisher rejects unsupported or reordered samples and retains the LiveKit sharing option. Current build and runtime evidence is tracked in [Android acceptance](ANDROID_ACCEPTANCE.md).
+Android source now includes managed direct invitations, room-scoped WebRTC file ranges, opt-in torrent playback, and authenticated HLS relay playback. A local AVC/AAC relay publisher is available for compatible files. The remux path requires ordered samples. Device-codec conversion is available for compatible unsupported tracks and as a retry for reordered samples. LiveKit sharing remains available. Current build and runtime evidence is tracked in [Android acceptance](ANDROID_ACCEPTANCE.md).
 
 **Android room controls and recovery**
 
@@ -1673,11 +1675,13 @@ Room owners can configure up to 150 members, with the default remaining 50. API 
 
 The higher limit does not establish live throughput. Coordinate client releases and apply the migration before using larger rooms. See [large rooms](decisions/0288-free-large-rooms.md) for limits.
 
+
 ### Shared HLS relay storage
 
 The API can share HLS sessions and segments through an explicitly configured Redis endpoint. Local storage remains the default. Atomic store operations bound sessions, files and bytes, and publication is prepared under the room lock. A configured Redis outage returns an unavailable response.
 
 The API TypeScript check passed. Live Redis and large-audience media behavior remain unverified. See [shared relay storage](decisions/0289-shared-hls-relay-storage.md) for configuration and failure limits.
+
 
 ### Desktop free browser options
 
