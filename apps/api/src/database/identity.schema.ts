@@ -57,6 +57,7 @@ export const profiles = pgTable(
     displayName: varchar('display_name', { length: 50 }).notNull(),
     bio: varchar('bio', { length: 160 }),
     showPresenceToFriends: boolean('show_presence_to_friends').notNull().default(true),
+    findableByUsername: boolean('findable_by_username').notNull().default(true),
     customStatus: varchar('custom_status', { length: 80 }),
     dataSaverMode: dataSaverModeEnum('data_saver_mode').notNull().default('auto'),
     youtubeControlsMode: youtubeControlsModeEnum('youtube_controls_mode').notNull().default('watch'),

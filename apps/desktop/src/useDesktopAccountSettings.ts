@@ -4,6 +4,7 @@ import { useDesktopAccountProfile } from './useDesktopAccountProfile';
 import { useDesktopAccountSettingsSnapshot } from './useDesktopAccountSettingsSnapshot';
 import { useDesktopCustomStatus } from './useDesktopCustomStatus';
 import { useDesktopPresencePrivacy } from './useDesktopPresencePrivacy';
+import { useDesktopDiscoveryPrivacy } from './useDesktopDiscoveryPrivacy';
 
 type DesktopAccountSettingsOptions = {
   user: DesktopUser | null;
@@ -25,6 +26,11 @@ export function useDesktopAccountSettings(options: DesktopAccountSettingsOptions
   });
   const customStatus = useDesktopCustomStatus({ userId, settings });
   const presencePrivacy = useDesktopPresencePrivacy(settings);
+  const discoveryPrivacy = useDesktopDiscoveryPrivacy({
+    userId: options.user && !options.user.isGuest ? userId : undefined,
+    apiOrigin: options.apiOrigin,
+    readableError: options.readableError,
+  });
 
   return {
     runtime: profile.runtime,
@@ -45,5 +51,6 @@ export function useDesktopAccountSettings(options: DesktopAccountSettingsOptions
     presenceSettingsError: presencePrivacy.error,
     updatePresenceVisibility: presencePrivacy.updatePresenceVisibility,
     reloadPresenceSettings: presencePrivacy.reload,
+    discoveryPrivacy,
   };
 }

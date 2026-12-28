@@ -9,6 +9,7 @@ mod direct_message_reactions;
 mod direct_calls;
 mod discovery;
 mod discovery_genres;
+mod discovery_privacy;
 mod external_url;
 mod guest_access;
 mod media_library;
@@ -157,6 +158,8 @@ pub fn run() {
             account::desktop_update_data_saver_mode,
             account::desktop_update_youtube_controls_mode,
             account::desktop_update_custom_status,
+            discovery_privacy::desktop_get_discovery_privacy,
+            discovery_privacy::desktop_update_discovery_privacy,
             account::desktop_logout,
             account_deletion::desktop_delete_account,
             account_email_change::desktop_request_account_email_change,

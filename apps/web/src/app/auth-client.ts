@@ -19,6 +19,7 @@ export type AuthAction =
   | 'confirm-email-change'
   | 'profile'
   | 'settings'
+  | 'discovery-privacy'
   | 'sessions'
   | 'account'
   | 'guest'

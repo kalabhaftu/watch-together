@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Discovery privacy and realtime recovery**
+
+The API supports username-search opt-out for registered accounts. Web and desktop expose the setting and v10 export includes it. Socket.IO recovery can upgrade an authorized SSE fallback with bounded retries. Migration 0101 is required. See [ADR 0266](decisions/0266-username-discovery-privacy.md).
+
 **Low-bandwidth connection handling**
 
 Web connection estimates share a single probe and pause while hidden. The public offline shell supports bounded recovery retries without storing private pages or API responses. API gzip is limited to public OpenAPI JSON. Source typechecks passed; live recovery remains unverified.

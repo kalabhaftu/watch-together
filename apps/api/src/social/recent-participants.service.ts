@@ -3,9 +3,9 @@ import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { RecentParticipantsResponse } from '../../../../packages/contracts/recent-participants.js';
 import { DatabaseService } from '../database/database.service.js';
 import { roomMembers, roomPresenceSessions, rooms, users } from '../database/schema.js';
+import { RECENT_PARTICIPANTS_RETENTION_MS } from './recent-participant-policy.js';
 
 const PRESENCE_WINDOW_MS = 90_000;
-const RETENTION_MS = 30 * 24 * 60 * 60_000;
 const WRITE_INTERVAL_MS = 5 * 60_000;
 const MAX_PEERS_PER_SCAN = 50;
 const MAX_STORED_PER_USER = 100;
@@ -33,7 +33,7 @@ export class RecentParticipantsService {
     }
     this.scans.set(key, now.getTime());
     const cutoff = new Date(now.getTime() - PRESENCE_WINDOW_MS);
-    const expired = new Date(now.getTime() - RETENTION_MS);
+    const expired = new Date(now.getTime() - RECENT_PARTICIPANTS_RETENTION_MS);
     const refresh = new Date(now.getTime() - WRITE_INTERVAL_MS);
     try {
       await this.database.db.transaction(async (tx) => {
@@ -93,7 +93,7 @@ export class RecentParticipantsService {
   }
 
   async list(userId: string): Promise<RecentParticipantsResponse> {
-    const cutoff = new Date(Date.now() - RETENTION_MS);
+    const cutoff = new Date(Date.now() - RECENT_PARTICIPANTS_RETENTION_MS);
     const result = await this.database.db.execute<{
       id: string; username: string; display_name: string; last_seen_at: Date;
     }>(sql`

@@ -10,6 +10,7 @@ import type { AccountExportV3Response } from '../../../../packages/contracts/acc
 import type { AccountExportV4Response } from '../../../../packages/contracts/account-export-direct-reactions.js';
 import type { AccountExportV5Response } from '../../../../packages/contracts/account-export-room-reports.js';
 import type { AccountExportV9Response } from '../../../../packages/contracts/account-export-security-notifications.js';
+import type { AccountExportV10Response } from '../../../../packages/contracts/account-export-discovery-privacy.js';
 import type { AccountExportV8Response } from '../../../../packages/contracts/account-export-media-notifications.js';
 import type { AccountExportV7Response } from '../../../../packages/contracts/account-export-direct-calls.js';
 import type { AccountExportV6Response } from '../../../../packages/contracts/account-export-report-escalations.js';
@@ -54,11 +55,13 @@ export class AccountExportService {
   create(sessionToken: string | null, version: 7): Promise<AccountExportV7Response>;
   create(sessionToken: string | null, version: 8): Promise<AccountExportV8Response>;
   create(sessionToken: string | null, version: 9): Promise<AccountExportV9Response>;
-  async create(sessionToken: string | null, version: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 = 2): Promise<AccountExportResponse | AccountExportV3Response | AccountExportV4Response | AccountExportV5Response | AccountExportV6Response | AccountExportV7Response | AccountExportV8Response | AccountExportV9Response> {
+  create(sessionToken: string | null, version: 10): Promise<AccountExportV10Response>;
+  async create(sessionToken: string | null, version: 2 | 3 | 4 | 5 | 6 | 7 | 8 | 9 | 10 = 2): Promise<AccountExportResponse | AccountExportV3Response | AccountExportV4Response | AccountExportV5Response | AccountExportV6Response | AccountExportV7Response | AccountExportV8Response | AccountExportV9Response | AccountExportV10Response> {
     const response = await this.database.db.transaction(async (query) => {
       const userId = await this.requireCurrentUserId(sessionToken, query);
       // A transaction uses one pg connection. Collect sequentially on that connection.
       const account = await this.identity.collect(userId, query);
+      const findableByUsername = version === 10 ? await this.identity.discoveryPrivacy(userId, query) : null;
       const exportedSessions = await this.sessionsCollector.collect(userId, query);
       const social = await this.socialCollector.collect(userId, query);
       const rooms = await this.roomsCollector.collect(userId, query);
@@ -98,6 +101,13 @@ export class AccountExportService {
           (record): record is AccountExportV6Response['notifications']['records'][number] => record.kind !== 'missed_call',
         ),
       };
+      if (version === 10) {
+        if (findableByUsername === null) throw new Error('Discovery privacy was not collected.');
+        return { ...base, formatVersion: 10 as const,
+          account: { ...account, profile: { ...account.profile, findableByUsername } },
+          screenings, notifications: allNotifications,
+          rooms: { ...rooms, messageReports, reportEscalations }, social: { ...social, directMessageReactions, directCalls } };
+      }
       if (version === 9) {
         return { ...base, formatVersion: 9 as const, screenings, notifications: allNotifications,
           rooms: { ...rooms, messageReports, reportEscalations }, social: { ...social, directMessageReactions, directCalls } };

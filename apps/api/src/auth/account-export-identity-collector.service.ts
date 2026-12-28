@@ -6,6 +6,16 @@ import type { AccountExportQueryExecutor } from './account-export-page.js';
 
 @Injectable()
 export class AccountExportIdentityCollectorService {
+  async discoveryPrivacy(userId: string, query: AccountExportQueryExecutor): Promise<boolean> {
+    const [profile] = await query
+      .select({ findableByUsername: profiles.findableByUsername })
+      .from(profiles)
+      .where(eq(profiles.userId, userId))
+      .limit(1);
+    if (!profile) throw new UnauthorizedException('Authentication required.');
+    return profile.findableByUsername;
+  }
+
   async collect(userId: string, query: AccountExportQueryExecutor): Promise<AccountExportResponse['account']> {
     const [row] = await query
       .select({

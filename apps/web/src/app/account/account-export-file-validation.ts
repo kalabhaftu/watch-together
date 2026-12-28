@@ -1,5 +1,5 @@
 import { ACCOUNT_EXPORT_MAX_BYTES } from '../../../../../packages/contracts/account-export';
-import { readAccountExportV9 } from '../../../../../packages/contracts/account-export-security-notifications';
+import { readAccountExportV10 } from '../../../../../packages/contracts/account-export-discovery-privacy';
 
 /** Read a complete, bounded export before offering it as a download. */
 export async function readValidatedAccountExportFile(response: Response): Promise<Blob> {
@@ -29,6 +29,6 @@ export async function readValidatedAccountExportFile(response: Response): Promis
     reader.releaseLock();
   }
   const json = chunks.join('');
-  if (!readAccountExportV9(JSON.parse(json) as unknown)) throw new Error('Invalid account export.');
+  if (!readAccountExportV10(JSON.parse(json) as unknown)) throw new Error('Invalid account export.');
   return new Blob([json], { type: 'application/json;charset=utf-8' });
 }

@@ -1,5 +1,7 @@
 import { Module } from '@nestjs/common';
 import { AccountController } from './account.controller.js';
+import { AccountDiscoveryPrivacyController } from './account-discovery-privacy.controller.js';
+import { AccountDiscoveryPrivacyService } from './account-discovery-privacy.service.js';
 import { AccountEmailChangeController } from './account-email-change.controller.js';
 import { AccountEmailChangeService } from './account-email-change.service.js';
 import { AuthController } from './auth.controller.js';
@@ -38,13 +40,14 @@ import { AccountExportNotificationsCollectorService } from './account-export-not
 import { AccountExportScreeningsCollectorService } from './account-export-screenings-collector.service.js';
 
 @Module({
-  controllers: [AuthController, GuestAccountController, AccountController, AccountEmailChangeController, AccountSessionsController, AccountExportController],
+  controllers: [AuthController, GuestAccountController, AccountController, AccountDiscoveryPrivacyController, AccountEmailChangeController, AccountSessionsController, AccountExportController],
   providers: [
     AuthService,
     GuestAccountService,
     AccountRegistrationService,
     AuthRateLimiter,
     AccountSettingsService,
+    AccountDiscoveryPrivacyService,
     AccountEmailChangeService,
     EmailDeliveryService,
     EmailOutboxService,

@@ -68,6 +68,12 @@ export async function readAuthProxyRequestBody(
   }
 
   if (action === 'settings') validateSettingsBody(body);
+  if (action === 'discovery-privacy') {
+    const values = parseSubmittedBody(body);
+    if (!values || Object.keys(values).length !== 1 || typeof values.findableByUsername !== 'boolean') {
+      throw new AuthProxyRequestError('Choose a valid username discovery setting.', 400);
+    }
+  }
   if (action === 'sessions') validateAccountSessionsMutationBody(body);
   if (action === 'account') validateAccountDeletionBody(body);
   if (action === 'guest' && request.method === 'PATCH') validateGuestUpgradeBody(body);

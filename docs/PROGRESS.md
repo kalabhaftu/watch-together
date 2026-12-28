@@ -1,5 +1,11 @@
 # Progress
 
+**Discovery privacy, realtime recovery and media cleanup**
+
+Registered accounts can hide from exact username search. Visible recent participants can still send requests. Web and desktop expose the setting and account export v10 includes it. Migration 0101 is required. See [ADR 0266](decisions/0266-username-discovery-privacy.md).
+
+Web realtime streams retry authorized Socket.IO subscriptions with bounded jitter while retaining SSE fallback. Media reconciliation rechecks ownership and active jobs before removing rendition directories. API, Web and desktop typechecks, offline Cargo check and migration consistency passed. Live behavior remains unverified.
+
 **Source comparison and low-bandwidth changes**
 
 The local reference and Watch source were compared across rooms, media, shared browser, accounts, social features and discovery. See the [source comparison](REFERENCE_SOURCE_COMPARISON.md) for differences. Web connection probes now share one subscription and pause while hidden. The offline shell retries public connectivity and can restore navigation. API gzip negotiation currently covers public OpenAPI JSON only. API and Web typechecks passed. Live browser recovery remains unverified.

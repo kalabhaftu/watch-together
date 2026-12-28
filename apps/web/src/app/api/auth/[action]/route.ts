@@ -20,6 +20,7 @@ const allowedMethods: Record<string, readonly string[]> = {
   me: ['GET'],
   profile: ['PATCH'],
   settings: ['GET', 'PATCH'],
+  'discovery-privacy': ['GET', 'PATCH'],
   sessions: ['GET', 'PATCH'],
   account: ['DELETE'],
   guest: ['POST', 'PATCH', 'DELETE'],
@@ -49,6 +50,9 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
   if (['guest', 'request-email-change', 'confirm-email-change'].includes(action) && !isSameOriginWrite(request)) {
     return authProxyJson({ message: 'This request is not allowed.' }, 403);
   }
+  if (action === 'discovery-privacy' && request.method === 'PATCH' && !isSameOriginWrite(request)) {
+    return authProxyJson({ message: 'This request is not allowed.' }, 403);
+  }
 
   const upstreamAction = action === 'request-email-change' ? 'email-change/request'
     : action === 'confirm-email-change' ? 'email-change/confirm' : action;
@@ -69,6 +73,7 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
     action === 'logout' ||
     action === 'profile' ||
     action === 'settings' ||
+    action === 'discovery-privacy' ||
     action === 'sessions' ||
     action === 'guest' ||
     action === 'account'

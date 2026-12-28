@@ -119,6 +119,7 @@ export default function App() {
     presenceSettingsError,
     updatePresenceVisibility,
     reloadPresenceSettings,
+    discoveryPrivacy,
   } = useDesktopAccountSettings({
     user,
     apiOrigin,
@@ -252,6 +253,7 @@ export default function App() {
         presenceSettingsError,
         onPresenceVisibilityChange: (value) => void updatePresenceVisibility(value),
         onReloadPresenceSettings: reloadPresenceSettings,
+        discoveryPrivacy,
         onSessionExpired: () => {
           setUser(null);
           setError('Your desktop session has expired. Sign in again to continue.');

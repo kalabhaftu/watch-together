@@ -1,0 +1,1 @@
+export const RECENT_PARTICIPANTS_RETENTION_MS = 30 * 24 * 60 * 60_000;

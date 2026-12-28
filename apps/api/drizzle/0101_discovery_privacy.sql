@@ -1,0 +1,1 @@
+ALTER TABLE "profiles" ADD COLUMN "findable_by_username" boolean DEFAULT true NOT NULL;

@@ -9,6 +9,8 @@ import { DesktopAccountProfile } from './DesktopAccountProfile';
 import { DesktopAccountSessionsPanel } from './DesktopAccountSessionsPanel';
 import { DesktopCustomStatusSettings } from './DesktopCustomStatusSettings';
 import { DesktopPresencePrivacySettings } from './DesktopPresencePrivacySettings';
+import { DesktopDiscoveryPrivacySettings } from './DesktopDiscoveryPrivacySettings';
+import type { DesktopDiscoveryPrivacy } from './useDesktopDiscoveryPrivacy';
 import { DesktopAccountDeletion } from './DesktopAccountDeletion';
 import { DesktopAccountEmailChange } from './DesktopAccountEmailChange';
 import { DesktopAccountExport } from './DesktopAccountExport';
@@ -39,6 +41,7 @@ type DesktopAccountSettingsProps = {
   presenceSettingsError: string;
   onPresenceVisibilityChange(value: boolean): void;
   onReloadPresenceSettings(): void;
+  discoveryPrivacy: DesktopDiscoveryPrivacy;
   onSessionExpired(): void;
   onAccountExportStarted(): void;
   onAccountDeleted(localDataCleared: boolean): void;
@@ -111,6 +114,7 @@ export function DesktopAccountSettings(props: DesktopAccountSettingsProps) {
         onVisibilityChange={props.onPresenceVisibilityChange}
         onReload={props.onReloadPresenceSettings}
       />
+      {!props.user.isGuest && <DesktopDiscoveryPrivacySettings privacy={props.discoveryPrivacy} />}
       {!props.user.isGuest && <DesktopAccountSessionsPanel onSessionExpired={props.onSessionExpired} />}
       <DesktopAccountExport
         onExportStarted={props.onAccountExportStarted}

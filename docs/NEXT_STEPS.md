@@ -1,5 +1,9 @@
 # Next steps
 
+**Discovery privacy and realtime recovery**
+
+Apply migration 0101 before releasing the API. Verify opt-out and recent-participant behavior, export v10, and Socket.IO recovery from SSE during a later authorized runtime check.
+
 **Low-bandwidth connection handling**
 
 Verify offline shell recovery in a browser when interactive verification is scheduled. Review other API routes for compression safety before enabling additional response compression.

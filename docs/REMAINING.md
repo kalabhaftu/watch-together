@@ -1,5 +1,9 @@
 # Remaining work
 
+**Discovery privacy and realtime recovery**
+
+Migration 0101 has not been applied to staging. Live privacy enforcement, recent-participant requests, export v10 and realtime handover remain unverified. Socket.IO and SSE do not share event IDs, so exactly-once delivery during handover is not guaranteed.
+
 **Low-bandwidth connection handling**
 
 Browser verification of offline recovery remains open. API compression currently covers public OpenAPI JSON only. Other routes need a sensitivity review before enabling compression.

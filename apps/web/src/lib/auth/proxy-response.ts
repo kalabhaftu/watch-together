@@ -6,6 +6,7 @@ import { appendAuthSessionCookies } from './proxy-cookies';
 import { requestPublicOrigin } from '../../app/api/proxy-http';
 
 import { readPublicUser } from '../../../../../packages/contracts/account-viewer';
+import { readDiscoveryPrivacy } from '../../../../../packages/contracts/discovery-privacy';
 
 
 export function authProxyJson(body: unknown, status = 200): NextResponse {
@@ -118,6 +119,13 @@ export async function normalizeAuthUpstreamResponse(
     const response = authProxyJson({ settings }, upstream.status);
     appendAuthSessionCookies(upstream, response);
     return response;
+  }
+
+  if (action === 'discovery-privacy') {
+    const discoveryPrivacy = readDiscoveryPrivacy(payload);
+    return discoveryPrivacy
+      ? authProxyJson({ discoveryPrivacy }, upstream.status)
+      : genericFailure(502, action);
   }
 
   if (action === 'sessions') {

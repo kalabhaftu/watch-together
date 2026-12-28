@@ -708,6 +708,13 @@
       "when": 1798458035694,
       "tag": "0100_media_deletion_schedule",
       "breakpoints": true
+    },
+    {
+      "idx": 101,
+      "version": "7",
+      "when": 1798468550277,
+      "tag": "0101_discovery_privacy",
+      "breakpoints": true
     }
   ]
 }

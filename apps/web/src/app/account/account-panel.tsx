@@ -21,6 +21,7 @@ import { AccountSessionsPanel } from './account-sessions-panel';
 import { AccountMediaQualitySettings } from './account-media-quality-settings';
 import { AccountYouTubeControlsSettings } from './account-youtube-controls-settings';
 import { AccountPresenceSettings } from './account-presence-settings';
+import { AccountDiscoveryPrivacy } from './account-discovery-privacy';
 import { AccountProfileEditor } from './account-profile-editor';
 import { clearLocalPlaybackSessionDataOnThisDevice } from '../rooms/local-file-playback-storage';
 import { GuestAccountPanel } from './guest-account-panel';
@@ -92,12 +93,12 @@ export function AccountPanel() {
     }
   }
 
-  function handleSessionExpired() {
+  const handleSessionExpired = useCallback(() => {
     setUser(null);
     window.dispatchEvent(new Event('watch:viewer-change'));
     setSettings(null);
     setState('signed-out');
-  }
+  }, []);
 
   function handleAccountDeleted(localDataCleared: boolean) {
     // Hard navigation clears the signed-in app shell and avoids a replace/refresh race.
@@ -176,6 +177,7 @@ export function AccountPanel() {
                     onSessionExpired={handleSessionExpired}
                   />
                 )}
+                {!user.isGuest && <AccountDiscoveryPrivacy onSessionExpired={handleSessionExpired} />}
               </>
             ),
           },

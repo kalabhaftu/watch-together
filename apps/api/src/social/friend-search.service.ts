@@ -27,6 +27,7 @@ export class FriendSearchService {
         and(
           eq(profiles.username, username),
           isNotNull(users.emailVerifiedAt),
+          eq(profiles.findableByUsername, true),
           visibleFriendshipPeer(db, userId),
           ne(users.id, userId),
           sql`NOT EXISTS (

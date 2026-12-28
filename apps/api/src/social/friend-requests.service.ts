@@ -5,6 +5,7 @@ import {
 } from '@nestjs/common';
 import { and, asc, eq, inArray, isNotNull, or, sql } from 'drizzle-orm';
 import { visibleFriendshipPeer } from './friendship-eligibility.js';
+import { requestableByUsername } from './friend-request-discovery.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { friendRequests, friendships, profiles, userBlocks, users } from '../database/schema.js';
@@ -50,7 +51,11 @@ export class FriendRequestsService {
       .select({ id: users.id, username: profiles.username, displayName: profiles.displayName })
       .from(profiles)
       .innerJoin(users, eq(users.id, profiles.userId))
-      .where(and(eq(profiles.username, username), visibleFriendshipPeer(this.database.db, requesterId)))
+      .where(and(
+        eq(profiles.username, username),
+        requestableByUsername(requesterId),
+        visibleFriendshipPeer(this.database.db, requesterId),
+      ))
       .limit(1);
     if (!recipient || recipient.id === requesterId) throw new NotFoundException('That account could not be found.');
 
@@ -66,6 +71,15 @@ export class FriendRequestsService {
         if (lockedUsers.length !== 2 || lockedUsers.some((user) => user.deletedAt !== null)) {
           throw new NotFoundException('That account could not be found.');
         }
+
+        // Privacy updates take the same account lock, so an opt-out cannot race
+        // a new username-based request after the initial lookup.
+        const [discoverable] = await tx
+          .select({ userId: profiles.userId })
+          .from(profiles)
+          .where(and(eq(profiles.userId, recipient.id), requestableByUsername(requesterId)))
+          .limit(1);
+        if (!discoverable) throw new NotFoundException('That account could not be found.');
 
         const [first, second] = canonicalPair(requesterId, recipient.id);
         const [existingBlock] = await tx
