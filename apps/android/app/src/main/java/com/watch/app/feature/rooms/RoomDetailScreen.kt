@@ -91,6 +91,8 @@ import com.watch.app.feature.player.LocalFileFingerprinter
 import com.watch.app.feature.player.LocalFileSelectionDialog
 import com.watch.app.feature.player.localFileQueueReference
 import com.watch.app.feature.player.RoomPlaybackController
+import com.watch.app.feature.player.RoomBufferingPauseMonitor
+import com.watch.app.feature.player.RoomBufferingPauseRepository
 import com.watch.app.feature.player.RoomViewerPlayheadsPanel
 import com.watch.app.feature.player.SharedBrowserStage
 import kotlinx.coroutines.CoroutineScope
@@ -145,6 +147,9 @@ fun RoomDetailScreen(
             accountIdProvider = { currentUser.id },
         )
     }
+
+    val bufferingPause = remember(httpClient, roomId) { RoomBufferingPauseRepository(httpClient, roomId) }
+    RoomBufferingPauseMonitor(playbackController, bufferingPause)
 
     val callManager = remember(roomId) {
         LiveKitCallManager(
@@ -727,6 +732,7 @@ fun RoomDetailScreen(
             httpClient = httpClient,
             queueRepository = roomQueueRepository,
             suggestionsRepository = queueSuggestionsRepository,
+            bufferingPause = bufferingPause,
             onRefreshRoom = ::refreshRoomData,
             onLeftRoom = {
                 showToolsSheet = false

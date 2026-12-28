@@ -1,5 +1,9 @@
 # Progress
 
+**Android system status bar and buffering pauses**
+
+Android shows the platform status bar and reserves safe drawing space for system bars and cutouts. Room owners can configure buffering pauses, and foreground Media3 playback reports sustained buffering against the current room revision. Offline assembly, unit checks and lint passed. The APK installed on Tecno. The device was locked, so visual and live multi-client behavior remain unverified. Buffering requires API migration 0096. See [ADR 0233](decisions/0233-room-buffering-pause.md).
+
 **Room buffering pauses**
 
 Room owners can opt into pausing playback when a signed-in member’s native Web video buffers for a sustained interval. The API checks recent room presence and the playback revision, and limits pauses to once per minute. Resuming is manual. API and Web typechecks and builds, migration consistency and Web asset budgets passed. Live interaction remains unverified. See [ADR 0233](decisions/0233-room-buffering-pause.md).

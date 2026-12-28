@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android system bars and buffering pauses**
+
+Verify the system status bar and cutout spacing on the unlocked Tecno. After API migration 0096, verify owner settings and sustained buffering with two signed-in room members.
+
 **Room buffering pauses**
 
 Verify owner opt-in, sustained buffering, revision races, cooldown and manual resume with two signed-in Web members after migration 0096. Guest, native and embedded players do not report buffering. See [ADR 0233](decisions/0233-room-buffering-pause.md).

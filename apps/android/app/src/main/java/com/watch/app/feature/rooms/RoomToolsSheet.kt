@@ -54,12 +54,13 @@ import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.feature.library.WatchlistArtworkLoader
 import com.watch.app.feature.chat.RoomChatRepository
+import com.watch.app.feature.player.RoomBufferingPauseRepository
 import com.watch.app.core.network.WatchHttpClient
 import kotlinx.coroutines.launch
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun RoomToolsSheet(
+internal fun RoomToolsSheet(
     details: RoomDetailsResponse,
     titleColorState: RoomTitleColorState,
     moderationRevision: Int,
@@ -68,6 +69,7 @@ fun RoomToolsSheet(
     httpClient: WatchHttpClient,
     queueRepository: RoomQueueRepository,
     suggestionsRepository: QueueSuggestionsRepository,
+    bufferingPause: RoomBufferingPauseRepository,
     onRefreshRoom: () -> Unit,
     onLeftRoom: () -> Unit,
     onAddWatchlistItemToQueue: (url: String, title: String) -> Unit,
@@ -204,6 +206,7 @@ fun RoomToolsSheet(
                     RoomSlugPanel(roomId = details.room.id, repository = slugRepository)
                 }
                 "Settings" -> RoomSettingsToolPanel(
+                    bufferingPause = bufferingPause,
                     details = details,
                     titleColorState = titleColorState,
                     httpClient = httpClient,
@@ -570,6 +573,7 @@ private fun RoomReportsToolPanel(
 
 @Composable
 private fun RoomSettingsToolPanel(
+    bufferingPause: RoomBufferingPauseRepository,
     details: RoomDetailsResponse,
     titleColorState: RoomTitleColorState,
     httpClient: WatchHttpClient,
@@ -612,6 +616,7 @@ private fun RoomSettingsToolPanel(
             RoomLifecyclePanel(roomId = details.room.id, httpClient = httpClient)
         }
         if (isOwner) {
+            item { RoomBufferingPausePanel(bufferingPause) }
             item {
                 RoomJoinPolicyPanel(details.room.id, repository) {
                     onRefreshRoom()
