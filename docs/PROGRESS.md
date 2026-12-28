@@ -1631,4 +1631,8 @@ The room People tab showed the signed-in guest as Here in the running preview. T
 
 ## Free feature ports, 2026-12-28
 
+The supervisor now also contains a separate single-session mTLS remote-worker agent and client. Its TypeScript check passed. Gateway media routing, remote bootstrap and fleet allocation integration remain open.
+
+Web, API, media worker and supervisor TypeScript checks passed. Frozen offline lockfile validation passed. Browser, cloud, deployment and production-build behavior remain unverified for these changes.
+
 Web/API source now includes authorized peer file ranges, local WebCodecs fallback, a bounded owner-published HLS relay, opt-in torrent playback, private S3 rendition storage and signed original downloads. Shared room watchlist titles, temporary-room extension and targeted invitation management are also implemented. Optional cloud provider adapters are present and disabled by default. Remote browser allocation and transport remain unfinished. No billing or subscription enforcement was added. Browser, cloud and deployment behavior remain unverified. See [free feature porting](FREE_FEATURE_PORTING.md) and the [reference map](WATCHPARTY_PORT_MAP.md).

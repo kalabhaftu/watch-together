@@ -800,4 +800,6 @@ Room owners can list active reusable-invitation metadata and revoke links from w
 
 ## Free feature ports, 2026-12-28
 
+The isolated mTLS remote-worker control protocol is in source. Gateway media routing, secure per-VM bootstrap and fleet allocation integration remain open.
+
 Cloud adapters have no remote browser transport or allocation integration. HLS relay is process-local. P2P requires Redis, secure service-worker control and usable ICE connectivity. Torrent and WebCodecs behavior remain browser-dependent and unverified. Paid gates and billing remain excluded.

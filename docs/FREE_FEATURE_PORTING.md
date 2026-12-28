@@ -10,8 +10,12 @@ Owners can explicitly publish a selected local file through the bounded HLS rela
 
 ## Cloud browser adapters
 
-DigitalOcean, Hetzner and Scaleway adapters are optional and disabled by default. The supervisor can maintain and reconcile durable cloud reservations, but browser sessions still use local Docker workers. Secure remote worker transport and allocation integration remain unfinished. See [the configuration example](../deploy/shared-browser/cloud-fleet.env.example). Cloud VMs incur provider charges when provisioned. No resources are created by enabling the current cleanup integration alone. Keep provider tokens in a private file and review provider inventory when a create or delete is ambiguous.
+DigitalOcean, Hetzner and Scaleway adapters are optional and disabled by default. The supervisor can maintain and reconcile durable cloud reservations, but browser sessions still use local Docker workers. A separate, opt-in Linux remote-worker executable and pinned mTLS client now provide a single-session control protocol. They are unconnected to the supervisor and gateway. Secure gateway-to-worker media routing, TURN and egress topology, per-VM bootstrap and allocation integration remain unfinished. See [the configuration example](../deploy/shared-browser/cloud-fleet.env.example). Cloud VMs incur provider charges when provisioned. No resources are created by enabling the current cleanup integration alone. Keep provider tokens in a private file and review provider inventory when a create or delete is ambiguous.
+
+The remote executable reads its private bootstrap from `SHARED_BROWSER_REMOTE_BOOTSTRAP_FILE`. The file fixes the session, room, expiry, screen preset, private bind address, certificate paths, supervisor certificate fingerprint and durable revocation-state path. The bootstrap and credential files must be private regular files on Linux. Do not expose the worker or Docker socket publicly. The executable is not a complete remote deployment.
 
 ## Verification
 
 Source checks and lockfile consistency do not establish browser, provider, or deployment behavior. Verify media paths and cloud integration separately in an authorized environment. No cloud API calls are required for development.
+
+The Web, API, media worker and shared-browser supervisor TypeScript checks passed. The pnpm lockfile passed frozen offline validation. No live browser, cloud, deployment or production-build verification was performed for these ports. The new packages must be installed from the lockfile in the target environment before building.
