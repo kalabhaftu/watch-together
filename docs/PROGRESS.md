@@ -1,5 +1,9 @@
 # Progress
 
+**Android selected files**
+
+Room and direct-message attachments and library subtitle files are read with size limits. Offline assembly, unit checks and lint passed, and the APK installed. File-picker interaction remains unverified.
+
 **Generated API documentation**
 
 The API publishes OpenAPI 3.0 from Nest route metadata at `/openapi.json`. Selected operations have request and response schemas. The build and typecheck passed, and local document inspection found 208 paths with internal routes excluded. See [ADR 0209](decisions/0209-generated-openapi.md).
@@ -14,7 +18,7 @@ Optional API retention soft-deletes old unreported room messages, cleans up atta
 
 **Android push backend**
 
-The API supports optional FCM HTTP v1 delivery with encrypted device tokens and a transactional outbox. Account deletion removes registrations. API build, typecheck and Drizzle consistency passed. Android registration and live delivery remain unverified. See [ADR 0207](decisions/0207-android-push-backend.md).
+The API supports optional FCM delivery with encrypted device tokens and a transactional outbox. Android now registers with the signed-in account and fetches notification content after generic push hints. Offline assembly, unit checks and lint passed with 52 warnings and no errors. The APK installed on the Tecno. Live delivery remains unverified. See [ADR 0207](decisions/0207-android-push-backend.md).
 
 **Operational retention settings**
 

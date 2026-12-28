@@ -14,7 +14,7 @@ Apply migration 0095 before enabling the optional retention setting. Verify repo
 
 **Android push delivery**
 
-After migration 0094 and Firebase configuration, connect the Android client to the device registration endpoints and verify delivery and sign-out cleanup. See [ADR 0207](decisions/0207-android-push-backend.md).
+Configure matching Firebase client and server settings and apply migration 0094. Verify delivery, token rotation and sign-out cleanup on a device. See [ADR 0207](decisions/0207-android-push-backend.md).
 
 **Operational retention**
 

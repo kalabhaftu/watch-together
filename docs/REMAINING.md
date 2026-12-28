@@ -14,7 +14,7 @@ Verify expiry, report races, attachment cleanup and live invalidation with migra
 
 **Android push delivery**
 
-Wire native token registration and account-scoped receipt handling when the Android client is ready. Configure Firebase and verify live delivery and account switching. See [ADR 0207](decisions/0207-android-push-backend.md).
+Native registration and authenticated refresh handling are in source. Configure Firebase and verify live delivery, token rotation and account switching. See [ADR 0207](decisions/0207-android-push-backend.md).
 
 **Operational retention**
 
