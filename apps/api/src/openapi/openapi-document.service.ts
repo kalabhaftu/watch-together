@@ -88,7 +88,7 @@ export class OpenApiDocumentService {
               [success]: {
                 description: success === '204' ? 'No content' : 'Successful response',
                 ...(contract?.response && success !== '204' ? {
-                  content: { 'application/json': { schema: contract.response } },
+                  content: { [contract.responseMediaType ?? 'application/json']: { schema: contract.response } },
                 } : {}),
               },
               default: { description: 'Request failed. The status and response depend on the operation.' },

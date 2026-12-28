@@ -30,6 +30,7 @@ const fcmToken = object({ token: { type: 'string', minLength: 32, maxLength: 409
 export type OperationContract = {
   body?: ApiSchema;
   response?: ApiSchema;
+  responseMediaType?: 'text/event-stream';
   query?: { name: string; schema: ApiSchema; description?: string; required?: boolean }[];
   description?: string;
 };
@@ -45,6 +46,18 @@ export const operationContracts: Record<string, OperationContract> = {
   ...messageContracts,
   ...identityContracts,
   ...roomContracts,
+  'PlaybackEventsController.events': {
+    responseMediaType: 'text/event-stream', response: { type: 'string' },
+    description: 'Room playback, queue, chat and presence updates as server-sent events. Access is rechecked during the stream.',
+  },
+  'DirectMessageEventsController.eventsStream': {
+    responseMediaType: 'text/event-stream', response: { type: 'string' },
+    description: 'Conversation updates as server-sent events. Fetch the authorized conversation to refresh changed content.',
+  },
+  'DirectMessageAccountEventsController.eventsStream': {
+    responseMediaType: 'text/event-stream', response: { type: 'string' },
+    description: 'Account-scoped direct-message update notifications as server-sent events.',
+  },
   'HealthController.live': { response: object({ status: { type: 'string', enum: ['ok'] } }) },
   'HealthController.ready': { response: object({ status: { type: 'string', enum: ['ok'] } }) },
   'AuthController.register': { body: object({ email, password, username: string(24), displayName: string(200) }) },

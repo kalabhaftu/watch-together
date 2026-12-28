@@ -1,5 +1,9 @@
 # Progress
 
+**Event stream API documentation**
+
+OpenAPI identifies the room and direct-message responses as server-sent event streams. API build and typecheck passed. Live event delivery remains unverified. See [ADR 0219](decisions/0219-event-stream-api-schemas.md).
+
 **Account and room API schemas**
 
 OpenAPI now describes account authentication responses and room list, creation, joining and detail responses. API build and typecheck passed. Live responses remain unverified. See [ADR 0218](decisions/0218-identity-room-api-schemas.md).
