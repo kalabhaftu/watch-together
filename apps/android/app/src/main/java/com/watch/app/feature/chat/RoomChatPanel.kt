@@ -53,6 +53,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -64,6 +65,7 @@ import coil.compose.AsyncImage
 import com.watch.app.core.contracts.MessageAttachment
 import com.watch.app.core.contracts.ReactionCount
 import com.watch.app.core.contracts.RoomMessage
+import com.watch.app.core.contracts.RoomMember
 import com.watch.app.core.contracts.RoomMessagePin
 import com.watch.app.core.design.WatchAvatar
 import com.watch.app.core.design.WatchBanner
@@ -91,6 +93,7 @@ private const val MAX_ATTACHMENT_BYTES = 4 * 1024 * 1024
 internal fun RoomChatPanel(
     roomId: String,
     currentUserId: String,
+    mentionMembers: List<RoomMember>,
     isOwner: Boolean,
     chatEnabled: Boolean,
     playbackAvailable: Boolean,
@@ -130,6 +133,7 @@ internal fun RoomChatPanel(
     var draft by session.draft
     val draftEditor = rememberMessageDraftEditor(draft)
     var typingSent by remember(roomId) { mutableStateOf(false) }
+    var composerFocused by remember(roomId) { mutableStateOf(false) }
     var replyTarget by session.replyTarget
     var editingTarget by remember(roomId) { mutableStateOf<RoomMessage?>(null) }
     var editDraft by remember { mutableStateOf("") }
@@ -540,6 +544,9 @@ internal fun RoomChatPanel(
         if (!chatEnabled) {
             WatchBanner(message = "Room chat is disabled by the owner.")
         } else {
+            if (composerFocused && !sending) {
+                RoomMentionSuggestions(draftEditor, mentionMembers) { draft = it }
+            }
             MessageComposerFrame { interactionSource ->
                 ComposerIconButton(WatchIcons.Paperclip, "Attach file", { attachLauncher.launch("*/*") })
                 MessageDraftField(
@@ -548,7 +555,7 @@ internal fun RoomChatPanel(
                     interactionSource = interactionSource,
                     label = "Message or @mention",
                     maxLines = 3,
-                    modifier = Modifier.weight(1f),
+                    modifier = Modifier.weight(1f).onFocusChanged { composerFocused = it.isFocused },
                 )
                 if (playbackAvailable) {
                     ComposerIconButton(WatchIcons.TimeQuarter, "Include room playback time",

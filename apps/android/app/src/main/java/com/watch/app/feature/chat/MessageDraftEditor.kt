@@ -39,6 +39,12 @@ class MessageDraftEditor(initial: String) {
         update(TextFieldValue(text, TextRange(selection.min + emoji.length)), onChange)
     }
 
+    fun replaceRange(start: Int, end: Int, replacement: String, onChange: (String) -> Unit) {
+        if (start !in 0..end || end > value.text.length) return
+        val text = value.text.replaceRange(start, end, replacement)
+        update(TextFieldValue(text, TextRange(start + replacement.length)), onChange)
+    }
+
     fun sync(text: String) {
         if (value.text != text) value = TextFieldValue(text, TextRange(text.length))
     }

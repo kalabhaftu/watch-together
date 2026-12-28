@@ -596,6 +596,7 @@ fun RoomDetailScreen(
                     RoomSideTab.CHAT -> RoomChatPanel(
                         roomId = roomId,
                         currentUserId = currentUser.id,
+                        mentionMembers = details?.members.orEmpty(),
                         isOwner = isOwner,
                         chatEnabled = isOwner || (chatPerms.chatEnabled && chatPerms.canSend),
                         playbackAvailable = playerState.snapshot != null,

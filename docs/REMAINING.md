@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android room mention suggestions**
+
+Caret-aware suggestions are in source. Device keyboard interaction remains unverified.
+
 **Notification staging release**
 
 Activate the staged API and Web when the execution environment permits it. Verify account alerts and preferences. Media completion additionally requires the new worker and enabled processing. See [ADR 0204](decisions/0204-notification-staging-release.md).

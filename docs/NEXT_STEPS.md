@@ -1,5 +1,9 @@
 # Next steps
 
+**Android room mention suggestions**
+
+Verify mention selection, caret placement and keyboard behavior on the unlocked device.
+
 **Notification staging release**
 
 The new API and Web builds are staged and migrations are applied. Activation remains pending after execution-policy rejection. Preserve previous overrides for rollback and verify readiness and notification behavior after activation. See [ADR 0204](decisions/0204-notification-staging-release.md).
