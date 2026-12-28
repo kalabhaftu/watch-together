@@ -1,4 +1,5 @@
 import { attachUpstreamRequestId } from '../proxy-response-correlation';
+import { isNotificationPageEtag } from '../../../../../../packages/contracts/notification-page-etag';
 import { readCallAwareNotificationPage, readCallAwareNotificationResponse } from '@/lib/direct-calls/notification-contract';
 import { readNotificationEventPreference } from '../../../../../../packages/contracts/notification-event-preference';
 import { readUnifiedNotificationPreferences, readUnifiedNotificationPreferencesPatch } from '../../../../../../packages/contracts/notification-unified-preferences';
@@ -144,6 +145,8 @@ export async function proxyNotifications(request: NextRequest, rawSegments: stri
   const headers = new Headers({ accept: 'application/json' });
   const cookie = readSessionCookie(request);
   if (cookie) headers.set('cookie', cookie);
+  const validator = request.headers.get('if-none-match');
+  if (route.kind === 'list' && isNotificationPageEtag(validator)) headers.set('if-none-match', validator);
   const origin = request.headers.get('origin');
   if (origin) headers.set('origin', origin);
   if (body !== undefined) headers.set('content-type', 'application/json');
@@ -162,6 +165,11 @@ export async function proxyNotifications(request: NextRequest, rawSegments: stri
     return errorResponse();
   }
   const response = await (async () => {
+    const etag = upstream.headers.get('etag');
+    if (upstream.status === 304) {
+      if (route.kind !== 'list' || !isNotificationPageEtag(etag) || etag !== validator) return errorResponse(502);
+      return new Response(null, { status: 304, headers: { ETag: etag, 'Cache-Control': 'no-store', Vary: 'Cookie' } });
+    }
     if (!upstream.ok) return errorResponse(upstream.status, upstream.headers.get('retry-after'));
 
     let payload: unknown;
@@ -179,7 +187,9 @@ export async function proxyNotifications(request: NextRequest, rawSegments: stri
           ? readNotificationsReadAllResponse(payload)
           : route.kind === 'event-preference' ? readNotificationEventPreference(payload)
             : route.kind === 'unified-preferences' ? readUnifiedNotificationPreferences(payload) : readNotificationPreferences(payload);
-    return valid ? proxyJson(route.kind === 'unified-preferences' ? { preferences: valid } : valid, upstream.status) : errorResponse(502);
+    const result = valid ? proxyJson(route.kind === 'unified-preferences' ? { preferences: valid } : valid, upstream.status) : errorResponse(502);
+    if (valid && route.kind === 'list' && isNotificationPageEtag(etag)) result.headers.set('ETag', etag);
+    return result;
   })();
   return attachUpstreamRequestId(upstream, response);
 }

@@ -37,11 +37,13 @@ export const notificationContracts: Record<string, OperationContract> = {
     response: object({ preferences: object(unifiedPreferences) }),
   },
   'NotificationsController.list': {
+    supportsNotModified: true,
+    headers: [{ name: 'If-None-Match', schema: { type: 'string' }, description: 'ETag from a previous authorized page response.' }],
     query: [{ name: 'page', schema: { type: 'integer', minimum: 1, maximum: 100, default: 1 } }, ...optIns],
     response: object({ page: { type: 'integer', minimum: 1, maximum: 100 },
       totalPages: { type: 'integer', minimum: 0, maximum: 100 }, unreadCount: count,
       items: { type: 'array', maxItems: 20, items: notification } }),
-    description: 'Lists the current account notifications. Optional categories are included only when requested.',
+    description: 'Lists the current account notifications. Optional categories are included only when requested. An exact matching ETag returns 304 after authorization.',
   },
   'NotificationsController.markRead': { noBody: true, response: object({ notification }) },
   'NotificationsController.markAllRead': {

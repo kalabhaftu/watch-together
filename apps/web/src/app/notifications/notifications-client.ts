@@ -8,15 +8,10 @@ import {
 import {
   readUnifiedNotificationPreferences, readUnifiedNotificationPreferencesPatch, type UnifiedNotificationPreferences,
 } from '../../../../../packages/contracts/notification-unified-preferences';
+import { clearNotificationPageCache, loadConditionalNotificationPage, NotificationRequestError } from './notification-page-cache';
+export { NotificationRequestError } from './notification-page-cache';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
-
-export class NotificationRequestError extends Error {
-  constructor(message: string, readonly status: number) {
-    super(message);
-    this.name = 'NotificationRequestError';
-  }
-}
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
@@ -63,15 +58,13 @@ export async function loadNotifications(page = 1): Promise<NotificationPage> {
   if (!Number.isSafeInteger(page) || page < 1 || page > 100) {
     throw new NotificationRequestError('This notifications page is invalid.', 400);
   }
-  const value = await request(`/api/notifications?page=${page}&includeScreenings=1`, 'GET');
-  const result = readNotificationPage(value);
-  if (!result) throw new NotificationRequestError('The notifications service returned an unexpected response.', 502);
-  return result;
+  return loadConditionalNotificationPage(`/api/notifications?page=${page}&includeScreenings=1`, readNotificationPage);
 }
 
 export async function markNotificationRead(id: string): Promise<NotificationItem> {
   if (!UUID_PATTERN.test(id)) throw new NotificationRequestError('This notification is invalid.', 400);
   const value = await request(`/api/notifications/${encodeURIComponent(id)}/read`, 'POST');
+  clearNotificationPageCache();
   const result = readNotificationResponse(value);
   if (!result) throw new NotificationRequestError('The notifications service returned an unexpected response.', 502);
   return result.notification;
@@ -79,6 +72,7 @@ export async function markNotificationRead(id: string): Promise<NotificationItem
 
 export async function markAllNotificationsRead(): Promise<number> {
   const value = await request('/api/notifications/read-all?includeScreenings=1', 'POST');
+  clearNotificationPageCache();
   const result = readNotificationsReadAllResponse(value);
   if (!result) throw new NotificationRequestError('The notifications service returned an unexpected response.', 502);
   return result.updatedCount;

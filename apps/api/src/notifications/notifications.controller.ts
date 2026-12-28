@@ -11,6 +11,7 @@ import {
   Post,
   Query,
   Req,
+  Res,
 } from '@nestjs/common';
 import { AuthService } from '../auth/auth.service.js';
 import {
@@ -21,6 +22,7 @@ import {
 import { readNotificationEventPreference } from '../../../../packages/contracts/notification-event-preference.js';
 import { NotificationEventPreferenceService } from './notification-event-preference.service.js';
 import { NotificationsService } from './notifications.service.js';
+import { notificationPageEtag } from './notification-etag.js';
 import {
   notificationPreferencesPatch,
   notificationId,
@@ -39,11 +41,24 @@ export class NotificationsController {
   ) {}
 
   @Get()
-  @Header('Cache-Control', 'private, no-store, max-age=0')
-  async list(@Query() query: unknown, @Req() request: SessionRequest) {
+  @Header('Cache-Control', 'private, no-cache, max-age=0')
+  @Header('Vary', 'Cookie')
+  async list(
+    @Query() query: unknown,
+    @Req() request: SessionRequest & { headers: { 'if-none-match'?: string | string[] } },
+    @Res({ passthrough: true }) response: { header(name: string, value: string): unknown; status(code: number): unknown },
+  ) {
     const user = await this.currentUser(request);
     const input = notificationListInput(query);
-    return this.notifications.list(user.id, input.page, input.includeScreenings, input.includeCalls, input.includeMedia, input.includeSecurity);
+    const page = await this.notifications.list(user.id, input.page, input.includeScreenings, input.includeCalls, input.includeMedia, input.includeSecurity);
+    const etag = notificationPageEtag(user.id, query, page);
+    response.header('ETag', etag);
+    const validators = request.headers['if-none-match'];
+    if (typeof validators === 'string' && validators.split(',').some((value) => value.trim() === etag)) {
+      response.status(304);
+      return undefined;
+    }
+    return page;
   }
 
   @Post(':id/read')

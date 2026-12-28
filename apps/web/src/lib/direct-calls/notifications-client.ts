@@ -3,6 +3,7 @@
 import { isDirectCallId } from '../../../../../packages/contracts/direct-calls';
 import { readNotificationsReadAllResponse } from '@/app/notifications/notifications-contract';
 import { NotificationRequestError } from '@/app/notifications/notifications-client';
+import { clearNotificationPageCache, loadConditionalNotificationPage } from '@/app/notifications/notification-page-cache';
 import { readCallAwareNotificationPage, readCallAwareNotificationResponse } from './notification-contract';
 
 async function request(path: string, method: 'GET' | 'POST') {
@@ -31,19 +32,23 @@ export async function loadCallAwareNotifications(page = 1) {
   if (!Number.isSafeInteger(page) || page < 1 || page > 100) {
     throw new NotificationRequestError('Invalid notification page.', 400);
   }
-  return readCallAwareNotificationPage(await request(
-    '/api/notifications?page=' + page + '&includeScreenings=1&includeCalls=1&includeMedia=1&includeSecurity=1', 'GET',
-  )) ?? invalidResponse();
+  return loadConditionalNotificationPage(
+    '/api/notifications?page=' + page + '&includeScreenings=1&includeCalls=1&includeMedia=1&includeSecurity=1',
+    readCallAwareNotificationPage,
+  );
 }
 
 export async function markCallAwareNotificationRead(id: string) {
   if (!isDirectCallId(id)) throw new NotificationRequestError('Invalid notification identifier.', 400);
   const result = readCallAwareNotificationResponse(await request('/api/notifications/' + id.toLowerCase() + '/read', 'POST'));
+  clearNotificationPageCache();
   return result?.notification ?? invalidResponse();
 }
 
 export async function markAllCallAwareNotificationsRead() {
-  return readNotificationsReadAllResponse(await request(
+  const result = readNotificationsReadAllResponse(await request(
     '/api/notifications/read-all?includeScreenings=1&includeCalls=1&includeMedia=1&includeSecurity=1', 'POST',
-  ))?.updatedCount ?? invalidResponse();
+  ));
+  clearNotificationPageCache();
+  return result?.updatedCount ?? invalidResponse();
 }

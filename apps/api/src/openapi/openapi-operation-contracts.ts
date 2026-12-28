@@ -47,6 +47,7 @@ export type OperationContract = {
   response?: ApiSchema;
   responseMediaType?: string | string[];
   supportsByteRanges?: boolean;
+  supportsNotModified?: boolean;
   query?: { name: string; schema: ApiSchema; description?: string; required?: boolean }[];
   headers?: { name: string; schema: ApiSchema; description?: string; required?: boolean }[];
   sseEvents?: Record<string, ApiSchema>;

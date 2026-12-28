@@ -4,6 +4,7 @@ import {
   type DataSaverMode,
   type YouTubeControlsMode,
 } from '../../../../packages/contracts/account-settings';
+import { clearNotificationPageCache } from './notifications/notification-page-cache';
 
 export { readPublicUser, type PublicUser } from '../../../../packages/contracts/account-viewer';
 
@@ -53,6 +54,12 @@ export async function authRequest(
   } catch {
     throw new AuthRequestError('The account service could not be reached. Try again shortly.', 0);
   }
+
+  if (response.ok && (
+    (method === 'POST' && ['login', 'register', 'logout', 'guest'].includes(action)) ||
+    (method === 'DELETE' && (action === 'account' || action === 'guest'))
+  )) clearNotificationPageCache(true);
+  if (response.status === 401 && action === 'me') clearNotificationPageCache();
 
   if (response.status === 204) {
     if (!response.ok) throw new AuthRequestError('The request could not be completed.', response.status);

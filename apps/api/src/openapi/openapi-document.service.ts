@@ -93,11 +93,15 @@ export class OpenApiDocumentService {
               [success]: {
                 description: success === '204' ? 'No content' : 'Successful response',
                 ...(content && success !== '204' ? { content } : {}),
+                ...(contract?.supportsNotModified ? { headers: { ETag: { schema: { type: 'string' } } } } : {}),
               },
               default: { description: 'Request failed. The status and response depend on the operation.' },
               ...(contract?.supportsByteRanges ? {
                 '206': { description: 'Requested byte range', ...(content ? { content } : {}) },
                 '416': { description: 'Requested byte range is not satisfiable' },
+              } : {}),
+              ...(contract?.supportsNotModified ? {
+                '304': { description: 'The authorized response is unchanged', headers: { ETag: { schema: { type: 'string' } } } },
               } : {}),
             };
             const hasBody = Object.keys(args).some((key) => key.startsWith('3:'));
