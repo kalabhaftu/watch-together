@@ -1,5 +1,13 @@
 # VPS staging handoff
 
+**Read-only VPS check, 2026-12-28**
+
+SSH confirmed that API, Web, Nginx and the shared-browser supervisor are active. Loopback API readiness returned 200 and Web ping returned 204. Versioned API readiness returned 404, so the active API still predates the versioned boundary.
+
+The API uses the media-dispatch staging release, Web uses the navigation-pacing release, and the supervisor uses the port release. The gateway, egress and TURN containers report healthy. The browser flag is enabled. No session worker containers or session volumes were found. The three matching Docker networks are the trusted control, outbound and TURN networks, each with one endpoint. No session-labelled network was found in that inventory.
+
+No release was activated during this check. These observations do not verify browser video, audio, control, filtering or cleanup on the current source. The local buffering migration and recent source fixes remain undeployed.
+
 **Notification release staged**
 
 The release at `/opt/watch-release-staging.SkLzZNtD/release` contains built API and Web from d412fff. Migrations 0092 and 0093 are applied. The private backup is `/opt/watch-release-staging.SkLzZNtD/pre-notifications.dump` with mode 0600. Activation was rejected by the execution policy. The previous API and Web remain active and readiness returned 200 and 204. See [ADR 0204](decisions/0204-notification-staging-release.md).
