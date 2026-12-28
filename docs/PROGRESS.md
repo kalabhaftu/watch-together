@@ -1,5 +1,9 @@
 # Progress
 
+**Piano keyboard layout and focus**
+
+Fixed corrupted activity punctuation and piano controls. Web and desktop piano now use two rows on wider screens, with octave navigation and selectable keyboard rows. Piano focus prevents playback fullscreen shortcuts from intercepting notes. Web and desktop TypeScript checks and the desktop Vite build passed. Visual and audio behavior remain unverified on devices.
+
 **Android processed sharing and activity controls**
 
 Android now offers the room library picker and checks processed H.264 readiness for sharing. The shared browser connects automatically to running sessions and reconnects after foregrounding. Activity actions and arcade controls use compact layouts with game rules and standings. Offline debug assembly, unit checks and lint passed. ADB disconnected before this APK could be installed.

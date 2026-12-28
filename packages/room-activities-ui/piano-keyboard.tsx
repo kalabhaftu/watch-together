@@ -1,72 +1,94 @@
 'use client';
 
 import { useEffect, useRef, useState } from 'react';
+import { PianoKeyRow } from './piano-key-row';
 import styles from './piano-keyboard.module.css';
 
-const names = ['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
-const isBlack = (pitch: number) => [1, 3, 6, 8, 10].includes(pitch % 12);
-const noteName = (pitch: number) => (names[pitch % 12] ?? "") + (Math.floor(pitch / 12) - 1);
 const shortcuts: Record<string, number> = {
-  z:0, s:1, x:2, d:3, c:4, v:5, g:6, b:7, h:8, n:9, j:10, m:11, ',':12,
-  q:12, '2':13, w:14, '3':15, e:16, r:17, '5':18, t:19, '6':20, y:21, '7':22, u:23, i:24,
+  z:0, s:1, x:2, d:3, c:4, f:5, g:6, b:7, h:8, n:9, j:10, m:11,
+  q:12, '2':13, w:14, '3':15, e:16, r:17, '5':18, t:19, '6':20, y:21, '7':22, u:23,
 };
+
+function Chevron({ up }: { up: boolean }) {
+  return <svg width="18" height="18" viewBox="0 0 24 24" fill="none" aria-hidden>
+    <path d={up ? 'M6 15l6-6 6 6' : 'M6 9l6 6 6-6'} stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round" />
+  </svg>;
+}
 
 export function PianoKeyboard({ disabled, onNote, subscribe }: {
   disabled: boolean; onNote(pitch: number): void;
   subscribe?: (listener: (pitch: number) => void) => () => void;
 }) {
-  const root = useRef<HTMLDivElement>(null);
+  const section = useRef<HTMLElement>(null);
+  const keyboard = useRef<HTMLDivElement>(null);
   const held = useRef(new Set<string>());
   const pointers = useRef(new Map<number, number>());
-  const [octave, setOctave] = useState(4);
-  const [compact, setCompact] = useState(false);
-  const [showKeys, setShowKeys] = useState(false);
+  const [octave, setOctave] = useState(3);
+  const [width, setWidth] = useState(800);
+  const [activeRow, setActiveRow] = useState(0);
+  const [showKeys, setShowKeys] = useState(true);
   useEffect(() => {
-    const element = root.current;
+    const element = section.current;
     if (!element) return;
-    const observer = new ResizeObserver(([entry]) => { if (entry) setCompact(entry.contentRect.width < 640); });
+    const observer = new ResizeObserver(([entry]) => { if (entry) setWidth(entry.contentRect.width); });
     observer.observe(element);
     return () => observer.disconnect();
   }, []);
   useEffect(() => subscribe?.(pitch => {
-    const key = root.current?.querySelector<HTMLButtonElement>('[data-pitch="' + pitch + '"]');
-    key?.animate?.([{ background: '#62c79b' }, { opacity: 1 }], 280);
+    keyboard.current?.querySelector<HTMLButtonElement>('[data-pitch="' + pitch + '"]')
+      ?.animate?.([{ background: '#62c79b' }, { opacity: 1 }], 280);
   }), [subscribe]);
+  const rowCount = width < 520 ? 1 : 2;
+  const rowOctaves = width >= 800 ? 2 : 1;
   const base = (octave + 1) * 12;
-  const first = Math.max(21, base);
-  const last = Math.min(108, base + (compact ? 12 : 24));
-  const keys = Array.from({ length: last - first + 1 }, (_, i) => first + i);
-  const whiteCount = keys.filter(pitch => !isBlack(pitch)).length;
-  let whiteIndex = 0;
+  const rows = Array.from({ length: rowCount }, (_, i) => {
+    const start = base + i * rowOctaves * 12;
+    const end = start + rowOctaves * 12;
+    return { start: Math.max(21, start), end: Math.min(109, end >= 108 ? 109 : end) };
+  }).filter(row => row.start < row.end);
+  const selectedRow = Math.min(activeRow, rows.length - 1);
   function changeOctave(value: number) {
     held.current.clear();
+    setActiveRow(0);
     setOctave(Math.max(0, Math.min(7, value)));
   }
   function play(pitch: number) {
     if (!disabled && pitch >= 21 && pitch <= 108) onNote(pitch);
   }
-  return <section className={styles.piano} aria-label="Shared piano">
+  function selectRow(index: number) {
+    held.current.clear();
+    setActiveRow(index);
+    keyboard.current?.focus({ preventScroll: true });
+  }
+  return <section ref={section} className={styles.piano} aria-label="Shared piano">
     <div className={styles.tools}>
       <div className={styles.octaves}>
-        <button type="button" aria-label="Lower octave" title="Lower octave" disabled={octave === 0} onClick={() => changeOctave(octave - 1)}>â€¹</button>
-        <label>Octave <select value={octave} onChange={e => changeOctave(Number(e.target.value))}>
+        <button type="button" aria-label="Lower octave" title="Lower octave" disabled={octave === 0} onClick={() => changeOctave(octave - 1)}><Chevron up={false} /></button>
+        <label>Start octave <select value={octave} onChange={e => changeOctave(Number(e.target.value))}>
           {Array.from({ length: 8 }, (_, i) => <option key={i} value={i}>{i}</option>)}
         </select></label>
-        <button type="button" aria-label="Higher octave" title="Higher octave" disabled={octave === 7} onClick={() => changeOctave(octave + 1)}>â€º</button>
+        <button type="button" aria-label="Higher octave" title="Higher octave" disabled={octave === 7} onClick={() => changeOctave(octave + 1)}><Chevron up /></button>
       </div>
-      <button type="button" aria-pressed={showKeys} onClick={() => setShowKeys(!showKeys)}>Show shortcuts</button>
+      <button type="button" aria-pressed={showKeys} onClick={() => setShowKeys(!showKeys)}>Key labels</button>
     </div>
-    <div ref={root} className={styles.keys} tabIndex={0} aria-label="Piano keyboard"
-      onBlur={() => held.current.clear()}
+    <div ref={keyboard} className={styles.keyboard} data-piano-keyboard="" tabIndex={0} role="group" aria-label="Piano keyboard"
+      onBlur={e => { if (!e.currentTarget.contains(e.relatedTarget)) held.current.clear(); }}
       onKeyDown={e => {
         if (e.target !== e.currentTarget || e.ctrlKey || e.metaKey || e.altKey) return;
+        e.stopPropagation();
         if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
           e.preventDefault(); changeOctave(octave + (e.key === 'ArrowLeft' ? -1 : 1)); return;
         }
+        if (e.key === 'ArrowUp' || e.key === 'ArrowDown') {
+          e.preventDefault(); setActiveRow(Math.max(0, Math.min(rows.length - 1, selectedRow + (e.key === 'ArrowUp' ? -1 : 1)))); return;
+        }
         const key = e.key.toLowerCase(), offset = shortcuts[key];
-        if (offset === undefined || base + offset < first || base + offset > last) return;
-        e.preventDefault(); e.stopPropagation();
-        if (!held.current.has(key)) { held.current.add(key); play(base + offset); }
+        const rowBase = base + selectedRow * rowOctaves * 12;
+        const pitch = rowBase + (offset ?? -1000);
+        const row = rows[selectedRow];
+        if (offset === undefined || !row || pitch < row.start || pitch >= row.end) return;
+        e.preventDefault();
+        if (!held.current.has(key)) { held.current.add(key); play(pitch); }
       }}
       onKeyUp={e => held.current.delete(e.key.toLowerCase())}
       onLostPointerCapture={e => pointers.current.delete(e.pointerId)}
@@ -77,26 +99,18 @@ export function PianoKeyboard({ disabled, onNote, subscribe }: {
         const pitch = Number(key.dataset.pitch);
         if (pointers.current.get(e.pointerId) !== pitch) { pointers.current.set(e.pointerId, pitch); play(pitch); }
       }}>
-      {keys.map(pitch => {
-        const black = isBlack(pitch);
-        const left = black ? (whiteIndex - .32) / whiteCount * 100 : whiteIndex++ / whiteCount * 100;
-        const labels = Object.keys(shortcuts).filter(key => base + (shortcuts[key] ?? -1) === pitch);
-        return <button key={pitch} type="button" tabIndex={-1} disabled={disabled} data-pitch={pitch}
-          className={black ? styles.blackKey : styles.whiteKey}
-          style={{ left: left + '%', width: (black ? .64 : 1) / whiteCount * 100 + '%' }}
-          aria-label={noteName(pitch)}
-          onPointerDown={e => {
-            if (e.button !== 0) return;
-            e.preventDefault(); root.current?.focus({ preventScroll: true });
-            e.currentTarget.setPointerCapture(e.pointerId);
-            pointers.current.set(e.pointerId, pitch); play(pitch);
-          }}
-          onClick={e => { if (e.detail === 0) play(pitch); }}>
-          {showKeys && labels.length > 0 && <kbd>{labels.join('/').toUpperCase()}</kbd>}
-          {!black && <span>{noteName(pitch)}</span>}
-        </button>;
-      })}
+      {rows.map((row, index) => <PianoKeyRow key={index} first={row.start} end={row.end}
+        base={base + index * rowOctaves * 12} selected={selectedRow === index} showKeys={showKeys}
+        showSelector={rows.length > 1} shortcuts={shortcuts} disabled={disabled}
+        onSelect={() => selectRow(index)}
+        onPress={(event, pitch) => {
+          event.preventDefault(); setActiveRow(index); keyboard.current?.focus({ preventScroll: true });
+          event.currentTarget.setPointerCapture(event.pointerId); pointers.current.set(event.pointerId, pitch); play(pitch);
+        }} onClickNote={play} />)}
     </div>
-    <small className={styles.hint}>Tap or slide to play. Focus the keys to use your keyboard. Arrow keys change octave.</small>
+    <details className={styles.hint}>
+      <summary>Keyboard help</summary>
+      <p>Focus the piano to play. Up and down select a row. Left and right change the starting octave. The letter and number keys play the selected row.</p>
+    </details>
   </section>;
 }

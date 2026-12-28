@@ -1,5 +1,9 @@
 # Remaining work
 
+**Piano keyboard layout and focus**
+
+Visual layout, physical keyboard input and shared audio need manual verification on devices.
+
 **Android processed sharing and activity controls**
 
 The latest APK awaits device installation after ADB disconnected. Processed room playback, shared-browser connection and arcade interaction remain unverified at runtime.

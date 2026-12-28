@@ -87,7 +87,7 @@ export function ArcadeBoard({ state, playerId, disabled = false, names, onComman
         {state.players.map((player, index) => (
           <span key={player.id} style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
             <span aria-hidden style={{ width: 12, height: 12, borderRadius: '50%', background: COLORS[index % COLORS.length] }} />
-            {name(player.id)} Â· {state.game === 'kart' ? `${player.score}/8 checkpoints` : `${player.score} pts Â· ${player.energy} energy`}
+            {name(player.id)} · {state.game === 'kart' ? `${player.score}/8 checkpoints` : `${player.score} pts · ${player.energy} energy`}
             {player.id === playerId ? ' (you)' : ''}
           </span>
         ))}

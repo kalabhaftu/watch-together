@@ -53,7 +53,7 @@
 .desktop-activity-stage .desktop-play-board, .desktop-activity-stage .desktop-play-canvas { display: block; max-width: 1100px; margin-inline: auto; }
 .desktop-play-panel p, .desktop-play-panel h3 { margin: 0; }
 .desktop-play-panel form { display: flex; flex-wrap: wrap; gap: 8px; }
-.desktop-play-panel button:not(.text-button):not([data-pitch]) {
+.desktop-play-panel button:not(.text-button):not([data-pitch]):not([data-piano-control]) {
   min-height: 34px; padding: 5px 10px; border: 1px solid var(--watch-color-border);
   border-radius: var(--watch-radius-medium); color: var(--watch-color-text-primary);
   background: var(--watch-color-elevated); cursor: pointer;

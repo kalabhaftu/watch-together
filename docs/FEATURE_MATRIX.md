@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Piano keyboard layout and focus**
+
+The shared Web and desktop piano adapts to one or two rows. Keyboard input supports F as a note and keeps playback shortcuts out of the focused piano. TypeScript and desktop Vite build passed. Device behavior remains unverified.
+
 **Android processed sharing and activity controls**
 
 Android supports queueing and playing eligible library uploads, automatic shared-browser connection and compact arcade controls. Offline build, unit checks and lint passed. Runtime verification of the latest APK remains open.

@@ -4,7 +4,7 @@ import { useCallback, type KeyboardEvent as ReactKeyboardEvent } from 'react';
 
 function isInteractiveTarget(target: EventTarget | null): boolean {
   if (!(target instanceof HTMLElement)) return false;
-  return target.isContentEditable || Boolean(target.closest('input, textarea, select, button, [role="textbox"], [contenteditable="true"]'));
+  return target.isContentEditable || Boolean(target.closest('input, textarea, select, button, [data-piano-keyboard], [role="textbox"], [contenteditable="true"]'));
 }
 
 function isVideoTarget(target: EventTarget | null): boolean {

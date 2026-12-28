@@ -1,5 +1,9 @@
 # Next steps
 
+**Piano keyboard layout and focus**
+
+Check piano rows at desktop and phone widths, play F and other shortcuts with the piano focused, and confirm fullscreen still works from its button.
+
 **Android processed sharing and activity controls**
 
 Install the latest APK when ADB reconnects. Verify processed sharing, browser reconnection and arcade interaction in a room.

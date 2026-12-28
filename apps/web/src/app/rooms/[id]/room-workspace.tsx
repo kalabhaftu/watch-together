@@ -251,13 +251,14 @@ function RoomWorkspaceLayout({
       if (document.querySelector('dialog[open], [role="menu"]')) return;
       const fullscreenElement = document.fullscreenElement;
       const workspace = workspaceRef.current;
+      if (stageView === 'activity' && workspace?.querySelector('[data-piano-keyboard]')) return;
       if (fullscreenElement && workspace && fullscreenElement !== workspace) return;
       event.preventDefault();
       void toggleWorkspaceFullscreen();
     }
     window.addEventListener('keydown', handleGlobalKeyDown);
     return () => window.removeEventListener('keydown', handleGlobalKeyDown);
-  }, [toggleWorkspaceFullscreen]);
+  }, [toggleWorkspaceFullscreen, stageView]);
 
   const handleResizePointerDown = useCallback((event: ReactPointerEvent<HTMLDivElement>) => {
     if (!event.isPrimary || event.button !== 0) return;
