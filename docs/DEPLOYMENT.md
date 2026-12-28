@@ -11,3 +11,5 @@ Before production, provide a deployment diagram, secret management, migrations a
 For Nginx Web proxying, [the compression fragment](../deploy/nginx/watch-web-compression.conf) can be included inside the Web proxy location. Validate with `nginx -t` before reloading. It enables gzip for JavaScript and CSS in addition to Nginx's default HTML handling. Verify `Content-Encoding: gzip` on a public static asset with an `Accept-Encoding: gzip` request.
 
 See [PostgreSQL backup and recovery](DATABASE_RECOVERY.md) for guarded backup and isolated restore commands. A successful restore exercise and separate media-storage recovery remain required.
+
+API server-error events are JSON lines on stderr. Collect them through the service manager or log collector with restricted access and retention. Responses may include an `X-Error-Id` for correlation. See [ADR 0217](decisions/0217-http-error-events.md).

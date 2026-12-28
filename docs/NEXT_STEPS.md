@@ -1,5 +1,9 @@
 # Next steps
 
+**HTTP error collection**
+
+Confirm structured error events reach the restricted service logs and retention is configured. See [ADR 0217](decisions/0217-http-error-events.md).
+
 **Android API version**
 
 Web and desktop target `/v1`. Android still uses the supported legacy routes. Migrate its API and media transports after the active Android work is integrated. Release the API first and verify proxy forwarding. See [ADR 0216](decisions/0216-versioned-client-transports.md).

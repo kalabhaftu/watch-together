@@ -1,5 +1,9 @@
 # Progress
 
+**HTTP error events**
+
+The API records bounded structured server-error events without request bodies, URLs or error messages. Typecheck and build passed. Runtime collection remains unverified. See [ADR 0217](decisions/0217-http-error-events.md).
+
 **Versioned Web and desktop clients**
 
 Web proxies and desktop transport now use `/v1`. API and Web builds and typechecks passed, along with the Web asset budgets and offline desktop Cargo check. Android remains on legacy routes. See [ADR 0216](decisions/0216-versioned-client-transports.md).
