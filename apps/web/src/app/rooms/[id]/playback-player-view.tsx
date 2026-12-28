@@ -3,6 +3,7 @@
 import { VideoBufferingIndicator } from '../../media-playback/video-buffering-indicator';
 import { VideoDiagnosticsPanel } from '../../media-playback/video-diagnostics-panel';
 import { useVideoTouchSeek } from './use-video-touch-seek';
+import { useRoomBufferingPause } from './use-room-buffering-pause';
 import { PlaybackSpeedMenu } from './playback-speed-menu';
 import { PlayerVolume } from './player-volume';
 import {
@@ -187,6 +188,11 @@ export function PlaybackPlayerView({
   const youtubePlayerReady =
     isYouTubePlayback && youtubePlayback.phase === 'ready' && youtubePlayback.loadedVideoId === youtubeVideoId;
   const localVideoVolumeEnabled = localSourceLoaded && !isYouTubePlayback && !isEmbedFrame && !usingHostPlayback;
+  useRoomBufferingPause({
+    roomId, videoRef, sourceKey: playback ? playbackSourceKey(playback.source) : null,
+    revision: playback?.revision ?? 0, playing: playback?.isPlaying ?? false,
+    available: Boolean(localVideoVolumeEnabled && mediaUrl && playback),
+  });
   const touchSeekAvailable = localVideoVolumeEnabled && canControlPlayback && Boolean(playback);
   const touchSeekEnabled = touchSeekAvailable && !busy;
   const touchSeek = useVideoTouchSeek(touchSeekAvailable, playback ? playbackSourceKey(playback.source) : null, onSeekCommit);

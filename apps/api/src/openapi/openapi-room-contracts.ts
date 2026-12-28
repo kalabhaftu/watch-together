@@ -27,6 +27,16 @@ const externalSource = object({
 }, ['sourceUrl']);
 
 export const roomContracts: Record<string, OperationContract> = {
+  'RoomBufferingPauseController.get': { response: object({ enabled: boolean, canManage: boolean }) },
+  'RoomBufferingPauseController.update': {
+    body: object({ enabled: boolean }), response: object({ enabled: boolean, canManage: boolean }),
+    description: 'Changes the room owner’s opt-in buffering pause policy.',
+  },
+  'RoomBufferingPauseController.report': {
+    body: object({ expectedRevision: { type: 'integer', minimum: 1, maximum: 2147483646 } }),
+    response: object({ paused: boolean }),
+    description: 'A room member reports sustained buffering. An enabled policy may pause the matching playback revision.',
+  },
   'RoomsController.list': { response: object({ rooms: { type: 'array', items: summary } }) },
   'RoomsController.create': {
     body: object({ name: { type: 'string', minLength: 1, maxLength: 80 }, initialSource: externalSource, temporary: boolean }, ['name']),

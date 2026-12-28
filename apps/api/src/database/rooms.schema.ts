@@ -50,6 +50,8 @@ export const rooms = pgTable(
     locked: boolean('locked').notNull().default(false),
     friendsOnly: boolean('friends_only').notNull().default(false),
     memberPlaybackEnabled: boolean('member_playback_enabled').notNull().default(false),
+    bufferingPauseEnabled: boolean('buffering_pause_enabled').notNull().default(false),
+    lastBufferingPauseAt: timestamp('last_buffering_pause_at', { withTimezone: true, mode: 'date' }),
     chatEnabled: boolean('chat_enabled').notNull().default(true),
     maxMembers: integer('max_members').notNull().default(50),
     passwordHash: varchar('password_hash', { length: 160 }),

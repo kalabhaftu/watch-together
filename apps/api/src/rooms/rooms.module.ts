@@ -16,6 +16,8 @@ import { PlaybackEventsController } from './playback-events.controller.js';
 import { PlaybackService } from './playback.service.js';
 import { RoomPlaybackPermissionsController } from './room-playback-permissions.controller.js';
 import { RoomPlaybackPermissionsService } from './room-playback-permissions.service.js';
+import { RoomBufferingPauseController } from './room-buffering-pause.controller.js';
+import { RoomBufferingPauseService } from './room-buffering-pause.service.js';
 import { RoomChatPermissionsController } from './room-chat-permissions.controller.js';
 import { RoomChatPermissionsService } from './room-chat-permissions.service.js';
 import { RoomJoinPermissionsController } from './room-join-permissions.controller.js';
@@ -140,6 +142,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomFavoritesController,
     PlaybackController,
     RoomPlaybackPermissionsController,
+    RoomBufferingPauseController,
     RoomChatPermissionsController,
     RoomJoinPermissionsController,
     RoomModeratorsController,
@@ -191,6 +194,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomLockService,
     PlaybackService,
     RoomPlaybackPermissionsService,
+    RoomBufferingPauseService,
     RoomChatPermissionsService,
     RoomJoinPermissionsService,
     RoomModeratorsService,

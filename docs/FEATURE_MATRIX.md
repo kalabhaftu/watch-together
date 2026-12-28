@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Room buffering pauses**
+
+Room owners can opt into pausing playback when a signed-in member’s native Web video buffers for a sustained interval. The API checks recent room presence and the playback revision, and limits pauses to once per minute. Resuming is manual. API and Web typechecks and builds, migration consistency and Web asset budgets passed. Live interaction remains unverified. See [ADR 0233](decisions/0233-room-buffering-pause.md).
+
 **Web playback synchronization recovery**
 
 Paused native video seeks to the authoritative position and stale play promises cannot replace current playback feedback. Web typecheck and production build passed. Browser behavior remains unverified See [ADR 0232](decisions/0232-web-playback-recovery.md).

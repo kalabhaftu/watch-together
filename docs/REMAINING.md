@@ -1,5 +1,9 @@
 # Remaining work
 
+**Room buffering pauses**
+
+Verify owner opt-in, sustained buffering, revision races, cooldown and manual resume with two signed-in Web members after migration 0096. Guest, native and embedded players do not report buffering. See [ADR 0233](decisions/0233-room-buffering-pause.md).
+
 **Android touch seeking**
 
 Verify double-taps, horizontal swipes, vertical scrolling and permission changes during a live room on an unlocked device.

@@ -31,6 +31,7 @@ import { RoomLifecyclePanel } from './room-lifecycle-panel';
 import { RoomTitleColorPanel } from './room-title-color-panel';
 import { useRoomTitleColor } from './use-room-title-color';
 import { RoomPlaybackPermissionsPanel } from './room-playback-permissions-panel';
+import { RoomBufferingPauseSetting } from './room-buffering-pause-setting';
 import { RoomChatPermissionsPanel } from './room-chat-permissions-panel';
 import { RoomInviteLinksPanel } from './room-invite-links-panel';
 import { RoomActiveInvitesPanel } from './room-active-invites-panel';
@@ -327,6 +328,7 @@ export function RoomDetailView({ roomId }: { roomId: string }) {
                     <Link className="button-secondary" href={`/rooms/${encodeURIComponent(details.room.id)}/reports`}>Review message reports</Link>
                   ) : null}
                   {isOwner ? <RoomPlaybackPermissionsPanel key={`playback-permissions:${details.room.id}`} roomId={details.room.id} /> : null}
+                  {isOwner ? <RoomBufferingPauseSetting key={`buffering-pause:${details.room.id}`} roomId={details.room.id} /> : null}
                   {isOwner ? <RoomChatPermissionsPanel key={`chat-permissions:${details.room.id}`} roomId={details.room.id} /> : null}
                   {isOwner ? (
                     <RoomCapacityPanel

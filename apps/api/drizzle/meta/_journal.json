@@ -673,6 +673,13 @@
       "when": 1798419555572,
       "tag": "0095_room_chat_retention_index",
       "breakpoints": true
+    },
+    {
+      "idx": 96,
+      "version": "7",
+      "when": 1798426730545,
+      "tag": "0096_room_buffering_pause",
+      "breakpoints": true
     }
   ]
 }
