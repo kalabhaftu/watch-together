@@ -19,6 +19,7 @@ import { useRoomParticipantVolumes } from './use-room-participant-volumes';
 import { useRoomPushToTalk } from './use-room-push-to-talk';
 import { useRoomCameraControls } from './room-camera-controls';
 import { useRoomScreenShareControls } from './room-screen-share-controls';
+import { useRoomAudioPriority } from './use-room-audio-priority';
 
 type RoomAudio = ReturnType<typeof useRoomAudio>;
 type ParticipantVolumes = ReturnType<typeof useRoomParticipantVolumes>;
@@ -41,6 +42,7 @@ export type ConnectedCallState = {
   pushToTalk: PushToTalk;
   camera: CameraControls;
   screen: ScreenControls;
+  audioPriority: ReturnType<typeof useRoomAudioPriority>;
   accountQualityReady: boolean;
 };
 
@@ -366,13 +368,14 @@ function ConnectedCallBridge({
   const media = { room, accountQualityMode: quality.mode, accountQualityReady: quality.ready };
   const camera = useRoomCameraControls(media);
   const screen = useRoomScreenShareControls(media);
+  const audioPriority = useRoomAudioPriority(room, camera.quality.estimate);
   const pushToTalk = useRoomPushToTalk({
     disabled: audio.state === 'reconnecting',
     setMicrophoneMuted: audio.setMicrophoneMuted,
   });
 
   useLayoutEffect(() => {
-    store.set({ pushToTalk, camera, screen, accountQualityReady: quality.ready });
+    store.set({ pushToTalk, camera, screen, audioPriority, accountQualityReady: quality.ready });
   });
 
   useLayoutEffect(

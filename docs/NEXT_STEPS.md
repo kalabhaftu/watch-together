@@ -1,5 +1,13 @@
 # Next steps
 
+**Web voice priority**
+
+Verify opt-in camera subscription recovery during a live call. See [ADR 0248](decisions/0248-web-voice-priority.md).
+
+**Watch-history OpenAPI**
+
+Inspect served watch-history schemas. See [ADR 0249](decisions/0249-watch-history-openapi.md).
+
 **Android system status bar and outbox recovery**
 
 Confirm system-bar appearance on an unlocked device and verify queued messages after an account-service outage or account switch.

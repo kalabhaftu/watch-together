@@ -1,5 +1,13 @@
 # Remaining work
 
+**Web voice priority**
+
+Verify remote camera pausing and restoration, new publications and reconnects during a live call. See [ADR 0248](decisions/0248-web-voice-priority.md).
+
+**Watch-history OpenAPI**
+
+Verify the served watch-history schemas. Other operation coverage remains open. See [ADR 0249](decisions/0249-watch-history-openapi.md).
+
 **Android system status bar and outbox recovery**
 
 Physical status-bar appearance and live outbox recovery remain unverified.

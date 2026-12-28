@@ -3,6 +3,7 @@
 import styles from './room-communication.module.css';
 import { useConnectedCall, useRoomCall } from './room-call-context';
 import { RoomAudioDeviceControls } from './room-audio-device-controls';
+import { RoomAudioPriorityControls } from './room-audio-priority-controls';
 import { CameraSettings } from './room-camera-controls';
 import { ScreenSettings } from './room-screen-share-controls';
 import { RoomParticipantVolumeControls } from './room-participant-volume-controls';
@@ -98,6 +99,10 @@ export function RoomCallPanel() {
               Push to talk
             </label>
             <RoomAudioDeviceControls room={audio.room} />
+          </details>
+          <details className={styles.settings}>
+            <summary>Connection and audio</summary>
+            <RoomAudioPriorityControls priority={connected.audioPriority} />
           </details>
           <details className={styles.settings}>
             <summary>Camera settings</summary>

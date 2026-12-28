@@ -1,5 +1,13 @@
 # Progress
 
+**Web voice priority**
+
+An opt-in call setting pauses incoming camera subscriptions after 15 seconds of very poor browser estimates and restores them after 30 seconds of recovery. Audio, screen sharing and local capture are unaffected. Live call behavior remains unverified. See [ADR 0248](decisions/0248-web-voice-priority.md).
+
+**Watch-history OpenAPI**
+
+List, record, remove and clear operations now have request and response schemas. API build passed. Served delivery remains unverified. See [ADR 0249](decisions/0249-watch-history-openapi.md).
+
 **Android system status bar and outbox recovery**
 
 Android now uses the platform window configuration for the visible status bar. Outbox retries temporary identity failures and rechecks the account before resending. Offline debug assembly, unit checks and lint passed. Device appearance and live outage recovery remain unverified.

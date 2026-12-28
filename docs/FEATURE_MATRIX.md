@@ -1,5 +1,13 @@
 # Feature matrix
 
+**Web voice priority**
+
+Incoming camera video can be paused automatically during sustained poor browser estimates. The opt-in control restores subscriptions after recovery. Live behavior remains unverified. See [ADR 0248](decisions/0248-web-voice-priority.md).
+
+**Watch-history OpenAPI**
+
+Schemas cover list, record, remove and clear. API build passed; served delivery remains unverified. See [ADR 0249](decisions/0249-watch-history-openapi.md).
+
 **Android system status bar and outbox recovery**
 
 The native window uses the system status bar. Room chat and direct messages retry transient failures with account verification and bounded attempts. Offline build, unit checks and lint passed. See [ADR 0243](decisions/0243-web-outbox-identity-recovery.md).
