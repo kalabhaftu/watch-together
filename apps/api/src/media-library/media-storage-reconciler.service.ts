@@ -88,20 +88,19 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
   }
 
   private async removeOrphanUploadDirectories(ownerIds: readonly string[]): Promise<void> {
-    const sessions = await this.database.db
-      .select({ id: mediaUploadSessions.id, ownerId: mediaUploadSessions.ownerId })
-      .from(mediaUploadSessions)
-      .where(inArray(mediaUploadSessions.ownerId, [...ownerIds]));
-    const sessionIdsByOwner = new Map<string, Set<string>>();
-    for (const session of sessions) {
-      const ids = sessionIdsByOwner.get(session.ownerId) ?? new Set<string>();
-      ids.add(session.id.toLowerCase());
-      sessionIdsByOwner.set(session.ownerId, ids);
-    }
-
     for (const ownerId of ownerIds) {
-      const activeSessions = sessionIdsByOwner.get(ownerId) ?? new Set<string>();
       const directoryIds = await this.storage.listUploadDirectoryIds(ownerId);
+      if (directoryIds.length === 0) continue;
+      // Read sessions after enumerating directories. An upload can be created
+      // while the filesystem is being scanned, and its ID is assigned by the API.
+      const sessions = await this.database.db
+        .select({ id: mediaUploadSessions.id })
+        .from(mediaUploadSessions)
+        .where(and(
+          eq(mediaUploadSessions.ownerId, ownerId),
+          inArray(mediaUploadSessions.id, directoryIds),
+        ));
+      const activeSessions = new Set(sessions.map((session) => session.id.toLowerCase()));
       for (const uploadId of directoryIds) {
         if (!activeSessions.has(uploadId)) await this.storage.deleteUploadFiles(ownerId, uploadId);
       }
@@ -109,21 +108,15 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
   }
 
   private async removeOrphanRenditionDirectories(ownerIds: readonly string[]): Promise<void> {
-    const [assets, renditions, thumbnails, activeJobs] = await Promise.all([
-      this.database.db.select({ ownerId: mediaAssets.ownerId, assetId: mediaAssets.id })
-        .from(mediaAssets)
-        .where(inArray(mediaAssets.ownerId, [...ownerIds])),
+    // The snapshot only avoids unnecessary locks. Every deletion is checked
+    // again under the owner lock after the directory has been enumerated.
+    const [renditions, thumbnails, activeJobs] = await Promise.all([
       this.database.db.select({ ownerId: mediaAssetRenditions.ownerId, assetId: mediaAssetRenditions.assetId })
         .from(mediaAssetRenditions)
         .where(inArray(mediaAssetRenditions.ownerId, [...ownerIds])),
       this.database.db.select({ ownerId: mediaAssets.ownerId, assetId: mediaAssets.id })
         .from(mediaAssetMetadata)
         .innerJoin(mediaAssets, eq(mediaAssets.id, mediaAssetMetadata.assetId))
-        .innerJoin(mediaProcessingJobs, and(
-          eq(mediaProcessingJobs.ownerId, mediaAssets.ownerId),
-          eq(mediaProcessingJobs.assetId, mediaAssets.id),
-          eq(mediaProcessingJobs.state, 'ready'),
-        ))
         .where(and(inArray(mediaAssets.ownerId, [...ownerIds]), gt(mediaAssetMetadata.thumbnailBytes, 0))),
       this.database.db.select({ ownerId: mediaProcessingJobs.ownerId, assetId: mediaProcessingJobs.assetId })
         .from(mediaProcessingJobs)
@@ -132,28 +125,55 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
           inArray(mediaProcessingJobs.state, ['probing', 'cancel_requested']),
         )),
     ]);
-    const assetsByOwner = new Map<string, Set<string>>();
-    const renditionsByOwner = new Map<string, Set<string>>();
-    const thumbnailsByOwner = new Map<string, Set<string>>();
-    const activeByOwner = new Map<string, Set<string>>();
-    addAssetIds(assetsByOwner, assets);
-    addAssetIds(renditionsByOwner, renditions);
-    addAssetIds(thumbnailsByOwner, thumbnails);
-    addAssetIds(activeByOwner, activeJobs);
-
+    const keys = (rows: { ownerId: string; assetId: string }[]) =>
+      new Set(rows.map(({ ownerId, assetId }) => `${ownerId}/${assetId.toLowerCase()}`));
+    const renditionKeys = keys(renditions);
+    const thumbnailKeys = keys(thumbnails);
+    const activeKeys = keys(activeJobs);
     for (const ownerId of ownerIds) {
-      const assetIds = assetsByOwner.get(ownerId) ?? new Set<string>();
-      const renditionIds = renditionsByOwner.get(ownerId) ?? new Set<string>();
-      const thumbnailIds = thumbnailsByOwner.get(ownerId) ?? new Set<string>();
-      const activeIds = activeByOwner.get(ownerId) ?? new Set<string>();
       for (const assetId of await this.renditionStorage.listRenditionAssetIds(ownerId)) {
-        if (!assetIds.has(assetId) || (!renditionIds.has(assetId) && !thumbnailIds.has(assetId) && !activeIds.has(assetId))) {
-          await this.renditionStorage.deleteRenditionAsset(ownerId, assetId);
-        } else if (!thumbnailIds.has(assetId) && !activeIds.has(assetId)) {
-          await this.renditionStorage.deleteRenditionThumbnail(ownerId, assetId);
-        }
+        const key = `${ownerId}/${assetId}`;
+        if (activeKeys.has(key) || (renditionKeys.has(key) && thumbnailKeys.has(key))) continue;
+        await this.removeOrphanRendition(ownerId, assetId);
       }
     }
+  }
+
+  private async removeOrphanRendition(ownerId: string, assetId: string): Promise<void> {
+    await this.database.db.transaction(async (tx) => {
+      // The worker takes this owner lock before claiming a processing job.
+      // Hold it through cleanup so a new attempt cannot start during removal.
+      await tx.select({ id: users.id }).from(users).where(eq(users.id, ownerId)).for('update').limit(1);
+      const [asset] = await tx.select({ id: mediaAssets.id, deleteClaimedAt: mediaAssets.deleteClaimedAt })
+        .from(mediaAssets)
+        .where(and(eq(mediaAssets.ownerId, ownerId), eq(mediaAssets.id, assetId)))
+        .limit(1);
+      if (asset?.deleteClaimedAt) return;
+      const [active] = await tx.select({ id: mediaProcessingJobs.id })
+        .from(mediaProcessingJobs)
+        .where(and(
+          eq(mediaProcessingJobs.ownerId, ownerId),
+          eq(mediaProcessingJobs.assetId, assetId),
+          inArray(mediaProcessingJobs.state, ['probing', 'cancel_requested']),
+        ))
+        .limit(1);
+      if (active) return;
+      const [rendition] = await tx.select({ assetId: mediaAssetRenditions.assetId })
+        .from(mediaAssetRenditions)
+        .where(and(eq(mediaAssetRenditions.ownerId, ownerId), eq(mediaAssetRenditions.assetId, assetId)))
+        .limit(1);
+      const [thumbnail] = await tx.select({ bytes: mediaAssetMetadata.thumbnailBytes })
+        .from(mediaAssetMetadata)
+        .innerJoin(mediaAssets, eq(mediaAssets.id, mediaAssetMetadata.assetId))
+        .where(and(eq(mediaAssets.ownerId, ownerId), eq(mediaAssets.id, assetId)))
+        .limit(1);
+      const hasThumbnail = (thumbnail?.bytes ?? 0) > 0;
+      if (!asset || (!rendition && !hasThumbnail)) {
+        await this.renditionStorage.deleteRenditionAsset(ownerId, assetId);
+      } else if (!hasThumbnail) {
+        await this.renditionStorage.deleteRenditionThumbnail(ownerId, assetId);
+      }
+    });
   }
 
   private async removeStaleProcessingInputs(): Promise<void> {
@@ -229,16 +249,5 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
         await this.renditionStorage.deleteRenditionPromotionMarker(marker.ownerId, marker.assetId, marker.value);
       }
     }
-  }
-}
-
-function addAssetIds(
-  destination: Map<string, Set<string>>,
-  rows: readonly { ownerId: string; assetId: string }[],
-): void {
-  for (const row of rows) {
-    const ids = destination.get(row.ownerId) ?? new Set<string>();
-    ids.add(row.assetId.toLowerCase());
-    destination.set(row.ownerId, ids);
   }
 }
