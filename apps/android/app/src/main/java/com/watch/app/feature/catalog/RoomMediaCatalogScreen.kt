@@ -1,7 +1,5 @@
 package com.watch.app.feature.catalog
 
-import android.content.ActivityNotFoundException
-import android.content.Intent
 import android.net.Uri
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -17,11 +15,8 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchIcons
-import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.network.WatchHttpClient
@@ -46,15 +41,12 @@ internal fun RoomMediaCatalogScreen(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
     var category by remember(roomId) { mutableStateOf(if (owner) "Discover" else "Activities") }
     var search by remember(roomId) { mutableStateOf("") }
     var webQuery by remember(roomId) { mutableStateOf("") }
     var site by remember(roomId) { mutableStateOf<CatalogSite?>(null) }
-    var siteOpened by remember(roomId, site) { mutableStateOf(false) }
     var youtubeSearchOpen by remember(roomId, initialYouTubeQuery) { mutableStateOf(initialYouTubeQuery != null) }
     var searchInitialQuery by remember(roomId, initialYouTubeQuery) { mutableStateOf(initialYouTubeQuery.orEmpty()) }
-    var error by remember(roomId) { mutableStateOf<String?>(null) }
     if (youtubeSearchOpen) {
         YouTubeCatalogSearch(roomId, http, queueRevision, queueSize, onQueueUpdated,
             initialQuery = searchInitialQuery, onBack = { youtubeSearchOpen = false; searchInitialQuery = "" },
@@ -67,24 +59,7 @@ internal fun RoomMediaCatalogScreen(
         verticalArrangement = Arrangement.spacedBy(10.dp),
     ) {
         if (currentSite != null) {
-            WatchSecondaryButton("Back to media", { site = null; error = null })
-            Text("Share from ${currentSite.name}", style = MaterialTheme.typography.titleLarge)
-            Text(if (siteOpened) "1 · Official site opened" else "1 · Open the official site", style = MaterialTheme.typography.titleSmall)
-            Text("Sign in if needed and choose what to watch.")
-            Text("2 · Return to Watch", style = MaterialTheme.typography.titleSmall)
-            Text("Join the room call and choose Share screen. Select the app or screen in the Android consent dialog.")
-            Text("Screen sharing currently sends video only. Some services restrict screen capture. Follow their permissions and official playback options.")
-            WatchPrimaryButton("Open ${currentSite.name}", {
-                try {
-                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(currentSite.url)))
-                    siteOpened = true
-                    error = null
-                } catch (_: ActivityNotFoundException) {
-                    error = "No application is available to open this site."
-                }
-            })
-            WatchSecondaryButton("Open room call", onOpenCall)
-            WatchSecondaryButton("Return to room", onClose)
+            CatalogStreamingGuide(currentSite, onBack = { site = null }, onShare = onOpenCall)
         } else {
             Text("Explore media", style = MaterialTheme.typography.titleLarge)
             Text("Choose a source, service or shared activity.", style = MaterialTheme.typography.bodySmall)
@@ -154,6 +129,5 @@ internal fun RoomMediaCatalogScreen(
             }
             WatchSecondaryButton("Close catalog", onClose)
         }
-        error?.let { WatchBanner(it, isError = true) }
     }
 }

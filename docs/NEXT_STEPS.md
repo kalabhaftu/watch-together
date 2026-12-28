@@ -1,5 +1,9 @@
 # Next steps
 
+**Android streaming guide**
+
+Verify the example video, provider handoff and return to call controls on an unlocked device.
+
 **Android guest room guide**
 
 Verify first entry, skipping, scrolling to the account card and replay on an unlocked device.

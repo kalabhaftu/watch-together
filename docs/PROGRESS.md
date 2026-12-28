@@ -1,5 +1,9 @@
 # Progress
 
+**Android streaming service guide**
+
+The room catalog now follows Web's two-step guide. After opening a service, it shows the bundled silent Web illustration with Android consent instructions and a link to call controls. Offline assembly, unit checks and lint passed with 0 errors. The APK installed on Tecno. Video rendering and external-app handoff remain unverified.
+
 **Web host-stream volume**
 
 The player volume control now targets the separate host audio element. Browser autoplay still requires an explicit enable action when blocked. Web typecheck, build and asset budgets passed. Live audio behavior remains unverified. See [ADR 0228](decisions/0228-host-stream-volume.md).

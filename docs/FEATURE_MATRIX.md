@@ -518,6 +518,7 @@ API and shared contract support audio and video call lifecycle and capability-ga
 
 | Area | Source status | Verification and limitations |
 | --- | --- | --- |
+| Streaming guide | Opening a service reveals the bundled silent Web illustration, Android screen-sharing instructions and call controls. | Offline assembly, unit checks and lint passed. APK installed on Tecno. Video rendering and handoff remain unverified. |
 | Guest room guide | A device-local, skippable guide introduces the room stage and account features. Guests can replay it from the room. | Offline assembly, unit checks and lint passed. APK installed on Tecno. Guide interaction remains unverified. |
 | Local performance | Connection diagnostics expose opt-in window frame timing and the device low-memory setting. No measurements are uploaded. | Offline assembly, unit checks and lint passed. APK installed on Tecno. Frame reporting remains unverified on hardware. |
 | API version | Public requests and private media select `/v1` after a liveness probe, with a healthy legacy fallback on 404. The browser gateway stays unversioned. | Offline assembly, unit checks and lint passed. APK installed on Tecno. The live API currently exposes only legacy routes. |
