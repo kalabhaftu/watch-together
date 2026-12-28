@@ -55,6 +55,9 @@ export function parseRoomProxyQueryBeforeOrigin(
   route: RoomRoute,
   query: URLSearchParams,
 ): ProxyValidationResult<RoomProxyQueryBeforeOrigin> {
+  if (route.kind === 'playback-complete' && query.size > 0) {
+    return { ok: false, message: 'Playback completion does not accept query parameters.' };
+  }
   if (route.kind === 'lock-update' && query.size > 0) {
     return { ok: false, message: 'Room lock routes do not accept query parameters.' };
   }

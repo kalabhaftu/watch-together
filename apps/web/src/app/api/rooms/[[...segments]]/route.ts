@@ -11,6 +11,7 @@ import { matchRoomPlayActivityRoute, proxyRoomPlayActivity } from '../room-play-
 import { hasRoomInviteRevocationBody, hasRoomJsonBody, hasRoomLeaveBody, parseRoomRequestBody } from '../room-request-body';
 import { readRoomJsonResponse } from '../room-response-body';
 import { roomPasswordErrorResponse } from '../room-password-proxy';
+import { playbackCompletionError } from '../playback-completion-error';
 import { queueConditionalResponse } from '../queue-conditional-response';
 import {
   parseRoomProxyQueryAfterOrigin,
@@ -92,6 +93,7 @@ async function proxy(request: NextRequest, context: RouteContext) {
   if ((route.kind === 'message-pin' || route.kind === 'message-unpin') && !isSameOriginWrite(request)) return genericError(403);
   if ((route.kind === 'chat-message-update' || route.kind === 'chat-message-delete') && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'chat-typing' && !isSameOriginWrite(request)) return genericError(403);
+  if (route.kind === 'playback-complete' && !isSameOriginWrite(request)) return genericError(403);
   if (route.kind === 'livekit-token' && !isSameOriginWrite(request)) return genericError(403);
   if ((route.kind === 'playback-stream-token' || route.kind === 'playback-stream-stop') && !isSameOriginWrite(request)) {
     return genericError(403);
@@ -243,6 +245,10 @@ async function proxy(request: NextRequest, context: RouteContext) {
       });
     }
     if (!upstream.ok) {
+      if (route.kind === 'playback-complete') {
+        const completionError = await playbackCompletionError(upstream);
+        if (completionError) return completionError;
+      }
       if (route.kind === 'join') {
         const passwordError = await roomPasswordErrorResponse(upstream);
         if (passwordError) return passwordError;

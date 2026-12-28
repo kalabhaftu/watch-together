@@ -14,6 +14,7 @@ import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionReques
 import { PlaybackService } from './playback.service.js';
 import { parsePlaybackCommand, playbackRequestId } from './playback-input.js';
 import { readQueuePlaybackInput } from '../../../../packages/contracts/room-playback.js';
+import { readPlaybackCompletionInput } from '../../../../packages/contracts/room-playback-completion.js';
 import { normalizeRoomId } from './playback-validation.js';
 
 @Controller('rooms')
@@ -39,6 +40,18 @@ export class PlaybackController {
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
     return this.playback.command(normalizeRoomId(id), user.id, parsePlaybackCommand(body), playbackRequestId(body));
+  }
+
+  @Post(':id/playback/complete')
+  @HttpCode(HttpStatus.OK)
+  async complete(@Param('id') id: string, @Body() body: unknown, @Req() request: SessionRequest) {
+    assertAllowedBrowserOrigin(request);
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    const input = readPlaybackCompletionInput(body);
+    if (!input) throw new BadRequestException('A valid playback revision and end position are required.');
+    return this.playback.completePlayback(normalizeRoomId(id), user.id, input);
   }
 
   @Post(':id/queue/next')

@@ -38,6 +38,7 @@ export type RoomRouteKind =
   | 'playback'
   | 'youtube-eligibility'
   | 'playback-command'
+  | 'playback-complete'
   | 'playback-events'
   | 'queue'
   | 'queue-create'
@@ -207,6 +208,9 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
     }
     if (segments[1] === 'playback' && segments[2] === 'command' && method === 'POST') {
       return { path: `/rooms/${roomId}/playback/command`, kind: 'playback-command', roomId };
+    }
+    if (segments[1] === 'playback' && segments[2] === 'complete' && method === 'POST') {
+      return { path: `/rooms/${roomId}/playback/complete`, kind: 'playback-complete', roomId };
     }
     if (segments[1] === 'playback' && segments[2] === 'events' && method === 'GET') {
       return { path: `/rooms/${roomId}/playback/events`, kind: 'playback-events', roomId };

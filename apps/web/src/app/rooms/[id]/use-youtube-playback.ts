@@ -19,8 +19,9 @@ type UseYouTubePlaybackOptions = {
   getPlaybackSnapshot(): PlaybackSnapshot | null;
   getServerOffsetMs(): number;
   isOwner: boolean;
+  notifyWhenUnqueuedEnded?: boolean;
   onOwnerCommand(command: YouTubePlaybackCommand): void;
-  onOwnerEnded(): void;
+  onOwnerEnded(durationSeconds: number): void;
   checkEligibility?(): Promise<unknown>;
 };
 
@@ -31,6 +32,7 @@ export function useYouTubePlayback({
   getPlaybackSnapshot,
   getServerOffsetMs,
   isOwner,
+  notifyWhenUnqueuedEnded,
   onOwnerCommand,
   onOwnerEnded,
   checkEligibility,
@@ -49,6 +51,7 @@ export function useYouTubePlayback({
       'GET',
     )),
     isOwner,
+    notifyWhenUnqueuedEnded,
     nativeControls: controlsPreference.mode !== 'watch',
     onOwnerCommand,
     onOwnerEnded,

@@ -1,5 +1,6 @@
 import { hasNonEmptyBodyStream } from '../proxy-empty-body';
 import { parsePlaybackCommandBody } from './playback-proxy';
+import { readPlaybackCompletionInput } from '../../../../../../packages/contracts/room-playback-completion';
 import type { ProxyValidationResult } from './room-proxy-utils';
 import type { RoomRoute } from './room-route-shape';
 import { parseRoomCreateBody, parseRoomJoinBody } from './room-directory-proxy';
@@ -27,7 +28,7 @@ export async function hasRoomInviteRevocationBody(request: Request): Promise<boo
 
 export function hasRoomJsonBody(route: RoomRoute): boolean {
   return [
-    'create', 'join', 'invite', 'metadata-update', 'chat-send', 'chat-message-update', 'chat-typing', 'message-reaction-update', 'playback-command',
+    'create', 'join', 'invite', 'metadata-update', 'chat-send', 'chat-message-update', 'chat-typing', 'message-reaction-update', 'playback-command', 'playback-complete',
     'queue-create', 'queue-next', 'queue-remove', 'queue-move', 'watchlist-create', 'lock-update', 'ownership-transfer', 'capacity-update', 'password-update', 'favorite-update',
   ].includes(route.kind);
 }
@@ -62,6 +63,10 @@ export function parseRoomRequestBody(route: RoomRoute, value: Record<string, unk
       return parseRoomReactionMutationBody(value);
     case 'playback-command':
       return parsePlaybackCommandBody(value);
+    case 'playback-complete': {
+      const input = readPlaybackCompletionInput(value);
+      return input ? { ok: true, value: input } : { ok: false, message: 'Invalid playback completion.' };
+    }
     case 'queue-create':
     case 'queue-next':
     case 'queue-remove':

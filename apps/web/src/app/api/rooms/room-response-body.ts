@@ -106,7 +106,7 @@ export function readRoomJsonResponse(
     return readRoomFavoriteResponse(payload, route.roomId, favoriteExpected);
   }
   if (route.kind === 'invite') return readInviteResponse(payload, origin);
-  if (route.kind === 'playback' || route.kind === 'playback-command' || route.kind === 'queue-next') {
+  if (route.kind === 'playback' || route.kind === 'playback-command' || route.kind === 'playback-complete' || route.kind === 'queue-next') {
     return playbackResponse(payload, route.roomId!);
   }
   if (route.kind === 'queue' || route.kind === 'queue-remove' || route.kind === 'queue-move') {

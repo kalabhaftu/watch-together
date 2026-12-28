@@ -1,6 +1,7 @@
 import type { ApiSchema, OperationContract } from './openapi-operation-contracts.js';
 import { MAX_ROOM_QUEUE_IMPORT_ITEMS } from '../../../../packages/contracts/room-queue-import.js';
 import { PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM } from '../../../../packages/contracts/room-playback.js';
+import { MAX_PLAYBACK_POSITION_MS } from '../../../../packages/contracts/room-playback-completion.js';
 
 function object(properties: Record<string, ApiSchema>, required = Object.keys(properties)): ApiSchema {
   return { type: 'object', properties, required, additionalProperties: false };
@@ -51,6 +52,14 @@ export const playbackContracts: Record<string, OperationContract> = {
     ] },
     response: playbackResponse,
     description: 'Applies a revision-checked playback command. An optional version 4 requestId supports idempotency.',
+  },
+  'PlaybackController.complete': {
+    body: object({
+      expectedRevision: revision, positionMs: { type: 'integer', minimum: 0, maximum: MAX_PLAYBACK_POSITION_MS },
+      requestId: uuid,
+    }, ['expectedRevision', 'positionMs']),
+    response: playbackResponse,
+    description: 'The room owner completes a playing, non-looping source. Advances to the next queued item or pauses at the supplied end position. An optional version 4 requestId supports idempotency.',
   },
   'RoomQueueController.importQueue': {
     body: object({

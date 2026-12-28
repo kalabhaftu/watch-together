@@ -16,6 +16,7 @@ import { useAutoDismiss } from './use-auto-dismiss';
 import { loadRoomQueueSnapshot } from './room-queue-snapshot-client';
 import { createPlaybackClockEstimate, recordPlaybackClockEvent, recordPlaybackClockRequest } from './playback-clock-estimate';
 import { playbackNowMs } from './playback-sync-clock';
+import { useRoomPlaybackCompletion } from './use-room-playback-completion';
 
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'no-access' | 'unavailable';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -220,6 +221,10 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     loadQueue,
     setMessage,
   });
+  const completePlayback = useRoomPlaybackCompletion({
+    roomId, isOwner, getPlaybackSnapshot, acceptPlayback, loadPlayback, loadQueue,
+    pause: ownerActions.runCommand, setMessage,
+  });
 
   refreshRef.current = () => {
     void refresh();
@@ -270,6 +275,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     refresh,
     retry,
     runCommand: ownerActions.runCommand,
+    completePlayback,
     loadLink: ownerActions.loadLink,
     addQueueItem: ownerActions.addQueueItem,
     importQueue: ownerActions.importQueue,

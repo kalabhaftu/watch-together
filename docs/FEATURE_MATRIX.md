@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web playback completion**
+
+Web native and YouTube playback advance the next valid queue item or pause at the end through the owner-authorized API. Device consent remains per source. API and Web builds, Web typecheck, desktop TypeScript and Web asset budgets passed. Live multi-client behavior remains unverified. Other clients need separate integration. See [ADR 0238](decisions/0238-web-playback-completion.md).
+
 **Playback clocks, supervisor recovery and notification API descriptions**
 
 Web playback uses a monotonic time source and discards stale offset samples after a large clock step. Linux supervisor state locking uses a kernel-held flock that releases after a crash. Existing legacy lock files require a one-time operator migration. Notification and Web Push OpenAPI schemas cover existing operations. API and supervisor builds, Web typecheck and production build, and Web asset budgets passed. Live clock changes, Linux lock migration and served OpenAPI remain unverified. See [ADR 0235](decisions/0235-web-monotonic-playback-clock.md), [ADR 0236](decisions/0236-linux-supervisor-state-lock.md) and [ADR 0237](decisions/0237-notification-openapi.md).

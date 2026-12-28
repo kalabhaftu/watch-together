@@ -19,8 +19,9 @@ type UseYouTubePlaybackOptions = {
   checkEligibility(): Promise<unknown>;
   isOwner: boolean;
   nativeControls: boolean;
+  notifyWhenUnqueuedEnded?: boolean;
   onOwnerCommand(command: YouTubePlaybackCommand): void;
-  onOwnerEnded(): void;
+  onOwnerEnded(durationSeconds: number): void;
 };
 
 type StateUpdater<T> = (next: T | ((current: T) => T)) => void;
@@ -85,6 +86,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     checkEligibility,
     isOwner,
     nativeControls,
+    notifyWhenUnqueuedEnded = false,
     onOwnerCommand,
     onOwnerEnded,
     }: UseYouTubePlaybackOptions) {
@@ -114,8 +116,8 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     const volumeMultiplierRef = useRef(1);
     const appliedVolumeRef = useRef<number | null>(null);
     const appliedVolumeAtRef = useRef(0);
-    const latestRef = useRef({ getPlaybackSnapshot, getExpectedPositionSeconds, checkEligibility, isOwner, nativeControls, onOwnerCommand, onOwnerEnded });
-    latestRef.current = { getPlaybackSnapshot, getExpectedPositionSeconds, checkEligibility, isOwner, nativeControls, onOwnerCommand, onOwnerEnded };
+    const latestRef = useRef({ getPlaybackSnapshot, getExpectedPositionSeconds, checkEligibility, isOwner, nativeControls, notifyWhenUnqueuedEnded, onOwnerCommand, onOwnerEnded });
+    latestRef.current = { getPlaybackSnapshot, getExpectedPositionSeconds, checkEligibility, isOwner, nativeControls, notifyWhenUnqueuedEnded, onOwnerCommand, onOwnerEnded };
 
     const [phase, setPhase] = useState<YouTubePlaybackPhase>(videoId ? 'idle' : 'off');
     const [loadedVideoId, setLoadedVideoId] = useState<string | null>(null);
@@ -269,13 +271,13 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         snapshot.source.kind !== 'url' || !videoId || youtubeVideoIdFromUrl(snapshot.source.url) !== videoId) return;
       if (Date.now() < localCatchUpUntilRef.current) {
         // A local seek near the end can coincide with the room actually ending.
-        if (state === 0 && snapshot.isPlaying && !snapshot.loop && snapshot.currentQueueItemId) {
+        if (state === 0 && snapshot.isPlaying && !snapshot.loop && (snapshot.currentQueueItemId || options.notifyWhenUnqueuedEnded)) {
           const duration = player.getDuration();
           const roomPosition = options.getExpectedPositionSeconds();
           if (Number.isFinite(duration) && duration > 0 && roomPosition !== null && roomPosition >= duration - 0.1 &&
             lastEndedRevisionRef.current !== snapshot.revision) {
             lastEndedRevisionRef.current = snapshot.revision;
-            options.onOwnerEnded();
+            options.onOwnerEnded(duration);
           }
         }
         return;
@@ -288,9 +290,10 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         pendingLocalPlaybackRef.current = { isPlaying: state === 1, expiresAt: Date.now() + 2_500 };
         options.onOwnerCommand({ command: state === 1 ? 'play' : 'pause' });
       }
-      if (state === 0 && !snapshot.loop && snapshot.currentQueueItemId && lastEndedRevisionRef.current !== snapshot.revision) {
+      if (state === 0 && snapshot.isPlaying && !snapshot.loop && (snapshot.currentQueueItemId || options.notifyWhenUnqueuedEnded) &&
+        lastEndedRevisionRef.current !== snapshot.revision) {
         lastEndedRevisionRef.current = snapshot.revision;
-        options.onOwnerEnded();
+        options.onOwnerEnded(player.getDuration());
       }
     }, [refreshPlayerReadouts, videoId]);
 

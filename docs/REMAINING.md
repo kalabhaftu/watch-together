@@ -1,5 +1,9 @@
 # Remaining work
 
+**Web playback completion**
+
+Live multi-client verification remains for queue advancement, final-item pause, unavailable items and device consent. Desktop and Android require separate integration. See [ADR 0238](decisions/0238-web-playback-completion.md).
+
 **Android guest playback recovery**
 
 Install the latest APK when ADB reconnects. Verify guest expiry, prolonged disconnection, paused seeks, clock changes and fullscreen on an unlocked device.

@@ -1,5 +1,9 @@
 # Next steps
 
+**Web playback completion**
+
+Verify native and YouTube queue advancement, final-item pause, stale revisions, unavailable items and per-device consent with multiple room members. See [ADR 0238](decisions/0238-web-playback-completion.md).
+
 **Android guest playback recovery**
 
 Install the latest APK when ADB reconnects. Verify guest expiry, prolonged disconnection, paused seeks, clock changes and fullscreen on an unlocked device.

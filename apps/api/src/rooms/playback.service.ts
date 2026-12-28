@@ -6,9 +6,10 @@ import {
   Injectable,
 } from '@nestjs/common';
 import { and, asc, eq } from 'drizzle-orm';
-import { DatabaseService } from '../database/database.service.js';
+import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
 import { roomMediaShares, roomPlayback, roomQueueItems } from '../database/schema.js';
 import { readLocalFileQueueReference } from '../../../../packages/contracts/room-playback.js';
+import type { PlaybackCompletionInput } from '../../../../packages/contracts/room-playback-completion.js';
 import type { PlaybackCommand, PlaybackSnapshot } from './playback-contracts.js';
 import { RoomEventHub } from './room-event-hub.js';
 import {
@@ -252,6 +253,56 @@ export class PlaybackService {
     return { playback: result.playback, serverTime };
   }
 
+  async completePlayback(roomId: string, userId: string, input: PlaybackCompletionInput) {
+    validateRevision(input.expectedRevision);
+    if (!Number.isSafeInteger(input.positionMs) || input.positionMs < 0 || input.positionMs > MAX_POSITION_MS) {
+      throw new BadRequestException('positionMs must be a finite integer from 0 to 604800000.');
+    }
+    const result = await this.database.db.transaction(async (tx) => {
+      const room = await lockRoomForPlayback(tx, roomId, userId, 'update');
+      assertPlaybackOwner(room, userId);
+      const current = await readPlayback(tx, roomId);
+      const receipt = input.requestId ? playbackRequestReceipt(roomId, userId, null, input.requestId,
+        { command: 'playback-complete', expectedRevision: input.expectedRevision, positionMs: input.positionMs }) : null;
+      if (receipt && await findPlaybackRequest(tx, receipt)) {
+        if (!current) throw new ConflictException({ code: 'PLAYBACK_NOT_INITIALIZED', message: 'Playback is no longer available.' });
+        return { playback: current, changed: false };
+      }
+      assertExpectedRevision(input.expectedRevision, current?.revision ?? 0);
+      if (!current?.isPlaying || current.loop || current.streamSessionId) {
+        throw new ConflictException({ code: 'PLAYBACK_NOT_COMPLETABLE', message: 'This playback cannot be completed.' });
+      }
+
+      // A direct source has no queue successor. An absent current item must
+      // never be treated as the first item in the queue.
+      let nextItem: typeof roomQueueItems.$inferSelect | undefined;
+      if (current.currentQueueItemId) {
+        const items = await tx.select().from(roomQueueItems).where(eq(roomQueueItems.roomId, roomId))
+          .orderBy(asc(roomQueueItems.position));
+        const index = items.findIndex((item) => item.id === current.currentQueueItemId);
+        if (index >= 0) nextItem = items[index + 1];
+      }
+      let snapshot: PlaybackSnapshot;
+      if (nextItem) {
+        snapshot = await this.selectQueuePlayback(tx, roomId, userId, current, nextItem, true);
+      } else {
+        const updatedAt = new Date();
+        await tx.update(roomPlayback).set({
+          isPlaying: false, positionMs: input.positionMs, revision: nextRevision(current.revision), updatedAt,
+        }).where(eq(roomPlayback.roomId, roomId));
+        await recordRoomPlaybackActivity(tx, roomId, 'paused', input.positionMs, updatedAt);
+        const paused = await readPlayback(tx, roomId);
+        if (!paused) throw new Error('Playback update did not return a snapshot');
+        snapshot = paused;
+      }
+      if (receipt) await recordPlaybackRequest(tx, receipt);
+      return { playback: snapshot, changed: true };
+    });
+    const serverTime = new Date();
+    if (result.changed) this.events.publishSnapshot(roomId, result.playback, serverTime);
+    return { playback: result.playback, serverTime };
+  }
+
   async nextQueueItem(roomId: string, userId: string, expectedRevision: number, itemId?: string, requestId?: string) {
     validateRevision(expectedRevision);
     const result = await this.database.db.transaction(async (tx) => {
@@ -279,69 +330,7 @@ export class PlaybackService {
       if (itemId && !nextItem) throw new NotFoundException('This video is no longer in the queue.');
       if (!nextItem) throw new ConflictException({ code: 'NO_NEXT_ITEM', message: 'There is no next queue item.' });
 
-      const localFileFingerprint = readLocalFileQueueReference(nextItem.sourceUrl);
-      if (!localFileFingerprint && isTmdbCatalogPageUrl(nextItem.sourceUrl)) {
-        throw new ConflictException({
-          code: 'QUEUE_ITEM_NOT_PLAYABLE',
-          message: 'This queue item is a catalog link. Remove it before continuing playback.',
-        });
-      }
-
-      let selectedSourceUrl = nextItem.sourceUrl;
-      if (!localFileFingerprint && isRoomMediaPlaybackUrl(nextItem.sourceUrl)) {
-        const sharedAssetId = roomMediaAssetIdForQueueUrl(nextItem.sourceUrl, roomId);
-        const [share] = sharedAssetId
-          ? await tx
-            .select({ queueItemId: roomMediaShares.queueItemId })
-            .from(roomMediaShares)
-            .where(and(
-              eq(roomMediaShares.roomId, roomId),
-              eq(roomMediaShares.queueItemId, nextItem.id),
-              eq(roomMediaShares.assetId, sharedAssetId),
-            ))
-            .limit(1)
-          : [];
-        if (!share) {
-          throw new ConflictException({
-            code: 'QUEUE_ITEM_NOT_PLAYABLE',
-            message: 'This private media share is no longer available. Remove it before continuing playback.',
-          });
-        }
-        // Select the rendition once. Later processing changes must not alter the
-        // source of an active playback revision or invalidate device consent.
-        selectedSourceUrl = (await readyRoomMediaQueueItems(tx, roomId, nextItem.id)).get(nextItem.id) ?? nextItem.sourceUrl;
-      }
-
-      const revision = nextRevision(current?.revision ?? 0);
-      const updatedAt = new Date();
-      const values = {
-        roomId,
-        revision,
-        sourceKind: localFileFingerprint ? 'local-file' : 'url',
-        sourceUrl: localFileFingerprint ? null : selectedSourceUrl,
-        sourceFingerprint: localFileFingerprint?.digestHex ?? null,
-        localFileName: localFileFingerprint ? nextItem.localFileName : null,
-        streamSessionId: null,
-        title: nextItem.title,
-        positionMs: 0,
-        isPlaying: itemId === undefined,
-        playbackRate: current?.playbackRate ?? 1,
-        loop: current?.loop ?? false,
-        currentQueueItemId: nextItem.id,
-        updatedAt,
-      };
-      const [row] = current
-        ? await tx.update(roomPlayback).set(values).where(eq(roomPlayback.roomId, roomId)).returning()
-        : await tx.insert(roomPlayback).values(values).returning();
-      if (!row) throw new Error('Playback update did not return a snapshot');
-      if (!current || current.currentQueueItemId !== nextItem.id || playbackPositionAt(current, updatedAt) !== 0 || current.isPlaying !== (itemId === undefined)) {
-        await recordRoomPlaybackActivity(tx, roomId, 'queue_selected', 0, updatedAt);
-      }
-      // Queue advancement replaces the current source. Stop any local-file publisher
-      // after the source update succeeds and before the transaction commits.
-      await this.liveKitParticipants.revokePlaybackPublisher(roomId, userId, current?.streamSessionId ?? null);
-      const snapshot = await readPlayback(tx, roomId);
-      if (!snapshot) throw new Error('Playback update did not return a snapshot');
+      const snapshot = await this.selectQueuePlayback(tx, roomId, userId, current, nextItem, itemId === undefined);
       if (receipt) await recordPlaybackRequest(tx, receipt);
       return { playback: snapshot, changed: true };
     });
@@ -349,5 +338,79 @@ export class PlaybackService {
     const serverTime = new Date();
     if (result.changed) this.events.publishSnapshot(roomId, result.playback, serverTime);
     return { playback: result.playback, serverTime };
+  }
+
+  private async selectQueuePlayback(
+    tx: Pick<ApplicationDatabase, 'select' | 'update' | 'insert' | 'delete'>,
+    roomId: string,
+    userId: string,
+    current: PlaybackSnapshot | null,
+    nextItem: typeof roomQueueItems.$inferSelect,
+    playing: boolean,
+  ): Promise<PlaybackSnapshot> {
+    const localFileFingerprint = readLocalFileQueueReference(nextItem.sourceUrl);
+    if (!localFileFingerprint && isTmdbCatalogPageUrl(nextItem.sourceUrl)) {
+      throw new ConflictException({
+        code: 'QUEUE_ITEM_NOT_PLAYABLE',
+        message: 'This queue item is a catalog link. Remove it before continuing playback.',
+      });
+    }
+
+    let selectedSourceUrl = nextItem.sourceUrl;
+    if (!localFileFingerprint && isRoomMediaPlaybackUrl(nextItem.sourceUrl)) {
+      const sharedAssetId = roomMediaAssetIdForQueueUrl(nextItem.sourceUrl, roomId);
+      const [share] = sharedAssetId
+        ? await tx
+          .select({ queueItemId: roomMediaShares.queueItemId })
+          .from(roomMediaShares)
+          .where(and(
+            eq(roomMediaShares.roomId, roomId),
+            eq(roomMediaShares.queueItemId, nextItem.id),
+            eq(roomMediaShares.assetId, sharedAssetId),
+          ))
+          .limit(1)
+        : [];
+      if (!share) {
+        throw new ConflictException({
+          code: 'QUEUE_ITEM_NOT_PLAYABLE',
+          message: 'This private media share is no longer available. Remove it before continuing playback.',
+        });
+      }
+      // Select the rendition once. Later processing changes must not alter the
+      // source of an active playback revision or invalidate device consent.
+      selectedSourceUrl = (await readyRoomMediaQueueItems(tx, roomId, nextItem.id)).get(nextItem.id) ?? nextItem.sourceUrl;
+    }
+
+    const revision = nextRevision(current?.revision ?? 0);
+    const updatedAt = new Date();
+    const values = {
+      roomId,
+      revision,
+      sourceKind: localFileFingerprint ? 'local-file' : 'url',
+      sourceUrl: localFileFingerprint ? null : selectedSourceUrl,
+      sourceFingerprint: localFileFingerprint?.digestHex ?? null,
+      localFileName: localFileFingerprint ? nextItem.localFileName : null,
+      streamSessionId: null,
+      title: nextItem.title,
+      positionMs: 0,
+      isPlaying: playing,
+      playbackRate: current?.playbackRate ?? 1,
+      loop: current?.loop ?? false,
+      currentQueueItemId: nextItem.id,
+      updatedAt,
+    };
+    const [row] = current
+      ? await tx.update(roomPlayback).set(values).where(eq(roomPlayback.roomId, roomId)).returning()
+      : await tx.insert(roomPlayback).values(values).returning();
+    if (!row) throw new Error('Playback update did not return a snapshot');
+    if (!current || current.currentQueueItemId !== nextItem.id || playbackPositionAt(current, updatedAt) !== 0 || current.isPlaying !== playing) {
+      await recordRoomPlaybackActivity(tx, roomId, 'queue_selected', 0, updatedAt);
+    }
+    // Queue advancement replaces the current source. Stop any local-file publisher
+    // after the source update succeeds and before the transaction commits.
+    await this.liveKitParticipants.revokePlaybackPublisher(roomId, userId, current?.streamSessionId ?? null);
+    const snapshot = await readPlayback(tx, roomId);
+    if (!snapshot) throw new Error('Playback update did not return a snapshot');
+    return snapshot;
   }
 }

@@ -1,9 +1,10 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { youtubeVideoIdFromUrl } from '../../../../packages/contracts/youtube-playback.js';
+import { MAX_PLAYBACK_POSITION_MS } from '../../../../packages/contracts/room-playback-completion.js';
 
 export const MAX_REVISION = 2_147_483_646;
 export const MAX_QUEUE_LENGTH = 100;
-export const MAX_POSITION_MS = 7 * 24 * 60 * 60 * 1_000;
+export const MAX_POSITION_MS = MAX_PLAYBACK_POSITION_MS;
 export const MIN_PLAYBACK_RATE = 0.25;
 export const MAX_PLAYBACK_RATE = 2;
 

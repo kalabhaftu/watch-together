@@ -1,5 +1,9 @@
 # Progress
 
+**Web playback completion**
+
+Web native and YouTube players report completion to an owner-authorized API operation. It advances a valid next queue item or pauses at the end, with revision checks and identified retries. API and Web production builds, Web typecheck, desktop TypeScript and Web asset budgets passed. Live multi-client playback and device consent remain unverified. See [ADR 0238](decisions/0238-web-playback-completion.md).
+
 **Android guest playback recovery and clocks**
 
 Guest rooms now retry transient failures with bounded backoff, disable controls during reconnect, and clear cached media after one minute without revalidation. Native guest video synchronizes while foregrounded, with local volume, fullscreen and retry controls. Room and guest playback use a shared monotonic clock estimate. Offline assembly, unit checks and lint passed. The device disconnected before the latest APK could be installed. Live playback remains unverified. See [ADR 0234](decisions/0234-guest-room-recovery.md) and [ADR 0235](decisions/0235-web-monotonic-playback-clock.md).
