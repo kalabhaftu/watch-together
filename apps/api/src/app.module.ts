@@ -8,6 +8,7 @@ import {
 import { DatabaseModule } from './database/database.module.js';
 import { DatabaseService } from './database/database.service.js';
 import { AuthModule } from './auth/auth.module.js';
+import { AuthRateLimiter } from './auth/rate-limiter.js';
 import { RoomsModule } from './rooms/rooms.module.js';
 import { SocialModule } from './social/social.module.js';
 import { PersonalWatchlistModule } from './watchlist/personal-watchlist.module.js';
@@ -26,7 +27,7 @@ import { ObservabilityModule } from './observability/observability.module.js';
 
 @Controller('health')
 class HealthController {
-  constructor(private readonly database: DatabaseService) {}
+  constructor(private readonly database: DatabaseService, private readonly rateLimiter: AuthRateLimiter) {}
 
   // Liveness only: this does not assert database or other dependency readiness.
   @Get('live')
@@ -36,7 +37,8 @@ class HealthController {
 
   @Get('ready')
   async ready(): Promise<{ status: 'ok' }> {
-    if (!(await this.database.isReady())) {
+    const dependencies = await Promise.all([this.database.isReady(), this.rateLimiter.isReady()]);
+    if (dependencies.some((ready) => !ready)) {
       throw new ServiceUnavailableException({ status: 'unavailable' });
     }
     return { status: 'ok' };

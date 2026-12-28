@@ -1,5 +1,9 @@
 # Next steps
 
+**Readiness and upload coordination**
+
+When runtime verification is scheduled, check configured Redis outage behavior, concurrent upload recovery and room presence privacy.
+
 **Private playback and message recovery**
 
 When runtime verification is scheduled, check HLS playback for processed non-native uploads, partial message pages and room reaction recovery after reconnect.

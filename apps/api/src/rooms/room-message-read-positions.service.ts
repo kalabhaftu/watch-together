@@ -1,9 +1,10 @@
 import { ForbiddenException, Injectable, NotFoundException } from '@nestjs/common';
-import { and, eq, inArray, isNull, sql } from 'drizzle-orm';
+import { and, eq, gt, inArray, isNull, sql } from 'drizzle-orm';
 import type { RoomMessageReceipt } from '../../../../packages/contracts/room-message-reads.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService, type ApplicationDatabase } from '../database/database.service.js';
 import { roomMembers, roomMessages, rooms } from '../database/schema.js';
+import { markRoomMentionNotificationRead } from '../notifications/notification-writer.js';
 import { roomMessageVisibleToUser } from './room-message-visibility.js';
 import { RoomEventHub } from './room-event-hub.js';
 
@@ -34,7 +35,15 @@ export class RoomMessageReadPositionsService {
         await tx.update(roomMembers).set({ lastReadSequence: message.sequence, lastReadAt: new Date() })
           .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)));
       }
-      return { sequence: Math.max(member.sequence, message.sequence), changed };
+      const sequence = Math.max(member.sequence, message.sequence);
+      // Background history reads must not dismiss mentions. Clear the grouped
+      // notification only after an explicit read reaches the latest visible message.
+      const [newer] = await tx.select({ id: roomMessages.id }).from(roomMessages).where(and(
+        eq(roomMessages.roomId, roomId), gt(roomMessages.sequence, sequence), isNull(roomMessages.deletedAt),
+        roomMessageVisibleToUser(userId),
+      )).limit(1);
+      if (!newer) await markRoomMentionNotificationRead(tx, userId, roomId);
+      return { sequence, changed };
     });
     if (result.changed) this.events.publishMessageReads(roomId);
     return { sequence: result.sequence };

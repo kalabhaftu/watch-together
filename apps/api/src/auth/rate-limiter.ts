@@ -9,6 +9,7 @@ const MAX_TRACKED_BUCKETS = 8_192;
 export class AuthRateLimiter implements OnModuleDestroy {
   private readonly buckets = new Map<string, Bucket>();
   private readonly shared: RedisAuthRateLimits | undefined;
+  private readinessProbe: Promise<boolean> | undefined;
 
   constructor() {
     const url = process.env.REDIS_URL?.trim();
@@ -38,6 +39,14 @@ export class AuthRateLimiter implements OnModuleDestroy {
     } catch {
       throw new ServiceUnavailableException('The service is temporarily unavailable.');
     }
+  }
+
+  isReady(): Promise<boolean> {
+    if (!this.shared) return Promise.resolve(true);
+    if (!this.readinessProbe) {
+      this.readinessProbe = this.shared.isReady().finally(() => { this.readinessProbe = undefined; });
+    }
+    return this.readinessProbe;
   }
 
   onModuleDestroy() { this.shared?.close(); }

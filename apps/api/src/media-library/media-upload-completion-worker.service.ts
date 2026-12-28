@@ -7,7 +7,7 @@ import {
   OnApplicationShutdown,
 } from '@nestjs/common';
 import { createHash } from 'node:crypto';
-import { and, asc, eq } from 'drizzle-orm';
+import { and, asc, eq, sql } from 'drizzle-orm';
 import {
   mediaUploadClientIdFromFingerprint,
   mediaUploadFingerprintInput,
@@ -113,10 +113,9 @@ export class MediaUploadCompletionWorkerService implements OnApplicationBootstra
         const job = this.pending.shift();
         if (!job) continue;
         try {
-          await this.locks.run(job.uploadId, () => this.finishUpload(job.userId, job.uploadId));
+          await this.locks.run(job.uploadId, () => this.finishUploadExclusively(job.userId, job.uploadId));
         } catch (error) {
           this.logger.warn(`Media upload completion failed (${errorCode(error)}).`);
-          await this.recoverFailedCompletion(job.userId, job.uploadId);
         } finally {
           this.queued.delete(job.uploadId);
         }
@@ -127,6 +126,23 @@ export class MediaUploadCompletionWorkerService implements OnApplicationBootstra
       // releases its slot. Start another drain without allowing overlapping jobs.
       if (this.pending.length > 0) void this.runPendingCompletions();
     }
+  }
+
+  private async finishUploadExclusively(userId: string, uploadId: string): Promise<void> {
+    // The local lock coordinates requests in this process. The transaction-scoped
+    // advisory lock prevents other API replicas from assembling the same upload.
+    await this.database.db.transaction(async (tx) => {
+      const result = await tx.execute(sql<{ locked: boolean }>`
+        select pg_try_advisory_xact_lock(hashtextextended(${`watch:upload-completion:${uploadId.toLowerCase()}`}, 0)) as locked
+      `);
+      if (result.rows[0]?.locked !== true) return;
+      try {
+        await this.finishUpload(userId, uploadId);
+      } catch (error) {
+        this.logger.warn(`Media upload completion failed (${errorCode(error)}).`);
+        await this.recoverFailedCompletion(userId, uploadId);
+      }
+    });
   }
 
   private async finishUpload(userId: string, uploadId: string): Promise<void> {

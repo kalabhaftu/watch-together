@@ -144,7 +144,7 @@ export class PresenceService {
         username: member.username,
         displayName: member.displayName,
         statusText: member.showPresenceToFriends ? member.customStatus : null,
-        inRoom: member.lastSeenAt !== null && member.lastSeenAt >= cutoff,
+        inRoom: member.showPresenceToFriends && member.lastSeenAt !== null && member.lastSeenAt >= cutoff,
         presenceHidden: !member.showPresenceToFriends,
         presence: {
           status: member.showPresenceToFriends && member.lastSeenAt && member.lastSeenAt >= cutoff ? 'online' : 'offline',

@@ -1,5 +1,9 @@
 # Progress
 
+**Readiness, upload coordination and privacy**
+
+API readiness checks the configured Redis rate limiter alongside PostgreSQL. Upload finalization is coordinated across API replicas. Room-mention notifications are acknowledged through explicit message reads, and room presence respects hidden status. See [ADR 0274](decisions/0274-readiness-and-upload-coordination.md).
+
 **Private playback and session consistency**
 
 The Web private library opens processed MOV, M4V and MKV uploads through HLS, with processing and recovery states. Direct-message read receipts respect returned pages, and room reactions refresh after reconnect without overwriting pending changes. API session validation and profile reads share one query. See [ADR 0273](decisions/0273-session-profile-snapshot.md).

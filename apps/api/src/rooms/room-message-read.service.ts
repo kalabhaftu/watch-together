@@ -4,7 +4,6 @@ import { createHash } from 'node:crypto';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { profiles, roomMembers, roomMessages, rooms } from '../database/schema.js';
-import { markRoomMentionNotificationRead } from '../notifications/notification-writer.js';
 import type { RoomMessageSearchQuery } from '../../../../packages/contracts/room-message-search.js';
 import type { RoomMessagePage, RoomMessagePageInput, RoomMessageSearchPage } from './room-message-types.js';
 import { attachRoomMessageReplyPreviews } from './room-message-reply-previews.js';
@@ -143,8 +142,6 @@ export class RoomMessageReadService {
         .where(and(eq(roomMembers.roomId, roomId), eq(roomMembers.userId, userId)))
         .limit(1);
       if (!membership) throw new NotFoundException('Room not found.');
-
-      await markRoomMentionNotificationRead(tx, userId, roomId);
 
       const [latest] = await tx
         .select({ sequence: roomMessages.sequence })

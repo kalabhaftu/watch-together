@@ -57,6 +57,7 @@ export function RoomMemberList({
           const canBan = canBanMembers && !isOwner;
           const pending = pendingMemberId === member.userId;
           const inRoom = liveRoomMemberIds?.has(member.userId.toLowerCase()) === true;
+          const presenceHidden = hiddenPresenceMembers.has(member.userId.toLowerCase());
           const inCall = callParticipantIds?.has(member.userId.toLowerCase()) === true;
           return (
             <li key={member.userId}>
@@ -72,9 +73,9 @@ export function RoomMemberList({
                 </span>
               ) : null}
               <span className="member-role">{member.role}</span>
-              <span className={`room-member-presence ${inRoom ? 'friend-presence-online' : memberPresence[member.userId] === 'online' ? 'friend-presence-online' : memberPresence[member.userId] === 'offline' ? 'friend-presence-offline' : ''}`}>
+              <span className={`room-member-presence ${presenceHidden ? '' : inRoom || memberPresence[member.userId] === 'online' ? 'friend-presence-online' : memberPresence[member.userId] === 'offline' ? 'friend-presence-offline' : ''}`}>
                 <span className="badge-dot" aria-hidden="true" />
-                {liveRoomMemberIds && presenceState === 'ready' ? (inRoom ? 'Here' : 'Away') : hiddenPresenceMembers.has(member.userId) ? 'Hidden' : memberPresence[member.userId] === 'online' ? 'Online' : memberPresence[member.userId] === 'offline' ? 'Away' : presenceState === 'unavailable' ? 'Unknown' : 'Checking'}
+                {presenceHidden ? 'Hidden' : liveRoomMemberIds && presenceState === 'ready' ? (inRoom ? 'Here' : 'Away') : memberPresence[member.userId] === 'online' ? 'Online' : memberPresence[member.userId] === 'offline' ? 'Away' : presenceState === 'unavailable' ? 'Unknown' : 'Checking'}
               </span>
               {canRemove ? (
                 <button

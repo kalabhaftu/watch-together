@@ -1,5 +1,9 @@
 # Remaining work
 
+**Readiness and upload coordination**
+
+Redis outage readiness, multi-replica upload recovery and room mention/presence privacy remain unverified at runtime. Upload assembly holds a database connection while coordinating replicas.
+
 **Private playback and message recovery**
 
 Live playback of processed non-native originals and paginated read-receipt behavior remain unverified. Room reaction recovery after reconnect also needs runtime verification.

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Readiness and privacy**
+
+API readiness includes configured Redis rate limiting. Upload completion coordinates replicas, room mention acknowledgment follows explicit reads, and hidden presence is redacted. See [ADR 0274](decisions/0274-readiness-and-upload-coordination.md).
+
 **Private playback and message recovery**
 
 Web private playback supports processed HLS for non-native originals. Direct-message reads acknowledge returned pages, and Web room reactions reconcile after reconnection. API session and profile lookup use one query. See [ADR 0273](decisions/0273-session-profile-snapshot.md).

@@ -83,6 +83,15 @@ export class RedisAuthRateLimits {
     if (await this.evaluate(RESET, scope, identityHash, []) !== 1) throw new Error('Invalid rate limit response.');
   }
 
+  async isReady(): Promise<boolean> {
+    try {
+      // Exercise the same connection and script permissions used by rate limiting.
+      return await this.evaluate("return redis.call('PING')", 'readiness', authLimitIdentity('readiness', 'api'), []) === 'PONG';
+    } catch {
+      return false;
+    }
+  }
+
   private async evaluate(script: string, scope: string, identityHash: string, args: string[]): Promise<unknown> {
     const client = await this.connection();
     let timer: ReturnType<typeof setTimeout> | undefined;
