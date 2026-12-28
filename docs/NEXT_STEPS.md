@@ -4,13 +4,17 @@
 
 Verify the current room title, queue and lifecycle actions against the live API with authorized accounts. Schedule cross-client playback, calls, browser and notification checks. Configure a private keystore for a signed distribution bundle.
 
+**Private rendition object storage**
+
+Keep the processing volume and S3 configuration available. Schedule authorized provider verification for HLS, thumbnails, interrupted publication and cleanup.
+
 **Private media originals in object storage**
 
-Continue the media storage port with attempt-fenced HLS rendition and thumbnail publication. Keep the processing volume until those paths support durable remote storage.
+Verify the media storage port with an authorized S3-compatible provider when runtime verification is scheduled.
 
 **Object storage and shared-browser input**
 
-Continue the private media storage port while retaining the processing volume. Schedule S3 attachment and shared-browser input verification separately when runtime verification is authorized.
+Retain the processing volume. Schedule S3 attachment and shared-browser input verification separately when runtime verification is authorized.
 
 **Private download cache and buffering policy**
 
@@ -797,3 +801,8 @@ Keep implementation claims aligned with source and runtime evidence. Do not mark
 **Direct-message mutation verification:** Migration 0036 is applied; verify author/current-friend authorization, account-deletion read-only behavior, tombstone/search/unread handling, live ID refresh and overflow recovery with two browser sessions. Desktop author-only mutation controls and bounded loaded-history reconciliation are in source; compile and verify the native client when its dependencies are available. Android remains behind the web/API and database-verification gate.
 22. Verify the signed-in home history preview in a browser: confirm signed-out/empty/unavailable users see no private rows, at most the three latest items appear, same-origin library items resume from bounded progress only after a click, other sources open only in a safe new tab, and visibility/page-show recovery clears stale rows after an account change.
 23. Verify the signed-in home online-friends preview with two accounts: confirm it shows only API-reported online friends allowed by the current privacy/block rules, hides on sign-out or when none are online, caps at four, and refreshes without showing stale data after tab/page return or an account switch.
+
+
+## Free feature ports, 2026-12-28
+
+Complete secure remote-worker transport and allocation before enabling cloud browser sessions. Verify peer sharing, HLS publishing, torrent playback and private object storage in an authorized runtime environment when development verification is requested.

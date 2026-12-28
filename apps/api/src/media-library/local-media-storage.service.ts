@@ -19,6 +19,8 @@ import {
 } from './media-storage-paths.js';
 import { LocalMediaRenditionStorageService } from './media-rendition-storage.service.js';
 import { MediaOriginalObjectStorage } from './media-original-object-storage.js';
+import { MediaDerivedObjectCleanup } from './media-derived-object-cleanup.js';
+import { mediaOriginalStorageKey } from '../../../../packages/contracts/media-original-storage.js';
 
 export type StagedMediaPart = {
   temporaryPath: string;
@@ -48,6 +50,7 @@ export type AssembledMediaFile = {
 export class LocalMediaStorageService {
   private readonly root = getMediaStorageRoot();
   private readonly originals = new MediaOriginalObjectStorage();
+  private readonly derived = new MediaDerivedObjectCleanup();
 
   constructor(private readonly renditionStorage: LocalMediaRenditionStorageService) {}
 
@@ -56,6 +59,8 @@ export class LocalMediaStorageService {
     getMediaStorageAssetPath(ownerId, assetId);
     return `${ownerId.toLowerCase()}/${assetId.toLowerCase()}`;
   }
+
+  get remoteOriginalsEnabled(): boolean { return this.originals.enabled; }
 
   async ensureReady(): Promise<void> {
     await ensurePrivateMediaDirectory(this.root);
@@ -212,7 +217,8 @@ export class LocalMediaStorageService {
       } else {
         await rename(temporaryPath, destination);
       }
-      return { storageKey, sizeBytes: totalBytes, sha256 };
+      return { storageKey: this.originals.enabled ? mediaOriginalStorageKey(ownerId, assetId, true) : storageKey,
+        sizeBytes: totalBytes, sha256 };
     } catch (error) {
       await handle.close().catch(() => undefined);
       await rm(temporaryPath, { force: true }).catch(() => undefined);
@@ -262,6 +268,7 @@ export class LocalMediaStorageService {
   }
 
   async deleteAsset(ownerId: string, assetId: string): Promise<void> {
+    if (this.derived.enabled) await this.derived.removeAsset(ownerId, assetId);
     await this.originals.remove(ownerId, assetId);
     await rm(getMediaStorageAssetPath(ownerId, assetId), { force: true });
     await this.renditionStorage.deleteRenditionAsset(ownerId, assetId);
@@ -280,6 +287,7 @@ export class LocalMediaStorageService {
   }
 
   async deleteOwnerData(ownerId: string): Promise<void> {
+    if (this.derived.enabled) await this.derived.removeOwner(ownerId);
     await this.originals.removeOwner(ownerId);
     await rm(getMediaStorageOwnerPath(ownerId), { recursive: true, force: true });
   }

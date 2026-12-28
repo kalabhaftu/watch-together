@@ -12,6 +12,12 @@ import { PlaybackQueuePanel } from './playback-queue-panel';
 import { useDevicePlayback } from './use-device-playback';
 import { LocalFileSourcePicker } from './local-file-source-picker';
 import { useLocalFilePlayback } from './use-local-file-playback';
+import { useRoomP2pPlayback } from './use-room-p2p-playback';
+import { RoomP2pPlaybackControls } from './room-p2p-playback-controls';
+import { useTorrentPlayback } from './use-torrent-playback';
+import { RoomTorrentPlaybackControls } from './room-torrent-playback-controls';
+import { RoomHlsPublishControls } from './room-hls-publish-controls';
+import { readMagnetSource } from '../../../../../../packages/contracts/magnet-source';
 import type { PlaybackSnapshot, PlaybackSource } from '../../playback-contracts';
 import { playbackSourceKey } from '../../../../../../packages/contracts/room-playback';
 import { useWatchHistoryRecording } from '../../watch-history/use-watch-history-recording';
@@ -111,6 +117,16 @@ export function PlaybackPanel({
     return () => onPlaybackAvailable?.(false);
   }, [hasPlayback, onPlaybackAvailable]);
   const localFile = useLocalFilePlayback(room.playback, roomId);
+  const magnetSource = room.loadState === 'ready' && room.playback?.source.kind === 'url'
+    ? readMagnetSource(room.playback.source.url) : null;
+  const torrent = useTorrentPlayback(magnetSource);
+  const p2p = useRoomP2pPlayback({
+    roomId, ownerId, isOwner: room.isOwner,
+    fingerprint: room.loadState === 'ready' && room.playback?.source.kind === 'local-file'
+      ? room.playback.source.fingerprint.digestHex : null,
+    revision: room.playback?.source.kind === 'local-file' ? room.playback.revision : null,
+    file: localFile.isMatchingFile ? localFile.selection?.file ?? null : null,
+  });
   useEffect(() => {
     if (room.loadState === 'no-access' || room.loadState === 'signed-out') localFile.clear();
   }, [localFile.clear, room.loadState]);
@@ -118,12 +134,15 @@ export function PlaybackPanel({
   const currentSourceKey = room.playback ? playbackSourceKey(room.playback.source) : null;
   const [localUnloadedKey, setLocalUnloadedKey] = useState<string | null>(null);
   useEffect(() => { setLocalUnloadedKey(null); }, [currentSourceKey]);
-  const localMediaUrl = room.playback?.source.kind === 'url' ? room.playback.source.url : localFile.objectUrl;
+  const localMediaUrl = magnetSource ? torrent.mediaUrl : room.playback?.source.kind === 'url'
+    ? room.playback.source.url : p2p.mediaUrl ?? localFile.objectUrl;
   const mediaUrl = usingHostPlayback ? null : localMediaUrl;
   const device = useDevicePlayback({
     roomId,
     playback: room.playback,
     mediaUrl,
+    torrentMediaUrl: torrent.mediaUrl,
+    localFile: localFile.isMatchingFile ? localFile.selection?.file : undefined,
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
   });
@@ -590,6 +609,15 @@ export function PlaybackPanel({
               }}
               onQueue={queueLocalFile}
             />
+            <RoomP2pPlaybackControls
+              visible={room.loadState === 'ready' && room.playback?.source.kind === 'local-file'}
+              owner={room.isOwner}
+              hasFile={localFile.isMatchingFile}
+              phase={p2p.phase}
+              error={p2p.error}
+              onStart={p2p.start}
+              onStop={p2p.stop}
+            />
             <PlaybackStreamControls
               isLocalFile={room.playback?.source.kind === 'local-file'}
               streamAvailable={Boolean(streamSessionId)}
@@ -609,12 +637,17 @@ export function PlaybackPanel({
               onStart={() => void playbackStream.startHostStream()}
               onConnect={() => void playbackStream.connectAsSubscriber()}
               onStop={() => void playbackStream.stop()}
-              onUseHostPlayback={() => playbackStream.setUsingHostPlayback(true)}
+              onUseHostPlayback={() => { p2p.stop(); torrent.stop(); playbackStream.setUsingHostPlayback(true); }}
               onUseLocalPlayback={() => playbackStream.setUsingHostPlayback(false)}
             />
           </>
         }
       />
+      <RoomTorrentPlaybackControls visible={Boolean(magnetSource)} phase={torrent.phase} error={torrent.error}
+        onStart={torrent.start} onStop={torrent.stop} />
+      <RoomHlsPublishControls roomId={roomId} owner={room.isOwner} playback={room.playback}
+        file={localFile.isMatchingFile ? localFile.selection?.file ?? null : null}
+        videoRef={device.videoRef} runCommand={room.runCommand} />
       {room.message && !active ? (
         <p className="playback-feedback-toast" role="status" aria-live="polite">{room.message}</p>
       ) : null}

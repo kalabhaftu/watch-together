@@ -176,6 +176,7 @@ export const mediaAssetMetadata = pgTable(
     thumbnailWidth: integer('thumbnail_width').default(0).notNull(),
     thumbnailHeight: integer('thumbnail_height').default(0).notNull(),
     thumbnailBytes: integer('thumbnail_bytes').default(0).notNull(),
+    renditionObjectAttemptId: uuid('rendition_object_attempt_id'),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
     updatedAt: timestamp('updated_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },

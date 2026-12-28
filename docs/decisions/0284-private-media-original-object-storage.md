@@ -8,4 +8,4 @@ The media worker can stage an original from the bucket after checking its size a
 
 ## Consequences
 
-Processing inputs, HLS renditions, thumbnails and upload parts still require the private shared filesystem. Existing local originals remain on disk and must stay available until migrated. Configure the bucket and staging capacity before enabling the driver. Provider interoperability, failure recovery and streaming remain unverified at runtime.
+Processing inputs and upload parts still require the private shared filesystem. ADR 0285 extends the driver to HLS renditions and thumbnails. Existing local originals remain on disk and must stay available until migrated. Configure the bucket and staging capacity before enabling the driver. Provider interoperability, failure recovery and streaming remain unverified at runtime.

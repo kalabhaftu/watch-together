@@ -11,6 +11,7 @@ import {
   readMediaUploadSessionsResponse,
 } from '../../../media-library/media-library-contract';
 import { readMediaProcessingJobResponse } from '../../../../../../../packages/contracts/media-processing';
+import { readMediaDownloadResponse } from '../../../../../../../packages/contracts/media-download';
 import { buildApiUrl, isSameOriginWrite, proxyJson, readLimitedJson, readSessionCookie } from '../../proxy-http';
 import { hasNonEmptyBodyStream, hasUnexpectedBody } from '../../proxy-empty-body';
 import { proxyMediaLibraryHls } from '../media-library-hls-proxy';
@@ -30,6 +31,7 @@ type Route =
   | { kind: 'deletion-schedule'; path: string; method: 'PUT'; assetId: string }
   | { kind: 'upload-complete'; path: string; method: 'POST'; uploadId: string }
   | { kind: 'asset-download' | 'asset-playback'; path: string; method: 'GET'; assetId: string }
+  | { kind: 'download-url'; path: string; method: 'POST'; assetId: string }
   | { kind: 'asset-thumbnail'; path: string; method: 'GET'; assetId: string }
   | { kind: 'processing-status' | 'processing-retry' | 'processing-cancel'; path: string; method: 'GET' | 'POST' | 'DELETE'; assetId: string }
   | { kind: 'asset-delete'; path: string; method: 'DELETE'; assetId: string };
@@ -91,6 +93,10 @@ function matchRoute(method: string, segments: string[]): Route | null {
   if (segments.length === 2 && UUID_PATTERN.test(segments[0] ?? '') && segments[1] === 'thumbnail' && method === 'GET') {
     const assetId = segments[0]!.toLowerCase();
     return { kind: 'asset-thumbnail', path: `/media-library/${assetId}/thumbnail`, method: 'GET', assetId };
+  }
+  if (segments.length === 2 && UUID_PATTERN.test(segments[0] ?? '') && segments[1] === 'download-url' && method === 'POST') {
+    const assetId = segments[0]!.toLowerCase();
+    return { kind: 'download-url', path: `/media-library/${assetId}/download-url`, method: 'POST', assetId };
   }
   if (segments.length === 2 && UUID_PATTERN.test(segments[0] ?? '') && segments[1] === 'processing' && method === 'GET') {
     const assetId = segments[0]!.toLowerCase();
@@ -264,6 +270,12 @@ async function proxy(request: NextRequest, context: RouteContext): Promise<Respo
   let payload: unknown;
   try { payload = await upstream.json(); }
   catch { return errorResponse(502); }
+  if (route.kind === 'download-url') {
+    const result = readMediaDownloadResponse(payload, process.env.NODE_ENV !== 'production');
+    return result ? NextResponse.json(result, {
+      headers: { 'Cache-Control': 'private, no-store', Vary: 'Cookie', 'Referrer-Policy': 'no-referrer' },
+    }) : errorResponse(502);
+  }
   if (route.kind === 'deletion-schedule') {
     const result = readMediaDeletionScheduleResponse(payload);
     return result ? NextResponse.json(result, { headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } }) : errorResponse(502);

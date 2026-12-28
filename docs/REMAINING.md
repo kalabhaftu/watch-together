@@ -4,13 +4,21 @@
 
 Live multi-account and cross-client acceptance remains open, including synchronized playback, calls, projection, shared browser, permissions and notification recovery. Signed distribution requires a private keystore. Accessibility and low-end performance measurements remain open. See [Android acceptance evidence](ANDROID_ACCEPTANCE.md).
 
+**Room management and queue navigation**
+
+Verify watchlist title edits, media-pick refresh, queue filtering and temporary-room extension across clients when runtime verification is scheduled.
+
+**Private rendition object storage**
+
+Apply migration 0104 only during an authorized deployment. Verify S3 publication, playback, deletion and recovery after interrupted publication when runtime verification is scheduled.
+
 **Private media originals in object storage**
 
-S3-compatible storage for HLS renditions and thumbnails remains open. Verify original upload, byte ranges, processing recovery and deletion with an authorized provider when runtime verification is scheduled.
+Verify original upload, byte ranges, processing recovery and deletion with an authorized provider when runtime verification is scheduled.
 
 **Object storage and shared-browser input**
 
-Verify attachment reads, conditional writes and cleanup with an authorized S3-compatible provider when runtime verification is scheduled. Private library originals and renditions still require filesystem storage. Shared-browser text entry and the changed Chromium policy require runtime verification on recreated workers.
+Verify attachment reads, conditional writes and cleanup with an authorized S3-compatible provider when runtime verification is scheduled. Shared-browser text entry and the changed Chromium policy require runtime verification on recreated workers.
 
 **Private download cache and buffering policy**
 
@@ -788,3 +796,8 @@ Room owners can list active reusable-invitation metadata and revoke links from w
 **Account data export and deletion:** Web/API/Tauri source is implemented with shared contracts and focused per-domain services. Export uses a repeatable-read database snapshot; Tauri validates the export DTO and starts a user-triggered JSON download after a bounded native request. Deletion uses an anonymized tombstone, preserves shared history, clears private account data, requires owned rooms to be transferred first, returns distinct transfer-required and concurrent-membership conflict codes, and attempts local message-outbox cleanup from web and Tauri after server success. Migrations 0032, 0040, and 0041 are applied in the isolated verification database; the pre-existing `watch` database remains untouched. PostgreSQL feature behavior, browser, filesystem cleanup/recovery, desktop native runtime, and Tauri WebView download behavior remain open; the desktop TypeScript no-emit check passes. Failed Tauri outbox cleanup may leave drafts after restart; the server rejects deleted-account sends, and offline drafts on other devices cannot be remotely cleared.
 
 **Direct-message edits and deletion:** Web/API source now supports author-only edit/delete, stable content-clearing tombstones, edited markers, search/unread exclusion, account-export timestamps, and content-free live reconciliation. Migration 0036 is applied to the isolated verification database. Verify PostgreSQL and browser behavior; desktop controls are in source but native build/runtime verification remains; Android support remains open (ADR 0048).
+
+
+## Free feature ports, 2026-12-28
+
+Cloud adapters have no remote browser transport or allocation integration. HLS relay is process-local. P2P requires Redis, secure service-worker control and usable ICE connectivity. Torrent and WebCodecs behavior remain browser-dependent and unverified. Paid gates and billing remain excluded.

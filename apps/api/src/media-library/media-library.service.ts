@@ -8,6 +8,8 @@ import { DatabaseService } from '../database/database.service.js';
 import { mediaAssetMetadata, mediaAssetRenditions, mediaAssets, mediaProcessingJobs } from '../database/schema.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
 import { LocalMediaRenditionStorageService } from './media-rendition-storage.service.js';
+import { MediaRenditionObjectStorage } from './media-rendition-object-storage.js';
+import { isMediaOriginalStorageKey } from '../../../../packages/contracts/media-original-storage.js';
 
 function toAsset(row: {
   id: string;
@@ -33,6 +35,8 @@ function toAsset(row: {
 
 @Injectable()
 export class MediaLibraryService {
+  private readonly renditionObjects = new MediaRenditionObjectStorage();
+
   constructor(
     private readonly database: DatabaseService,
     private readonly storage: LocalMediaStorageService,
@@ -77,7 +81,7 @@ export class MediaLibraryService {
       .where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, assetId)))
       .limit(1);
     if (!asset) throw new NotFoundException('Media library item not found.');
-    if (asset.storageKey !== this.storage.storageKey(userId, assetId)) {
+    if (!isMediaOriginalStorageKey(asset.storageKey, userId, assetId)) {
       throw new InternalServerErrorException('Media library storage metadata is invalid.');
     }
 
@@ -153,7 +157,10 @@ export class MediaLibraryService {
     const rendition = (await this.hlsRenditions(userId, assetId)).find((item) => item.profile === profile);
     if (!rendition) throw new NotFoundException('HLS rendition is not available.');
     if (!authorizedHlsFile(rendition, fileName)) throw new NotFoundException('HLS file is not available.');
-    const file = await this.renditionStorage.openRenditionFile(userId, assetId, rendition.profile, fileName);
+    const attemptId = await this.renditionObjectAttempt(userId, assetId);
+    const file = attemptId
+      ? await this.renditionObjects.openRenditionFile(userId, assetId, attemptId, rendition.profile, fileName, rendition.totalBytes)
+      : await this.renditionStorage.openRenditionFile(userId, assetId, rendition.profile, fileName);
     if (file.sizeBytes < 1 || file.sizeBytes > rendition.totalBytes) {
       file.stream.destroy();
       throw new InternalServerErrorException('Media rendition file size is invalid.');
@@ -166,7 +173,10 @@ export class MediaLibraryService {
     if (!rendition) throw new NotFoundException('HLS rendition is not available.');
     const file = authorizedHlsFile(rendition, fileName);
     if (!file || (file.kind !== 'video-playlist' && file.kind !== 'audio-playlist')) throw new NotFoundException('HLS playlist is not available.');
-    const playlist = await this.renditionStorage.readRenditionPlaylist(userId, assetId, rendition.profile, fileName);
+    const attemptId = await this.renditionObjectAttempt(userId, assetId);
+    const playlist = attemptId
+      ? await this.renditionObjects.readRenditionPlaylist(userId, assetId, attemptId, rendition.profile, fileName, rendition.totalBytes)
+      : await this.renditionStorage.readRenditionPlaylist(userId, assetId, rendition.profile, fileName);
     if (Buffer.byteLength(playlist) > rendition.totalBytes) {
       throw new InternalServerErrorException('Media rendition playlist size is invalid.');
     }
@@ -179,6 +189,7 @@ export class MediaLibraryService {
         width: mediaAssetMetadata.thumbnailWidth,
         height: mediaAssetMetadata.thumbnailHeight,
         totalBytes: mediaAssetMetadata.thumbnailBytes,
+        objectAttemptId: mediaAssetMetadata.renditionObjectAttemptId,
       })
       .from(mediaAssets)
       .innerJoin(mediaProcessingJobs, and(
@@ -195,9 +206,11 @@ export class MediaLibraryService {
       thumbnail.totalBytes < 1 || thumbnail.totalBytes > MAX_MEDIA_THUMBNAIL_BYTES) {
       throw new InternalServerErrorException('Media thumbnail metadata is invalid.');
     }
-    let file: Awaited<ReturnType<LocalMediaRenditionStorageService['openThumbnailFile']>>;
+    let file: Awaited<ReturnType<MediaRenditionObjectStorage['openThumbnailFile']>>;
     try {
-      file = await this.renditionStorage.openThumbnailFile(userId, assetId);
+      file = thumbnail.objectAttemptId
+        ? await this.renditionObjects.openThumbnailFile(userId, assetId, thumbnail.objectAttemptId)
+        : await this.renditionStorage.openThumbnailFile(userId, assetId);
     } catch {
       throw new NotFoundException('Media thumbnail is not available.');
     }
@@ -210,6 +223,16 @@ export class MediaLibraryService {
 
   async openContent(userId: string, assetId: string, range?: { start: number; end: number }) {
     return this.storage.openAsset(userId, assetId, range);
+  }
+
+  private async renditionObjectAttempt(userId: string, assetId: string): Promise<string | null> {
+    const [metadata] = await this.database.db.select({ attemptId: mediaAssetMetadata.renditionObjectAttemptId })
+      .from(mediaAssetMetadata)
+      .innerJoin(mediaAssets, eq(mediaAssets.id, mediaAssetMetadata.assetId))
+      .where(and(eq(mediaAssets.ownerId, userId), eq(mediaAssets.id, assetId)))
+      .limit(1);
+    if (!metadata) throw new NotFoundException('HLS rendition is not available.');
+    return metadata.attemptId;
   }
 
 }

@@ -8,6 +8,7 @@ import {
   addWatchlistItemToQueue,
   loadRoomWatchlist,
   removeRoomWatchlistItem,
+  updateRoomWatchlistTitle,
   type RoomWatchlistItem,
 } from './watchlist-client';
 import { RoomRequestError } from '../../room-request';
@@ -179,6 +180,27 @@ export function useRoomWatchlist(roomId: string) {
     }
   }, [itemAction, roomId, watchlistCache]);
 
+  const updateTitle = useCallback(async (item: RoomWatchlistItem, title: string): Promise<boolean> => {
+    if (itemAction) return false;
+    setItemAction(`title:${item.id}`);
+    watchlistCache.clear();
+    requestVersionRef.current += 1;
+    setError('');
+    setNotice('');
+    try {
+      const updated = await updateRoomWatchlistTitle(roomId, item.id, title);
+      if (!mountedRef.current) return false;
+      setItems((current) => current.map((entry) => entry.id === updated.id ? updated : entry));
+      setNotice('Watchlist title updated.');
+      return true;
+    } catch (cause) {
+      if (mountedRef.current) setError(errorText(cause, 'Could not confirm the update. Refresh before retrying.'));
+      return false;
+    } finally {
+      if (mountedRef.current) setItemAction(null);
+    }
+  }, [itemAction, roomId, watchlistCache]);
+
   const addToQueue = useCallback(async (item: RoomWatchlistItem) => {
     if (itemAction) return;
     setItemAction(`queue:${item.id}`);
@@ -210,6 +232,7 @@ export function useRoomWatchlist(roomId: string) {
     setFormError,
     addItem,
     removeItem,
+    updateTitle,
     addToQueue,
   };
 }

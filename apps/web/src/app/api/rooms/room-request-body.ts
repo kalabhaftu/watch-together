@@ -7,7 +7,7 @@ import { parseRoomCreateBody, parseRoomJoinBody } from './room-directory-proxy';
 import { parseChatSendBody, parseChatTypingBody } from './room-chat-proxy';
 import { parseInviteBody } from './room-invite-proxy';
 import { parseQueueMutationBody } from './queue-proxy';
-import { parseWatchlistCreateBody } from './watchlist-proxy';
+import { parseWatchlistCreateBody, parseWatchlistTitleBody } from './watchlist-proxy';
 import { parseRoomMetadataBody } from './room-metadata-proxy';
 import { parseRoomLockBody } from './room-lock-proxy';
 import { parseRoomOwnershipBody } from './room-ownership-proxy';
@@ -29,7 +29,7 @@ export async function hasRoomInviteRevocationBody(request: Request): Promise<boo
 export function hasRoomJsonBody(route: RoomRoute): boolean {
   return [
     'create', 'join', 'invite', 'metadata-update', 'chat-send', 'chat-message-update', 'chat-typing', 'message-reaction-update', 'playback-command', 'playback-complete',
-    'queue-create', 'queue-next', 'queue-remove', 'queue-move', 'watchlist-create', 'lock-update', 'ownership-transfer', 'capacity-update', 'password-update', 'favorite-update',
+    'queue-create', 'queue-next', 'queue-remove', 'queue-move', 'watchlist-create', 'watchlist-update', 'lock-update', 'ownership-transfer', 'capacity-update', 'password-update', 'favorite-update',
   ].includes(route.kind);
 }
 
@@ -72,6 +72,8 @@ export function parseRoomRequestBody(route: RoomRoute, value: Record<string, unk
     case 'queue-remove':
     case 'queue-move':
       return parseQueueMutationBody(route.kind, value);
+    case 'watchlist-update':
+      return parseWatchlistTitleBody(value);
     case 'watchlist-create': {
       const input = parseWatchlistCreateBody(value);
       return input

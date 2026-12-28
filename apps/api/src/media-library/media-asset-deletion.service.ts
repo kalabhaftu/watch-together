@@ -2,14 +2,18 @@ import { ConflictException, Injectable, InternalServerErrorException, NotFoundEx
 import { and, eq } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
-import { mediaAssets, userNotifications, users } from '../database/schema.js';
+import { mediaAssetMetadata, mediaAssets, userNotifications, users } from '../database/schema.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
+import { MediaDerivedObjectCleanup } from './media-derived-object-cleanup.js';
+import { isMediaOriginalStorageKey, isRemoteMediaOriginalStorageKey } from '../../../../packages/contracts/media-original-storage.js';
 
 const MEDIA_DELETES_PER_HOUR = 120;
 export const MEDIA_DELETE_LEASE_MS = 5 * 60 * 1_000;
 
 @Injectable()
 export class MediaAssetDeletionService {
+  private readonly derived = new MediaDerivedObjectCleanup();
+
   constructor(
     private readonly database: DatabaseService,
     private readonly rateLimiter: AuthRateLimiter,
@@ -47,8 +51,16 @@ export class MediaAssetDeletionService {
       }
       if (scheduled && !asset.deleteClaimedAt && (!asset.deleteAt || asset.deleteAt > now)) return false;
       if (asset.deleteRetryAt && asset.deleteRetryAt > now) return false;
-      if (asset.storageKey !== this.storage.storageKey(userId, assetId)) {
+      if (!isMediaOriginalStorageKey(asset.storageKey, userId, assetId)) {
         throw new InternalServerErrorException('Media library storage metadata is invalid.');
+      }
+      if (isRemoteMediaOriginalStorageKey(asset.storageKey, userId, assetId) && !this.storage.remoteOriginalsEnabled) {
+        throw new ConflictException('Media object storage must be available before deletion.');
+      }
+      const [metadata] = await tx.select({ attemptId: mediaAssetMetadata.renditionObjectAttemptId })
+        .from(mediaAssetMetadata).where(eq(mediaAssetMetadata.assetId, assetId)).limit(1);
+      if (metadata?.attemptId && !this.derived.enabled) {
+        throw new ConflictException('Media object storage must be available before deletion.');
       }
       await tx.update(mediaAssets).set({
         deleteClaimedAt: asset.deleteClaimedAt ?? now,

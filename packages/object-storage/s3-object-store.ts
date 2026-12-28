@@ -7,7 +7,9 @@ const EMPTY_SHA256 = 'e3b0c44298fc1c149afbf4c8996fb92427ae41e4649b934ca495991b78
 const MAX_LIST_RESPONSE_BYTES = 4 * 1024 * 1024;
 const MAX_LIST_OBJECTS = 100_000;
 
-type RequestSigner = { sign(url: URL, init: RequestInit & { duplex?: 'half' }): Promise<Request> };
+type RequestSigner = { sign(url: URL, init: RequestInit & {
+  duplex?: 'half'; aws?: { signQuery?: boolean; datetime?: string };
+}): Promise<Request> };
 type SignerConstructor = new (options: {
   accessKeyId: string; secretAccessKey: string; sessionToken?: string; service: string; region: string; retries: number;
 }) => RequestSigner;
@@ -82,6 +84,33 @@ export class S3ObjectStore {
     return readContentLength(response);
   }
 
+  /** Generate a private, attachment-only GET URL. Signing never contacts the provider. */
+  async signDownload(key: string, fileName: string, ttlSeconds: number, now: Date): Promise<string> {
+    assertKey(key);
+    if (!this.supportsDirectDownload || !Number.isInteger(ttlSeconds) || ttlSeconds < 1 || ttlSeconds > 60 || !Number.isFinite(now.getTime()) ||
+      !fileName || fileName.length > 180 || /[\u0000-\u001f\u007f-\u009f/\\]/u.test(fileName)) {
+      throw new Error('S3_DOWNLOAD_METADATA_INVALID');
+    }
+    const filename = encodeURIComponent(fileName).replace(/[!'()*]/g, (character) =>
+      `%${character.charCodeAt(0).toString(16).toUpperCase()}`);
+    const url = this.url(key);
+    url.searchParams.set('response-content-disposition', `attachment; filename*=UTF-8''${filename}`);
+    url.searchParams.set('response-content-type', 'application/octet-stream');
+    url.searchParams.set('X-Amz-Expires', String(ttlSeconds));
+    const datetime = now.toISOString().replace(/[:-]|\.\d{3}/g, '');
+    try {
+      const signed = await this.signer.sign(url, { method: 'GET', aws: { signQuery: true, datetime } });
+      const result = new URL(signed.url);
+      if (result.origin !== this.config.endpoint.origin || result.pathname !== url.pathname) {
+        throw new Error('S3_DOWNLOAD_SIGNING_FAILED');
+      }
+      return result.href;
+    } catch { throw new Error('S3_DOWNLOAD_SIGNING_FAILED'); }
+  }
+
+  /** Session tokens would be embedded in a presigned URL, so keep those requests behind the API. */
+  get supportsDirectDownload(): boolean { return !this.config.sessionToken; }
+
   async openRange(key: string, range: { start: number; end: number }): Promise<{ stream: Readable; size: number }> {
     assertKey(key);
     if (!Number.isSafeInteger(range.start) || !Number.isSafeInteger(range.end) || range.start < 0 || range.end < range.start) {
@@ -108,8 +137,16 @@ export class S3ObjectStore {
   }
 
   async list(prefix: string): Promise<S3ListedObject[]> {
-    assertKey(prefix, true);
     const objects: S3ListedObject[] = [];
+    for await (const object of this.iterate(prefix)) {
+      if (objects.length >= MAX_LIST_OBJECTS) throw new Error('S3_LIST_INVALID');
+      objects.push(object);
+    }
+    return objects;
+  }
+
+  async *iterate(prefix: string): AsyncGenerator<S3ListedObject> {
+    assertKey(prefix, true);
     let token: string | null = null;
     const seen = new Set<string>();
     do {
@@ -120,13 +157,12 @@ export class S3ObjectStore {
       if (token) url.searchParams.set('continuation-token', token);
       const response = await this.request(url, { method: 'GET', headers: { 'x-amz-content-sha256': EMPTY_SHA256 } });
       const page = readS3ListResponse(await boundedText(response));
-      if (page.objects.some((object) => !object.key.startsWith(prefix)) || objects.length + page.objects.length > MAX_LIST_OBJECTS ||
-        (page.next && seen.has(page.next))) throw new Error('S3_LIST_INVALID');
-      objects.push(...page.objects);
+      if (page.objects.some((object) => !object.key.startsWith(prefix)) ||
+        (page.next && (seen.has(page.next) || seen.size >= MAX_LIST_OBJECTS))) throw new Error('S3_LIST_INVALID');
+      for (const object of page.objects) yield object;
       token = page.next;
       if (token) seen.add(token);
     } while (token);
-    return objects;
   }
 
   private url(key?: string): URL {

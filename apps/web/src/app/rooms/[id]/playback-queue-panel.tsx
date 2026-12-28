@@ -13,6 +13,8 @@ import {
 import { readTmdbCatalogLink } from '../../../../../../packages/contracts/discovery';
 import type { RoomQueue } from '../../playback-contracts';
 import { QueueItemPreview } from './queue-item-preview';
+import { filterRoomQueue } from './room-queue-search';
+import { RoomQueueSearchControl } from './room-queue-search-control';
 import type { RoomQueueImportRequest } from '../../../../../../packages/contracts/room-queue-import';
 import type { RoomQueueMoveDirection } from '../../../../../../packages/contracts/room-queue-move';
 import { QueueUrlImport } from './queue-url-import';
@@ -60,6 +62,8 @@ export function PlaybackQueuePanel({
   onNextItem,
   onChangeQueueItem,
 }: PlaybackQueuePanelProps) {
+  const [queueQuery, setQueueQuery] = useState('');
+  const visibleQueue = filterRoomQueue(queue.items, queueQuery);
   const [importMode, setImportMode] = useState<'links' | 'search' | 'playlist'>('links');
   return (
     <div className="queue-sheet">
@@ -100,14 +104,17 @@ export function PlaybackQueuePanel({
               </button>
             </div>
           ) : null}
+          {queue.items.length > 0 ? <RoomQueueSearchControl query={queueQuery} count={visibleQueue.length}
+            total={queue.items.length} onChange={setQueueQuery} /> : null}
           {queue.items.length === 0 ? (
             <p className="room-empty">No videos queued.</p>
           ) : (
+            visibleQueue.length === 0 ? <p className="room-empty">No queued videos match this search.</p> : (
             <ol className="playback-queue-list">
-              {queue.items.map((item, index) => {
+              {visibleQueue.map(({ item, index }) => {
                 const catalog = readTmdbCatalogLink(item.sourceUrl);
                 return (
-                  <li key={item.id} className={item.id === currentQueueItemId ? 'queue-current' : undefined}>
+                  <li key={item.id} value={index + 1} className={item.id === currentQueueItemId ? 'queue-current' : undefined}>
                     <QueueItemPreview item={item} roomId={roomId} current={item.id === currentQueueItemId} />
                     {isOwner ? (
                       <div className="queue-item-actions" aria-label={`Actions for ${item.title}`}>
@@ -176,6 +183,7 @@ export function PlaybackQueuePanel({
                 );
               })}
             </ol>
+            )
           )}
         </section>
       )}

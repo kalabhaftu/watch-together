@@ -39,6 +39,8 @@ import { playbackRequestId } from './playback-input.js';
 import { hashOpaqueToken } from '../auth/crypto.js';
 import { findPlaybackRequest, playbackRequestReceipt, recordPlaybackRequest } from './playback-request-receipts.js';
 import { readyRoomMediaQueueItems } from './room-media-playback-source.js';
+import { readRoomHlsMasterPath, roomHlsMasterPath } from '../../../../packages/contracts/room-hls-relay.js';
+import { RoomHlsRelayService } from './room-hls-relay.service.js';
 
 export type { PlaybackCommand, PlaybackSnapshot, QueueItemView, QueueState } from './playback-contracts.js';
 
@@ -56,6 +58,7 @@ export class PlaybackService {
     private readonly database: DatabaseService,
     private readonly events: RoomEventHub,
     private readonly liveKitParticipants: RoomLiveKitParticipantService,
+    private readonly hlsRelay: RoomHlsRelayService,
   ) {}
 
   async getPlayback(roomId: string, userId: string) {
@@ -102,17 +105,24 @@ export class PlaybackService {
     let loadedSource: LoadedPlaybackSource | null = null;
     if (command.command === 'load') {
       if (command.source.kind === 'url') {
-        const url = new URL(validatePlayableSourceUrl(command.source.url));
-        if (isRoomMediaPlaybackUrl(url.toString())) {
-          throw new BadRequestException('Private media must be shared through the room media queue.');
+        const relay = readRoomHlsMasterPath(command.source.url);
+        if (relay) {
+          if (relay.roomId !== roomId) throw new BadRequestException('HLS relay belongs to another room.');
+          loadedSource = { sourceKind: 'url', sourceUrl: command.source.url, sourceFingerprint: null,
+            localFileName: null, title: cleanLocalMediaTitle(command.title) };
+        } else {
+          const url = new URL(validatePlayableSourceUrl(command.source.url));
+          if (isRoomMediaPlaybackUrl(url.toString())) {
+            throw new BadRequestException('Private media must be shared through the room media queue.');
+          }
+          loadedSource = {
+            sourceKind: 'url',
+            sourceUrl: url.toString(),
+            sourceFingerprint: null,
+            localFileName: null,
+            title: cleanTitle(command.title, url),
+          };
         }
-        loadedSource = {
-          sourceKind: 'url',
-          sourceUrl: url.toString(),
-          sourceFingerprint: null,
-          localFileName: null,
-          title: cleanTitle(command.title, url),
-        };
       } else {
         loadedSource = {
           sourceKind: 'local-file',
@@ -130,14 +140,25 @@ export class PlaybackService {
       throw new BadRequestException('playbackRate must be from 0.25 to 2.');
     }
 
+    const relayCleanup: { previous: ReturnType<typeof readRoomHlsMasterPath> } = { previous: null };
     const result = await this.database.db.transaction(async (tx) => {
       if (actor.kind === 'member') {
         const room = await lockRoomForPlayback(tx, roomId, actor.userId, 'update');
         assertPlaybackCommandAllowed(room, actor.userId, command.command);
+        if (command.command === 'load' && command.source.kind === 'url') {
+          const relay = readRoomHlsMasterPath(command.source.url);
+          if (relay) {
+            assertPlaybackOwner(room, actor.userId);
+            this.hlsRelay.assertPublishable(roomId, relay.sessionId, actor.userId);
+          }
+        }
       } else {
         await lockRoomForGuestPlayback(tx, roomId, actor.session);
       }
       const current = await readPlayback(tx, roomId);
+      if (command.command === 'load' && current?.source.kind === 'url') {
+        relayCleanup.previous = readRoomHlsMasterPath(current.source.url);
+      }
       if (actor.kind === 'guest' && (!current || current.source.kind !== 'url' ||
         !current.source.url.startsWith('https://') || isRoomMediaPlaybackUrl(current.source.url))) {
         throw new ForbiddenException('This source is unavailable to guest viewers.');
@@ -249,6 +270,15 @@ export class PlaybackService {
     });
 
     const serverTime = new Date();
+    if (result.changed && command.command === 'load' && result.playback.source.kind === 'url') {
+      const nextRelay = readRoomHlsMasterPath(result.playback.source.url);
+      if (nextRelay) this.hlsRelay.markPublished(roomId, nextRelay.sessionId);
+    }
+    const previousRelay = relayCleanup.previous;
+    if (result.changed && previousRelay &&
+      (result.playback.source.kind !== 'url' || result.playback.source.url !== roomHlsMasterPath(previousRelay.roomId, previousRelay.sessionId))) {
+      this.hlsRelay.discard(roomId, previousRelay.sessionId);
+    }
     if (result.changed) this.events.publishSnapshot(roomId, result.playback, serverTime);
     return { playback: result.playback, serverTime };
   }

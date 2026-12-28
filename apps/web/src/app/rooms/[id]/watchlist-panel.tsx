@@ -102,6 +102,7 @@ export function WatchlistPanel({ roomId, role, members }: { roomId: string; role
               isOwner={isOwner}
               itemAction={watchlist.itemAction}
               onRemove={watchlist.removeItem}
+              onUpdateTitle={watchlist.updateTitle}
               onAddToQueue={watchlist.addToQueue}
             />
           ) : (

@@ -10,6 +10,7 @@ import Link from 'next/link';
 import styles from './media-library.module.css';
 import { MediaAssetSubtitleManager } from './media-asset-subtitle-manager';
 import { MediaAssetThumbnail } from './media-asset-thumbnail';
+import { MediaAssetDownload } from './media-asset-download';
 import { MediaProcessingStatus } from './media-processing-status';
 import { MediaAssetDeletionSchedule } from './media-asset-deletion-schedule';
 import { useRoomShareProcessing } from './use-room-share-processing';
@@ -211,13 +212,7 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
                                   : 'Checking room sharing availability…'}
                             </span>
                           ) : null}
-                          <a
-                            className={styles.menuAction}
-                            href={`/api/media-library/${encodeURIComponent(item.id)}/content`}
-                            download={item.fileName}
-                          >
-                            Download original
-                          </a>
+                          <MediaAssetDownload assetId={item.id} fileName={item.fileName} />
                           <button
                             className={`${styles.menuAction} ${styles.destructiveAction}`}
                             type="button"

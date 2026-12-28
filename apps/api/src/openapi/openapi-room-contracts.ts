@@ -114,7 +114,10 @@ export const roomContracts: Record<string, OperationContract> = {
   'RoomModeratorsController.get': { response: moderators },
   'RoomModeratorsController.update': { body: object({ enabled: boolean }), response: moderators },
   'RoomLifecycleController.get': { response: lifecycle },
-  'RoomLifecycleController.promote': { body: object({ permanent: { ...boolean, enum: [true] } }), response: lifecycle },
+  'RoomLifecycleController.update': {
+    body: { oneOf: [object({ permanent: { ...boolean, enum: [true] } }), object({ extend: { ...boolean, enum: [true] } })] },
+    response: lifecycle,
+  },
   'RoomInviteManagementController.list': { response: object({ invites: { type: 'array', maxItems: 50, items: object(inviteProperties) } }) },
   'RoomInviteManagementController.listDetails': {
     response: object({ invites: { type: 'array', maxItems: 50, items: object({ ...inviteProperties, allowGuests: boolean }) } }),

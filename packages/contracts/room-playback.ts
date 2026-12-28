@@ -1,3 +1,7 @@
+import { readRoomHlsMasterPath } from './room-hls-relay.js';
+
+import { readMagnetSource } from './magnet-source.js';
+
 export const PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM = 'sha-256-sampled-v1' as const;
 
 export type PlaybackSource =
@@ -100,6 +104,7 @@ function isDateString(value: unknown): value is string {
 
 function isAllowedMediaUrl(value: unknown, allowInsecureLocalhost: boolean): value is string {
   if (typeof value !== 'string' || value.length > 2_048) return false;
+  if (readRoomHlsMasterPath(value)) return true;
   try {
     const url = new URL(value);
     if (url.username || url.password) return false;
@@ -112,6 +117,10 @@ function isAllowedMediaUrl(value: unknown, allowInsecureLocalhost: boolean): val
 
 export function readPlaybackSource(value: unknown, allowInsecureLocalhost = false): PlaybackSource | null {
   if (!isRecord(value) || typeof value.kind !== 'string') return null;
+  if (value.kind === 'url' && hasExactKeys(value, ['kind', 'url'])) {
+    const magnet = readMagnetSource(value.url);
+    if (magnet) return { kind: 'url', url: magnet };
+  }
   if (value.kind === 'url' && hasExactKeys(value, ['kind', 'url']) && isAllowedMediaUrl(value.url, allowInsecureLocalhost)) {
     return { kind: 'url', url: value.url };
   }

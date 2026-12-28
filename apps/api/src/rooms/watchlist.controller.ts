@@ -8,6 +8,7 @@ import {
   HttpCode,
   HttpStatus,
   Param,
+  Patch,
   Post,
   Query,
   Req,
@@ -18,6 +19,8 @@ import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionReques
 import { parseMediaSourceInput } from '../media/media-source.js';
 import { sendPrivateConditionalJson, type ConditionalJsonReply } from '../http/private-conditional-json.js';
 import { WatchlistService } from './watchlist.service.js';
+import { readRoomWatchlistTitleUpdate } from '../../../../packages/contracts/room-watchlist-title.js';
+import { RoomWatchlistTitleService } from './room-watchlist-title.service.js';
 
 function roomId(value: string, label: string): string {
   if (!/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i.test(value)) {
@@ -37,6 +40,7 @@ export class WatchlistController {
   constructor(
     private readonly auth: AuthService,
     private readonly watchlist: WatchlistService,
+    private readonly titles: RoomWatchlistTitleService,
   ) {}
 
   @Get(':id/watchlist')
@@ -91,5 +95,23 @@ export class WatchlistController {
       roomId(itemId, 'Watchlist item identifier'),
       user.id,
     );
+  }
+
+  @Patch(':id/watchlist/:itemId')
+  async updateTitle(
+    @Param('id') id: string,
+    @Param('itemId') itemId: string,
+    @Body() body: unknown,
+    @Query() query: unknown,
+    @Req() request: SessionRequest,
+  ) {
+    assertAllowedBrowserOrigin(request);
+    rejectQuery(query);
+    const input = readRoomWatchlistTitleUpdate(body);
+    if (!input) throw new BadRequestException('Provide a plain-text title up to 120 characters.');
+    const user = await this.auth.currentUser(
+      sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
+    );
+    return this.titles.update(roomId(id, 'Room identifier'), roomId(itemId, 'Watchlist item identifier'), user.id, input.title);
   }
 }

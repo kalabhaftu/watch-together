@@ -19,12 +19,12 @@ export function RoomLifecyclePanel({ roomId }: { roomId: string }) {
     return () => { active = false; };
   }, [path]);
 
-  async function promote() {
+  async function update(action: 'promote' | 'extend') {
     if (busy || !lifecycle?.canManage) return;
     setBusy(true); setError('');
     try {
-      const result = readRoomLifecycle(await roomRequest(path, 'PATCH', { permanent: true }));
-      if (!result || result.expiresAt !== null) throw new Error('Unconfirmed');
+      const result = readRoomLifecycle(await roomRequest(path, 'PATCH', action === 'promote' ? { permanent: true } : { extend: true }));
+      if (!result || !result.canManage || (action === 'promote' ? result.expiresAt !== null : result.expiresAt === null)) throw new Error('Unconfirmed');
       setLifecycle(result);
     } catch { setError('The change could not be confirmed. Reload the room to check its lifetime.'); }
     finally { setBusy(false); }
@@ -35,7 +35,9 @@ export function RoomLifecyclePanel({ roomId }: { roomId: string }) {
     <section className="room-access" aria-label="Room lifetime">
       {lifecycle?.expiresAt && <p>Temporary room. Expires {new Date(lifecycle.expiresAt).toLocaleString()}.</p>}
       {lifecycle?.expiresAt && lifecycle.canManage && <button className="button-secondary" type="button"
-        disabled={busy} onClick={() => void promote()}>{busy ? 'Saving…' : 'Make room permanent'}</button>}
+        disabled={busy} onClick={() => void update('promote')}>{busy ? 'Saving…' : 'Make room permanent'}</button>}
+      {lifecycle?.expiresAt && lifecycle.canManage && <button className="button-secondary" type="button"
+        disabled={busy} onClick={() => void update('extend')}>Extend to 24 hours from now</button>}
       {error && <p role="alert">{error}</p>}
     </section>
   );

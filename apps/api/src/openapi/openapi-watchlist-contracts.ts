@@ -18,8 +18,17 @@ export const watchlistContracts: Record<string, OperationContract> = {
   'PersonalWatchlistController.list': { response: object({ items: { type: 'array', maxItems: 250, items: personalItem } }) },
   'PersonalWatchlistController.add': { body: create, response: object({ item: personalItem }) },
   'PersonalWatchlistController.remove': { noBody: true, response: removed },
-  'WatchlistController.list': { response: object({ items: { type: 'array', maxItems: 100, items: roomItem } }) },
+  'WatchlistController.list': {
+    response: object({ items: { type: 'array', maxItems: 100, items: roomItem } }),
+    supportsNotModified: true,
+    headers: [{ name: 'If-None-Match', schema: { type: 'string' }, description: 'An authorized response ETag.' }],
+  },
   'WatchlistController.add': { body: create, response: object({ item: roomItem }) },
+  'WatchlistController.updateTitle': {
+    body: object({ title: { type: 'string', minLength: 1, maxLength: 120, description: 'Plain text, at most 480 UTF-8 bytes after trimming.' } }),
+    response: object({ item: roomItem }),
+    description: 'Only the room owner or the member who added the item may update its title.',
+  },
   'WatchlistController.remove': {
     noBody: true, response: removed,
     description: 'Only the room owner or the member who added the item may remove it.',

@@ -16,6 +16,7 @@ import { importRoomQueue } from '../room-queue-client';
 import type { RoomQueueImportRequest } from '../../../../../../packages/contracts/room-queue-import';
 import type { RoomQueueMoveDirection } from '../../../../../../packages/contracts/room-queue-move';
 import { youtubeVideoIdFromUrl } from '../../../../../../packages/contracts/youtube-playback';
+import { readMagnetSource } from '../../../../../../packages/contracts/magnet-source';
 
 type Command =
   | { command: 'load'; source: PlaybackSource; title: string }
@@ -44,6 +45,8 @@ type RoomPlaybackOwnerActionsOptions = {
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export function mediaUrl(value: string): string | null {
+  const magnet = readMagnetSource(value);
+  if (magnet) return magnet;
   if (value.length > 2_048) return null;
   try {
     const url = new URL(value.trim());
@@ -63,6 +66,7 @@ export function mediaUrl(value: string): string | null {
 }
 
 export function inferTitle(sourceUrl: string): string {
+  if (readMagnetSource(sourceUrl)) return 'Torrent video';
   const videoId = youtubeVideoIdFromUrl(sourceUrl);
   if (videoId) return `YouTube ${videoId}`;
   try {

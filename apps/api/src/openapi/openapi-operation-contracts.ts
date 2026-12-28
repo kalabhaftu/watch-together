@@ -20,6 +20,10 @@ import { roomRealtimeContracts } from './openapi-room-realtime-contracts.js';
 import { roomQueueContracts } from './openapi-room-queue-contracts.js';
 import { guestAccessContracts } from './openapi-guest-access-contracts.js';
 import { targetedInvitationContracts } from './openapi-targeted-invitation-contracts.js';
+import { messageAttachmentContracts } from './openapi-message-attachment-contracts.js';
+import { roomMediaPlaybackContracts } from './openapi-room-media-playback-contracts.js';
+import { roomActivityContracts } from './openapi-room-activity-contracts.js';
+import { roomP2pContracts } from './openapi-room-p2p-contracts.js';
 
 // Schemas describe the HTTP boundary. Runtime validators remain authoritative.
 export type ApiSchema = Record<string, unknown>;
@@ -59,6 +63,10 @@ export type OperationContract = {
 // Keys are controller and method names. Routes without a schema are still listed
 // from Nest metadata and are explicitly marked as having incomplete schemas.
 export const operationContracts: Record<string, OperationContract> = {
+  ...roomP2pContracts,
+  ...roomActivityContracts,
+  ...roomMediaPlaybackContracts,
+  ...messageAttachmentContracts,
   ...guestAccessContracts,
   ...targetedInvitationContracts,
   ...roomRealtimeContracts,

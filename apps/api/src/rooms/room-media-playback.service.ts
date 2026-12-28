@@ -3,6 +3,7 @@ import { storedAudioTracks } from '../media-library/hls-stored-tracks.js';
 import { Injectable, InternalServerErrorException, NotFoundException } from '@nestjs/common';
 import { and, eq, isNull } from 'drizzle-orm';
 import { browserPlaybackMediaType } from '../../../../packages/contracts/media-library.js';
+import { isMediaOriginalStorageKey } from '../../../../packages/contracts/media-original-storage.js';
 import type { MediaProcessingRendition, MediaRenditionProfile } from '../../../../packages/contracts/media-processing.js';
 import { roomMediaAssetIdFromPlaybackUrl } from '../../../../packages/contracts/room-media.js';
 import { users } from '../database/identity.schema.js';
@@ -55,7 +56,7 @@ export class RoomMediaPlaybackService {
 
     const contentType = browserPlaybackMediaType(asset.fileName);
     if (!contentType) throw new NotFoundException('Room media is not available.');
-    if (asset.storageKey !== this.storage.storageKey(asset.ownerId, asset.assetId)) {
+    if (!isMediaOriginalStorageKey(asset.storageKey, asset.ownerId, asset.assetId)) {
       throw new InternalServerErrorException('Media library storage metadata is invalid.');
     }
 

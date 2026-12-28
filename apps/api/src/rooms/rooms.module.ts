@@ -7,6 +7,8 @@ import { RoomChatClearService } from './room-chat-clear.service.js';
 import { RoomGuestAccessService } from './room-guest-access.service.js';
 import { RoomGuestAccessController } from './room-guest-access.controller.js';
 import { Module } from '@nestjs/common';
+import { RoomHlsRelayController } from './room-hls-relay.controller.js';
+import { RoomHlsRelayService } from './room-hls-relay.service.js';
 import { RoomPlayActivitiesController } from './room-play-activities.controller.js';
 import { RoomPlayActivitiesService } from './room-play-activities.service.js';
 import { AuthModule } from '../auth/auth.module.js';
@@ -75,6 +77,8 @@ import { RoomBansService } from './room-bans.service.js';
 import { RoomTargetedInvitationsController } from './room-targeted-invitations.controller.js';
 import { RoomTargetedInvitationsService } from './room-targeted-invitations.service.js';
 import { RoomTargetedInvitationResponseService } from './room-targeted-invitation-response.service.js';
+import { RoomTargetedInvitationManagementController } from './room-targeted-invitation-management.controller.js';
+import { RoomTargetedInvitationManagementService } from './room-targeted-invitation-management.service.js';
 import { RoomMetadataController } from './room-metadata.controller.js';
 import { RoomMetadataService } from './room-metadata.service.js';
 import { RoomOwnershipController } from './room-ownership.controller.js';
@@ -85,6 +89,7 @@ import { RoomLiveKitController } from './room-livekit.controller.js';
 import { RoomLiveKitService } from './room-livekit.service.js';
 import { WatchlistController } from './watchlist.controller.js';
 import { WatchlistService } from './watchlist.service.js';
+import { RoomWatchlistTitleService } from './room-watchlist-title.service.js';
 import { RoomMediaPicksController } from './room-media-picks.controller.js';
 import { RoomMediaPicksService } from './room-media-picks.service.js';
 import { RoomAccountDeletionService } from './account-deletion-room-cleanup.service.js';
@@ -110,10 +115,14 @@ import { YouTubePlaybackEligibilityController } from './youtube-playback-eligibi
 import { YouTubePlaybackEligibilityService } from './youtube-playback-eligibility.service.js';
 import { YouTubeQuotaService } from './youtube-quota.service.js';
 import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js';
+import { RoomP2pSignalsController } from './room-p2p-signals.controller.js';
+import { RoomP2pSignalsService } from './room-p2p-signals.service.js';
 
 @Module({
   imports: [AuthModule, RoomLiveKitModule, MediaLibraryModule, SharedBrowserModule, SubtitleSearchModule],
   controllers: [
+    RoomHlsRelayController,
+    RoomP2pSignalsController,
     RoomPlayActivitiesController,
     RoomGuestAccessController,
     RoomsController,
@@ -134,6 +143,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomBansController,
     RoomLockController,
     RoomTargetedInvitationsController,
+    RoomTargetedInvitationManagementController,
     RoomMetadataController,
     RoomOwnershipController,
     RoomActivityController,
@@ -164,6 +174,8 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomLiveKitController,
   ],
   providers: [
+    RoomHlsRelayService,
+    RoomP2pSignalsService,
     RoomPlayActivitiesService,
     RoomGuestAccessService,
     RoomsService,
@@ -176,6 +188,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomInviteManagementService,
     RoomTargetedInvitationsService,
     RoomTargetedInvitationResponseService,
+    RoomTargetedInvitationManagementService,
     RoomMetadataService,
     RoomOwnershipService,
     RoomActivityService,
@@ -220,6 +233,7 @@ import { SharedBrowserModule } from '../shared-browser/shared-browser.module.js'
     RoomViewerPlayheadsService,
     RoomTitleColorService,
     WatchlistService,
+    RoomWatchlistTitleService,
     RoomMediaPicksService,
     RoomLiveKitService,
   ],

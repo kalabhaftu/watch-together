@@ -4,9 +4,19 @@
 
 The native client adds room queue search, watchlist title editing, temporary-room extension, compact watchlist actions, direct-call audio routing and expanded Help. Account-scoped tab snapshots remain visible during refresh. Notification suppression and outbox wake-ups were corrected. Offline debug assembly and unit checks passed. The latest debug APK installed and launched on the Tecno device. Earlier device checks also confirmed synthetic video upload, original playback, PiP entry and deletion. Lint and release packaging are being checked. See [Android acceptance evidence](ANDROID_ACCEPTANCE.md) for limits.
 
+The current source comparison with WatchParty is in [the port map](WATCHPARTY_PORT_MAP.md). It distinguishes adapted features, active work and optional upstream components.
+
+**Room watchlist titles, queue search and temporary rooms**
+
+Room owners and original item authors can edit shared watchlist titles while they remain members. The API updates media-pick revisions when needed. Web provides queue filtering without changing action indices. Owners can extend an unexpired temporary room to 24 hours from the current time. OpenAPI now describes room activities, room media playback and message attachments. Runtime behavior remains unverified.
+
+**Private HLS and thumbnail object storage**
+
+The S3-compatible driver now publishes validated HLS files and thumbnails under attempt-scoped keys. The API reads only the committed attempt and the worker fences local promotion. Migration 0104 is generated and unapplied. See [ADR 0285](decisions/0285-private-rendition-object-storage.md). Live provider and crash recovery behavior remain unverified.
+
 **Private media originals in object storage**
 
-The optional S3 driver now also stores newly assembled private media originals. The API supports authorized range reads and the worker verifies remote originals before staging them for processing. Existing local originals and HLS renditions remain filesystem-backed. See [ADR 0284](decisions/0284-private-media-original-object-storage.md). Live provider behavior remains unverified.
+The optional S3 driver also stores newly assembled private media originals. The API supports authorized range reads and the worker verifies remote originals before staging them for processing. Existing local originals remain readable. See [ADR 0284](decisions/0284-private-media-original-object-storage.md). Live provider behavior remains unverified.
 
 **Private attachment storage and shared-browser text entry**
 
@@ -1617,3 +1627,8 @@ The room People tab showed the signed-in guest as Here in the running preview. T
 **Pasted YouTube links:** Web and API fallback labels now identify the video by its YouTube ID instead of displaying the URL path as the title. Web production build and API compilation passed. The local services were restarted.
 
 **Mobile YouTube recovery:** The player notice now expands to fit its actions on narrow screens. A 390-pixel preview showed the retry and alternate playback links without an inner scrollbar. The web production build passed.
+
+
+## Free feature ports, 2026-12-28
+
+Web/API source now includes authorized peer file ranges, local WebCodecs fallback, a bounded owner-published HLS relay, opt-in torrent playback, private S3 rendition storage and signed original downloads. Shared room watchlist titles, temporary-room extension and targeted invitation management are also implemented. Optional cloud provider adapters are present and disabled by default. Remote browser allocation and transport remain unfinished. No billing or subscription enforcement was added. Browser, cloud and deployment behavior remain unverified. See [free feature porting](FREE_FEATURE_PORTING.md) and the [reference map](WATCHPARTY_PORT_MAP.md).

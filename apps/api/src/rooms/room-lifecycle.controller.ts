@@ -1,5 +1,5 @@
 import { BadRequestException, Body, Controller, Get, Header, Param, Patch, Req } from '@nestjs/common';
-import { isRoomPromotion } from '../../../../packages/contracts/room-lifecycle.js';
+import { isRoomExtension, isRoomPromotion } from '../../../../packages/contracts/room-lifecycle.js';
 import { AuthService } from '../auth/auth.service.js';
 import { assertAllowedBrowserOrigin, sessionFromCookieHeader, type SessionRequest } from '../auth/session-http.js';
 import { RoomLifecycleService } from './room-lifecycle.service.js';
@@ -22,9 +22,10 @@ export class RoomLifecycleController {
 
   @Patch(':id/lifecycle')
   @Header('Cache-Control', 'private, no-store')
-  async promote(@Param('id') id: string, @Body() body: unknown, @Req() request: SessionRequest) {
+  async update(@Param('id') id: string, @Body() body: unknown, @Req() request: SessionRequest) {
     const user = await this.user(request);
-    if (!isRoomPromotion(body)) throw new BadRequestException('Confirm permanent room creation.');
-    return this.lifecycle.promote(roomId(id), user.id);
+    if (isRoomPromotion(body)) return this.lifecycle.promote(roomId(id), user.id);
+    if (isRoomExtension(body)) return this.lifecycle.extend(roomId(id), user.id);
+    throw new BadRequestException('Confirm permanent creation or temporary room extension.');
   }
 }

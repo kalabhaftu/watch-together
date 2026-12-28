@@ -48,6 +48,7 @@ export type RoomRouteKind =
   | 'watchlist-list'
   | 'watchlist-create'
   | 'watchlist-remove'
+  | 'watchlist-update'
   | 'member-remove'
   | 'ban-list'
   | 'ban-create'
@@ -81,7 +82,7 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
   const watchlistRoute = matchWatchlistRoute(method, segments);
   if (watchlistRoute) {
     return {
-      path: watchlistRoute.kind === 'watchlist-remove'
+      path: watchlistRoute.itemId
         ? `/rooms/${watchlistRoute.roomId}/watchlist/${watchlistRoute.itemId}`
         : `/rooms/${watchlistRoute.roomId}/watchlist`,
       kind: watchlistRoute.kind,

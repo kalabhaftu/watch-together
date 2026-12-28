@@ -86,6 +86,14 @@ export const mediaLibraryContracts: Record<string, OperationContract> = {
     description: 'Schedules owner-authorized deletion 1 minute to 365 days ahead, or cancels it with null. A claimed deletion cannot be cancelled.',
   },
   'MediaContentController.download': { ...mediaRange, responseMediaType: 'application/octet-stream' },
+  'MediaDownloadUrlController.issue': {
+    noBody: true,
+    response: { oneOf: [
+      object({ kind: { type: 'string', enum: ['proxy'] } }),
+      object({ kind: { type: 'string', enum: ['signed'] }, url: { type: 'string', format: 'uri' }, expiresAt: timestamp }),
+    ] },
+    description: 'Owner-only download. Eligible S3 originals receive a 60-second attachment URL. Local originals and S3 session credentials use the authenticated content endpoint. Treat signed URLs as secrets.',
+  },
   'MediaContentController.playback': { ...mediaRange, responseMediaType: ['video/mp4', 'video/webm'] },
   'MediaContentController.thumbnail': { response: binary, responseMediaType: 'image/jpeg' },
   'MediaContentController.hlsMaster': { response: { type: 'string' }, responseMediaType: 'application/vnd.apple.mpegurl' },

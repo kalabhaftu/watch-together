@@ -1,0 +1,54 @@
+'use client';
+
+import { useRef, useState, type RefObject } from 'react';
+import type { PlaybackSnapshot, PlaybackSource } from '../../playback-contracts';
+import { useRoomHlsRelayPublisher } from './use-room-hls-relay-publisher';
+
+type RelayCommand = { command: 'load'; source: PlaybackSource; title: string } | { command: 'play' };
+
+export function RoomHlsPublishControls({ roomId, owner, playback, file, videoRef, runCommand }: {
+  roomId: string; owner: boolean; playback: PlaybackSnapshot | null; file: File | null;
+  videoRef: RefObject<HTMLVideoElement | null>; runCommand(command: RelayCommand): Promise<boolean>;
+}) {
+  const sourceUrl = playback?.source.kind === 'url' ? playback.source.url : null;
+  const publisher = useRoomHlsRelayPublisher(roomId, sourceUrl);
+  const previous = useRef<{ source: PlaybackSource; title: string } | null>(null);
+  const [master, setMaster] = useState<string | null>(null);
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState('');
+  const active = Boolean(master && sourceUrl === master);
+  async function publish() {
+    const video = videoRef.current;
+    if (busy || !file || !video || video.paused || playback?.source.kind !== 'local-file') return;
+    setBusy(true); setError('');
+    try {
+      const url = await publisher.start(file, video);
+      if (!url) return;
+      if (!await runCommand({ command: 'load', source: { kind: 'url', url }, title: playback.title })) {
+        publisher.stop(); return;
+      }
+      previous.current = { source: playback.source, title: playback.title };
+      setMaster(url);
+      await runCommand({ command: 'play' });
+    } catch { publisher.stop(); setError('Could not publish this file.'); }
+    finally { setBusy(false); }
+  }
+  async function stop() {
+    if (busy) return;
+    setBusy(true); setError('');
+    try {
+      if (active && previous.current && !await runCommand({ command: 'load', ...previous.current })) {
+        setError('Could not restore the local source. Try again.'); return;
+      }
+      publisher.stop(); previous.current = null; setMaster(null);
+    } finally { setBusy(false); }
+  }
+  if (!owner || (!active && !(file && playback?.source.kind === 'local-file'))) return null;
+  return <section className="playback-stream-controls" aria-label="Publish local video as HLS">
+    <p role="status">{active ? 'Publishing a live room stream from your selected file.' : 'Play the selected file to publish it as a live room stream.'}</p>
+    <button type="button" className="button-secondary" disabled={busy} onClick={() => void (active ? stop() : publish())}>
+      {active ? 'Stop publishing' : 'Publish room stream'}
+    </button>
+    {error || publisher.error ? <p role="alert">{error || publisher.error}</p> : null}
+  </section>;
+}

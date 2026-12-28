@@ -14,3 +14,8 @@ export function isRoomPromotion(value: unknown): boolean {
   return typeof value === 'object' && value !== null && !Array.isArray(value) &&
     Object.keys(value).length === 1 && (value as Record<string, unknown>).permanent === true;
 }
+
+export function isRoomExtension(value: unknown): boolean {
+  return typeof value === 'object' && value !== null && !Array.isArray(value) &&
+    Object.keys(value).length === 1 && (value as Record<string, unknown>).extend === true;
+}

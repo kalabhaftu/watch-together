@@ -3,6 +3,8 @@ import { AuthModule } from '../auth/auth.module.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
 import { LocalMediaRenditionStorageService } from './media-rendition-storage.service.js';
 import { MediaContentController } from './media-content.controller.js';
+import { MediaDownloadUrlController } from './media-download-url.controller.js';
+import { MediaDownloadUrlService } from './media-download-url.service.js';
 import { MediaLibraryController } from './media-library.controller.js';
 import { MediaLibraryService } from './media-library.service.js';
 import { MediaAssetDeletionService } from './media-asset-deletion.service.js';
@@ -25,11 +27,12 @@ import { MediaProcessingService } from '../media-processing/media-processing.ser
 
 @Module({
   imports: [AuthModule, MediaProcessingQueueModule, SubtitleSearchModule],
-  controllers: [MediaLibraryController, MediaDeletionScheduleController, MediaContentController, MediaSubtitlesController, MediaSubtitleImportController, MediaProcessingController],
+  controllers: [MediaLibraryController, MediaDeletionScheduleController, MediaContentController, MediaDownloadUrlController, MediaSubtitlesController, MediaSubtitleImportController, MediaProcessingController],
   providers: [
     LocalMediaStorageService,
     LocalMediaRenditionStorageService,
     MediaLibraryService,
+    MediaDownloadUrlService,
     MediaAssetDeletionService,
     MediaDeletionScheduleService,
     MediaSubtitlesService,

@@ -1,0 +1,1 @@
+ALTER TABLE "media_asset_metadata" ADD COLUMN "rendition_object_attempt_id" uuid;

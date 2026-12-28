@@ -1,6 +1,7 @@
 import { BadRequestException, ConflictException } from '@nestjs/common';
 import { youtubeVideoIdFromUrl } from '../../../../packages/contracts/youtube-playback.js';
 import { MAX_PLAYBACK_POSITION_MS } from '../../../../packages/contracts/room-playback-completion.js';
+import { readMagnetSource } from '../../../../packages/contracts/magnet-source.js';
 
 export const MAX_REVISION = 2_147_483_646;
 export const MAX_QUEUE_LENGTH = 100;
@@ -41,6 +42,8 @@ export function validateSourceUrl(value: string): string {
 }
 
 export function validatePlayableSourceUrl(value: string): string {
+  const magnet = readMagnetSource(value);
+  if (magnet) return magnet;
   const canonicalUrl = validateSourceUrl(value);
   if (isTmdbCatalogPageUrl(canonicalUrl)) {
     throw new BadRequestException('Movie and TV catalog pages are metadata links and cannot be played in a room.');
@@ -61,6 +64,7 @@ export function isTmdbCatalogPageUrl(value: string): boolean {
 export function cleanTitle(value: string | undefined, url: URL): string {
   let title = value?.replace(/[\u0000-\u001f\u007f]/g, '').trim() ?? '';
   if (!title) {
+    if (url.protocol === 'magnet:') return 'Torrent video';
     const videoId = youtubeVideoIdFromUrl(url.toString());
     if (videoId) return `YouTube ${videoId}`;
     const finalPathPart = url.pathname.split('/').filter(Boolean).at(-1) ?? '';

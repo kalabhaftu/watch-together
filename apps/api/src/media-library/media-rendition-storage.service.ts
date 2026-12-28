@@ -99,7 +99,7 @@ export class LocalMediaRenditionStorageService {
     return markers;
   }
 
-  async deleteRenditionPromotionMarker(ownerId: string, assetId: string, expectedValue: string): Promise<void> {
+  async deleteRenditionPromotionMarker(ownerId: string, assetId: string, expectedValue: string, discardFiles = false): Promise<void> {
     assertMediaStorageUuid(ownerId);
     assertMediaStorageUuid(assetId);
     if (!MEDIA_PROCESSING_ATTEMPT_PATTERN.test(expectedValue)) throw new Error('MEDIA_PROCESSING_ATTEMPT_INVALID');
@@ -127,7 +127,8 @@ export class LocalMediaRenditionStorageService {
     const current = await lstat(markerPath);
     if (!current.isFile() || current.isSymbolicLink() || current.dev !== before.dev || current.ino !== before.ino ||
       current.size !== before.size) return;
-    await rm(markerPath, { force: true });
+    if (discardFiles) await rm(assetPath, { recursive: true, force: true });
+    else await rm(markerPath, { force: true });
   }
 
   renditionStorageKey(ownerId: string, assetId: string, profile: MediaRenditionProfile): string {

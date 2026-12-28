@@ -3,6 +3,7 @@
 import { readTmdbCatalogLink } from '../../../../../../packages/contracts/discovery';
 import type { RoomMember } from '../../room-contracts';
 import type { RoomWatchlistItem } from './watchlist-client';
+import { RoomWatchlistTitleEditor } from './room-watchlist-title-editor';
 import { WatchlistItemArtwork } from '../../watchlist-item-artwork';
 
 function timeLabel(value: string): string {
@@ -19,6 +20,7 @@ export function RoomWatchlistItems({
   isOwner,
   itemAction,
   onRemove,
+  onUpdateTitle,
   onAddToQueue,
 }: {
   items: RoomWatchlistItem[];
@@ -27,6 +29,7 @@ export function RoomWatchlistItems({
   isOwner: boolean;
   itemAction: string | null;
   onRemove: (item: RoomWatchlistItem) => void;
+  onUpdateTitle: (item: RoomWatchlistItem, title: string) => Promise<boolean>;
   onAddToQueue: (item: RoomWatchlistItem) => void;
 }) {
   return (
@@ -56,6 +59,8 @@ export function RoomWatchlistItems({
                   {itemAction === `queue:${item.id}` ? 'Adding…' : 'Add to queue'}
                 </button>
               ) : null}
+              {canRemove ? <RoomWatchlistTitleEditor title={item.title} busy={itemAction !== null}
+                onSave={(title) => onUpdateTitle(item, title)} /> : null}
               {canRemove ? (
                 <button className="text-action" type="button" onClick={() => onRemove(item)} disabled={itemAction !== null} aria-label={`Remove ${item.title} from the watchlist`}>
                   {itemAction === `remove:${item.id}` ? 'Removing…' : 'Remove'}

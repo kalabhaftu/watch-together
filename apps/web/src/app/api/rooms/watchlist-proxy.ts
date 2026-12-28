@@ -1,3 +1,5 @@
+import { readRoomWatchlistTitleUpdate } from '../../../../../../packages/contracts/room-watchlist-title';
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 type WatchlistItem = {
@@ -10,7 +12,7 @@ type WatchlistItem = {
 };
 
 export type WatchlistRoute = {
-  kind: 'watchlist-list' | 'watchlist-create' | 'watchlist-remove';
+  kind: 'watchlist-list' | 'watchlist-create' | 'watchlist-remove' | 'watchlist-update';
   roomId: string;
   itemId?: string;
 };
@@ -59,10 +61,10 @@ export function matchWatchlistRoute(method: string, segments: string[]): Watchli
   }
   if (
     segments.length === 3 && UUID_PATTERN.test(segments[0] ?? '') && segments[1] === 'watchlist' &&
-    UUID_PATTERN.test(segments[2] ?? '') && method === 'DELETE'
+    UUID_PATTERN.test(segments[2] ?? '') && (method === 'DELETE' || method === 'PATCH')
   ) {
     return {
-      kind: 'watchlist-remove',
+      kind: method === 'PATCH' ? 'watchlist-update' : 'watchlist-remove',
       roomId: segments[0]!.toLowerCase(),
       itemId: segments[2]!.toLowerCase(),
     };
@@ -117,4 +119,10 @@ export function readWatchlistRemove(value: unknown): { removed: true } | null {
   return isRecord(value) && hasExactKeys(value, ['removed']) && value.removed === true
     ? { removed: true }
     : null;
+}
+
+export function parseWatchlistTitleBody(value: unknown) {
+  const input = readRoomWatchlistTitleUpdate(value);
+  return input ? { ok: true as const, value: input } :
+    { ok: false as const, message: 'Provide a plain-text title under 120 characters.' };
 }

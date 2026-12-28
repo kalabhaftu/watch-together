@@ -14,9 +14,9 @@ import {
   type MediaProbeJobPayload,
   type MediaProbeResult,
 } from '../../../packages/contracts/media-processing.js';
-import { cleanupRenditionAttempt, cleanupRenditionPromotion } from './media-rendition-storage.js';
+import { cleanupRenditionAttempt } from './media-rendition-storage.js';
 import { reserveProcessingAttempt } from './media-processing-quota.js';
-import { finalizeProbeResult } from './media-processing-finalizer.js';
+import { finalizeProbeResult, MediaRenditionPublicationError } from './media-processing-finalizer.js';
 import { readMediaProcessingProgress } from './media-processing-progress.js';
 import { MediaOriginalUnavailableError, stageMediaOriginal } from './media-original-input.js';
 
@@ -57,8 +57,9 @@ export class MediaProbeDispatcher {
       await this.stageInput(inputDirectory, payload, attemptId, outputBudgetBytes);
     } catch (error) {
       if (error instanceof MediaOriginalUnavailableError) {
-        await this.resetForRetry(payload, attemptId);
-        await this.cleanupAttempt(payload.jobId, attemptId);
+        const transition = await this.resetForRetry(payload, attemptId);
+        if (transition) await this.cleanupAttempt(payload.jobId, attemptId);
+        if (transition === 'canceled') return;
         throw error;
       }
       const failed = await this.failAttempt(payload, attemptId, isStorageExhaustion(error) ? 'storage_limit' : 'invalid_media');
@@ -106,8 +107,9 @@ export class MediaProbeDispatcher {
 
     await this.writeCancelMarker(payload.jobId, attemptId);
     const acknowledged = await this.waitForAttemptResult(payload, attemptId);
-    await this.resetForRetry(payload, attemptId);
-    if (acknowledged) await this.cleanupAttempt(payload.jobId, attemptId);
+    const transition = await this.resetForRetry(payload, attemptId);
+    if (transition && acknowledged) await this.cleanupAttempt(payload.jobId, attemptId);
+    if (transition !== 'queued') return;
     throw new Error('MEDIA_PROCESSOR_TIMEOUT');
   }
 
@@ -359,11 +361,18 @@ export class MediaProbeDispatcher {
         outputBudgetBytes,
       );
     } catch (error) {
+      if (error instanceof MediaRenditionPublicationError) {
+        const transition = await this.resetForRetry(payload, attemptId);
+        if (transition) {
+          await this.cleanupAttempt(payload.jobId, attemptId);
+        }
+        if (transition === 'canceled') return;
+        throw error;
+      }
       const failure = error instanceof Error ? error.message : '';
       if (failure === 'MEDIA_RENDITION_OUTPUT_LIMIT' || isStorageExhaustion(error)) {
         const failed = await this.failAttempt(payload, attemptId, 'storage_limit');
         if (failed) {
-          await cleanupRenditionPromotion(this.storageRoot, payload, attemptId, result.renditions.map((rendition) => rendition.profile));
           await cleanupRenditionAttempt(this.ipcRoot, payload.jobId, attemptId);
         }
         return;
@@ -371,7 +380,6 @@ export class MediaProbeDispatcher {
       if (failure.startsWith('MEDIA_RENDITION_') || failure === 'MEDIA_OUTPUT_BUDGET_INVALID') {
         const failed = await this.failAttempt(payload, attemptId, 'invalid_media');
         if (failed) {
-          await cleanupRenditionPromotion(this.storageRoot, payload, attemptId, result.renditions.map((rendition) => rendition.profile));
           await cleanupRenditionAttempt(this.ipcRoot, payload.jobId, attemptId);
         }
         return;
@@ -427,16 +435,22 @@ export class MediaProbeDispatcher {
     await cleanupRenditionAttempt(this.ipcRoot, jobId, attemptId);
   }
 
-  private async resetForRetry(payload: MediaProbeJobPayload, attemptId: string): Promise<void> {
-    await this.database.query(
+  private async resetForRetry(payload: MediaProbeJobPayload, attemptId: string): Promise<'queued' | 'canceled' | null> {
+    const { rows } = await this.database.query<{ state: 'queued' | 'canceled' }>(
       `UPDATE media_processing_jobs
-       SET state = 'queued', stage = 'dispatch', progress_percent = NULL,
-           next_dispatch_at = now(), dispatched_at = NULL, active_attempt_id = NULL,
-           reserved_output_bytes = 0, updated_at = now()
-       WHERE id = $1 AND owner_id = $2 AND asset_id = $3 AND state = 'probing'
-         AND active_attempt_id = $4`,
+       SET state = CASE WHEN state = 'cancel_requested' THEN 'canceled' ELSE 'queued' END,
+           stage = CASE WHEN state = 'cancel_requested' THEN 'complete' ELSE 'dispatch' END,
+           progress_percent = NULL, error_code = NULL,
+           next_dispatch_at = CASE WHEN state = 'probing' THEN now() ELSE next_dispatch_at END,
+           dispatched_at = CASE WHEN state = 'probing' THEN NULL ELSE dispatched_at END,
+           completed_at = CASE WHEN state = 'cancel_requested' THEN now() ELSE completed_at END,
+           active_attempt_id = NULL, reserved_output_bytes = 0, updated_at = now()
+       WHERE id = $1 AND owner_id = $2 AND asset_id = $3
+         AND state IN ('probing', 'cancel_requested') AND active_attempt_id = $4
+       RETURNING state`,
       [payload.jobId, payload.ownerId, payload.assetId, attemptId],
     );
+    return rows[0]?.state ?? null;
   }
 
   private inputDirectory(jobId: string, attemptId: string): string {

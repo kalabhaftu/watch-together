@@ -4,13 +4,21 @@
 
 Native Android includes queue filtering with original action positions, shared watchlist title edits and temporary-room extension. It also has session-scoped tab snapshots, conversation-aware alerts, direct-call output selection and optional release signing. Debug assembly and unit checks passed. Live authorization, multi-user synchronization, calls and shared-browser delivery remain unverified. See [Android acceptance evidence](ANDROID_ACCEPTANCE.md).
 
+**Room management and queue navigation**
+
+Web can filter queued videos by title or source. Shared watchlist title editing and temporary-room extension are authorized by the API. Room activity, room media and message attachment OpenAPI descriptions are in source. Runtime behavior remains unverified.
+
+**Private HLS and thumbnail object storage**
+
+The API and media worker support attempt-scoped S3 publication and authorized reads for HLS and thumbnails. Local renditions remain supported. Migration 0104 is pending application. Runtime behavior remains unverified.
+
 **Private media originals in object storage**
 
-The API supports optional S3-compatible storage for newly assembled private media originals. The worker verifies downloaded originals before processing. Upload staging, HLS renditions and thumbnails remain local. Runtime interoperability remains unverified.
+The API supports optional S3-compatible storage for newly assembled private media originals. The worker verifies downloaded originals before processing. Upload staging remains local. Runtime interoperability remains unverified.
 
 **Private attachment storage and shared-browser input**
 
-The API offers optional S3-compatible storage for newly published message attachments and media originals. Renditions remain local. Web offers bounded ASCII text entry through the shared-browser controller channel. The updated Chromium WebRTC policy is in source. Live S3 and browser behavior remain unverified.
+The API offers optional S3-compatible storage for newly published message attachments and media originals. Web offers bounded ASCII text entry through the shared-browser controller channel. The updated Chromium WebRTC policy is in source. Live S3 and browser behavior remain unverified.
 
 **Private download cache and buffering policy**
 
@@ -1124,3 +1132,17 @@ Two local guest sessions confirmed mutual room presence and removal from live pr
 **Pasted YouTube links:** Web and API use a YouTube video ID for untitled links. Web production build and API compilation passed. The fallback does not fetch the video title.
 
 **Mobile YouTube recovery:** The notice expands to show its actions on narrow screens. The production build passed and the 390-pixel preview showed the recovery controls.
+
+
+## Free feature ports, 2026-12-28
+
+| Capability | Web/API source | Runtime verification |
+| --- | --- | --- |
+| Direct peer file ranges | Implemented | Pending |
+| Local transcoding and HLS publishing | Implemented | Pending |
+| Torrent playback | Implemented | Pending |
+| Cloud browser fleet | Provider control plane only | Remote transport pending |
+| Private remote renditions and downloads | Implemented | Pending |
+| Shared watchlist titles, room extension and invite management | Implemented | Pending |
+
+All product capabilities remain free. See [free feature porting](FREE_FEATURE_PORTING.md).

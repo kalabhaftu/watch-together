@@ -7,7 +7,7 @@ import { Transform } from 'node:stream';
 import { pipeline } from 'node:stream/promises';
 import type { Pool } from 'pg';
 import { MAX_MEDIA_ASSET_BYTES } from '../../../packages/contracts/media-library.js';
-import { mediaOriginalKey } from '../../../packages/contracts/media-original-storage.js';
+import { isMediaOriginalStorageKey, mediaOriginalKey } from '../../../packages/contracts/media-original-storage.js';
 import type { MediaProbeJobPayload } from '../../../packages/contracts/media-processing.js';
 import { S3ObjectStore } from '../../../packages/object-storage/s3-object-store.js';
 
@@ -59,7 +59,7 @@ export async function stageMediaOriginal(
   }
   const asset = rows[0];
   const expected = Number(asset?.file_size_bytes);
-  if (!asset || asset.storage_key !== `${payload.ownerId}/${payload.assetId}` ||
+  if (!asset || !isMediaOriginalStorageKey(asset.storage_key, payload.ownerId, payload.assetId) ||
     !Number.isSafeInteger(expected) || expected < 1 || expected > MAX_MEDIA_ASSET_BYTES ||
     !/^[a-f0-9]{64}$/.test(asset.sha256)) throw new Error('MEDIA_SOURCE_METADATA_INVALID');
   let object: Awaited<ReturnType<typeof store.open>>;

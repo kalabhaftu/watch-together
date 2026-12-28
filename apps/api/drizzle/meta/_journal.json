@@ -729,6 +729,13 @@
       "when": 1798481517899,
       "tag": "0103_direct_message_retention",
       "breakpoints": true
+    },
+    {
+      "idx": 104,
+      "version": "7",
+      "when": 1798487235954,
+      "tag": "0104_media_rendition_object_attempt",
+      "breakpoints": true
     }
   ]
 }

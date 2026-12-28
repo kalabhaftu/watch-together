@@ -9,8 +9,10 @@ import { searchRoomYouTube } from '../room-youtube-search-client';
 import { youtubeThumbnailUrl } from '../youtube-thumbnail';
 import { searchCuratedYouTube } from './youtube-curated-search';
 import { RoomExampleSourcePicker } from './room-example-source-picker';
+import { readMagnetSource } from '../../../../../../packages/contracts/magnet-source';
 
 function isVideoLink(value: string): boolean {
+  if (readMagnetSource(value.trim())) return true;
   try {
     const url = new URL(value.trim());
     return (url.protocol === 'https:' || url.protocol === 'http:') && Boolean(url.hostname);

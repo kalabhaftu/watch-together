@@ -20,3 +20,18 @@ export function mediaOriginalOwnerPrefix(ownerId: string): string {
   if (!UUID.test(owner)) throw new Error('MEDIA_STORAGE_IDENTIFIER_INVALID');
   return `${MEDIA_ORIGINAL_PREFIX}${owner}/`;
 }
+
+/** The database records the backend for new originals so a configuration change cannot erase their metadata. */
+export function mediaOriginalStorageKey(ownerId: string, assetId: string, remote = false): string {
+  mediaOriginalKey(ownerId, assetId);
+  const logical = `${ownerId.toLowerCase()}/${assetId.toLowerCase()}`;
+  return remote ? `s3:${logical}` : logical;
+}
+
+export function isMediaOriginalStorageKey(key: string, ownerId: string, assetId: string): boolean {
+  return key === mediaOriginalStorageKey(ownerId, assetId) || key === mediaOriginalStorageKey(ownerId, assetId, true);
+}
+
+export function isRemoteMediaOriginalStorageKey(key: string, ownerId: string, assetId: string): boolean {
+  return key === mediaOriginalStorageKey(ownerId, assetId, true);
+}

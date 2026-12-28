@@ -114,7 +114,7 @@ export function readRoomJsonResponse(
   }
   if (route.kind === 'queue-create') return queueCreateResponse(payload, route.roomId!);
   if (route.kind === 'watchlist-list') return readWatchlistList(payload, route.roomId!);
-  if (route.kind === 'watchlist-create') return readWatchlistCreate(payload, route.roomId!);
+  if (route.kind === 'watchlist-create' || route.kind === 'watchlist-update') return readWatchlistCreate(payload, route.roomId!);
   if (route.kind === 'watchlist-remove') return readWatchlistRemove(payload);
   return null;
 }

@@ -6,8 +6,11 @@ import { expectedPlaybackPositionSeconds, playbackNowMs } from './playback-sync-
 import { useAutoDismiss } from './use-auto-dismiss';
 import { useVideoPlayIntent } from './use-video-play-intent';
 import { seekablePlaybackTarget } from './playback-seekable-target';
+import { useClientTranscodeFallback } from '../../media-playback/client-transcoding/use-client-transcode-fallback';
+import { readRoomHlsMasterPath } from '../../../../../../packages/contracts/room-hls-relay';
 
 const REMEMBERED_SOURCE_PREFIX = 'watch:room-media:';
+const TORRENT_MEDIA_PATH = /^\/__watch_torrent\/[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/;
 
 function readRememberedSource(roomId: string): string | null {
   if (typeof window === 'undefined') return null;
@@ -39,12 +42,17 @@ export function useDevicePlayback({
   roomId,
   playback,
   mediaUrl,
+  localFile,
+  torrentMediaUrl,
   getPlaybackSnapshot,
   getServerOffsetMs,
 }: {
   roomId: string;
   playback: PlaybackSnapshot | null;
   mediaUrl: string | null;
+  localFile?: File;
+  /** Present only after an explicit torrent playback opt-in on this mount. */
+  torrentMediaUrl?: string | null;
   getPlaybackSnapshot(): PlaybackSnapshot | null;
   getServerOffsetMs(): number;
 }) {
@@ -54,12 +62,17 @@ export function useDevicePlayback({
   const lastTimeDisplayRef = useRef(0);
   const sourceKey = playback ? playbackSourceKey(playback.source) : null;
   const isLocalFileSource = playback?.source.kind === 'local-file';
+  const isTorrentSource = playback?.source.kind === 'url' && /^magnet:/i.test(playback.source.url);
+  const authorizedTorrentUrl = isTorrentSource && torrentMediaUrl && TORRENT_MEDIA_PATH.test(torrentMediaUrl)
+    ? torrentMediaUrl : null;
+  const effectiveMediaUrl = isTorrentSource ? authorizedTorrentUrl : mediaUrl;
   const [currentTime, setCurrentTime] = useState(0);
   const [duration, setDuration] = useState(0);
   const [localSourceLoaded, setLocalSourceLoaded] = useState(false);
   const [localSourceUrl, setLocalSourceUrl] = useState<string | null>(null);
   const [localSourceKey, setLocalSourceKey] = useState<string | null>(null);
   const [localMessage, setLocalMessage] = useState('');
+  const tryTranscode = useClientTranscodeFallback(videoRef, localFile, setLocalMessage);
   const { requestPlay, cancelPlay, hasFailure } = useVideoPlayIntent(
     videoRef, JSON.stringify([roomId, sourceKey, mediaUrl]), setLocalMessage,
   );
@@ -79,27 +92,32 @@ export function useDevicePlayback({
       return;
     }
     if (changed && localMediaPermissionRef.current !== sourceKey) localMediaPermissionRef.current = null;
-    const remembered = isLocalFileSource ? null : readRememberedSource(roomId);
+    const remembered = isLocalFileSource || isTorrentSource ? null : readRememberedSource(roomId);
     const accepted = isLocalFileSource
       ? Boolean(mediaUrl)
+      : isTorrentSource
+        ? Boolean(authorizedTorrentUrl)
       : localMediaPermissionRef.current === sourceKey || remembered === sourceKey;
-    if (accepted && !isLocalFileSource && localMediaPermissionRef.current !== sourceKey) {
+    if (accepted && !isLocalFileSource && !isTorrentSource && localMediaPermissionRef.current !== sourceKey) {
       localMediaPermissionRef.current = sourceKey;
     }
+    if (accepted && isTorrentSource) localMediaPermissionRef.current = sourceKey;
     setLocalSourceLoaded(accepted);
-    setLocalSourceUrl(accepted ? mediaUrl : null);
+    setLocalSourceUrl(accepted ? effectiveMediaUrl : null);
     setLocalSourceKey(accepted ? sourceKey : null);
     if (changed) setLocalMessage('');
-  }, [isLocalFileSource, mediaUrl, roomId, sourceKey]);
+  }, [authorizedTorrentUrl, effectiveMediaUrl, isLocalFileSource, isTorrentSource, mediaUrl, roomId, sourceKey]);
 
   const synchronizeLocalPlayer = useCallback((forceSeek = false): boolean => {
     const video = videoRef.current;
     const snapshot = getPlaybackSnapshot();
     const snapshotKey = snapshot ? playbackSourceKey(snapshot.source) : null;
-    const snapshotMediaUrl = snapshot?.source.kind === 'url'
+    const snapshotMediaUrl = snapshot?.source.kind === 'url' && /^magnet:/i.test(snapshot.source.url)
+      ? snapshotKey === sourceKey ? authorizedTorrentUrl : null
+      : snapshot?.source.kind === 'url'
       ? snapshot.source.url
       : snapshotKey === sourceKey
-        ? mediaUrl
+        ? effectiveMediaUrl
         : null;
     if (
       !localSourceLoaded || !video || !snapshot || !snapshotMediaUrl ||
@@ -108,6 +126,20 @@ export function useDevicePlayback({
     ) {
       if (forceSeek) setLocalMessage('Load the current video and wait for it to be ready before catching up.');
       return false;
+    }
+
+    const relay = snapshot.source.kind === 'url' ? readRoomHlsMasterPath(snapshot.source.url) : null;
+    if (relay?.roomId === roomId) {
+      // Live HLS has a moving seekable window. Keep the viewer at its live edge.
+      if (forceSeek && video.seekable.length) {
+        try { video.currentTime = Math.max(video.seekable.start(video.seekable.length - 1), video.seekable.end(video.seekable.length - 1) - 1); }
+        catch { setLocalMessage('The live edge is not available yet.'); return false; }
+      }
+      video.loop = false;
+      video.playbackRate = 1;
+      if (!snapshot.isPlaying && !video.paused) video.pause();
+      if (snapshot.isPlaying && video.paused) void requestPlay(video);
+      return true;
     }
 
     let target = expectedPlaybackPositionSeconds(snapshot, getServerOffsetMs(), playbackNowMs());
@@ -170,7 +202,7 @@ export function useDevicePlayback({
       void requestPlay(video);
     }
     return true;
-  }, [cancelPlay, getPlaybackSnapshot, getServerOffsetMs, localSourceKey, localSourceLoaded, localSourceUrl, mediaUrl, requestPlay, sourceKey]);
+  }, [authorizedTorrentUrl, cancelPlay, effectiveMediaUrl, getPlaybackSnapshot, getServerOffsetMs, localSourceKey, localSourceLoaded, localSourceUrl, requestPlay, roomId, sourceKey]);
 
   useEffect(() => {
     const syncWhenAvailable = () => {
@@ -205,7 +237,7 @@ export function useDevicePlayback({
   }
 
   function loadOnThisDevice() {
-    if (mediaUrl && !isLocalFileSource) loadSourceOnThisDevice(mediaUrl);
+    if (mediaUrl && !isLocalFileSource && !isTorrentSource) loadSourceOnThisDevice(mediaUrl);
   }
 
   function unloadOnThisDevice() {
@@ -260,9 +292,12 @@ export function useDevicePlayback({
     onTimeUpdate: onVideoTimeUpdate,
     onLoadedMetadata,
     catchUpLocally: () => synchronizeLocalPlayer(true),
-    onVideoError: () => setLocalMessage(isLocalFileSource
-      ? 'This browser could not play the selected local video format.'
-      : 'This browser could not play the media URL or format.'),
+    onVideoError: () => {
+      if (isLocalFileSource && tryTranscode()) return;
+      setLocalMessage(isLocalFileSource
+        ? 'This browser could not play the selected local video format.'
+        : 'This browser could not play the media URL or format.');
+    },
     startLocalPlayback,
   };
 }

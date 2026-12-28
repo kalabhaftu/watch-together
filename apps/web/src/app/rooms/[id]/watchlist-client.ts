@@ -1,3 +1,4 @@
+import { readRoomWatchlistTitleUpdate } from '../../../../../../packages/contracts/room-watchlist-title';
 import { type QueueItem } from '../../playback-contracts';
 import { addLinkToRoomQueue } from '../room-queue-client';
 import { roomRequest, RoomRequestError } from '../../room-request';
@@ -98,4 +99,14 @@ export async function removeRoomWatchlistItem(roomId: string, itemId: string): P
 
 export async function addWatchlistItemToQueue(roomId: string, item: RoomWatchlistItem): Promise<QueueItem> {
   return addLinkToRoomQueue(roomId, item.sourceUrl, item.title);
+}
+
+export async function updateRoomWatchlistTitle(roomId: string, itemId: string, title: string): Promise<RoomWatchlistItem> {
+  const input = readRoomWatchlistTitleUpdate({ title });
+  if (!input) throw new RoomRequestError('Provide a plain-text title under 120 characters.', 400);
+  const result = await roomRequest(`${watchlistPath(roomId)}/${encodeURIComponent(itemId)}`, 'PATCH', input);
+  const item = readCreatedWatchlistItem(result, roomId);
+  if (!item || item.id.toLowerCase() !== itemId.toLowerCase() || item.title !== input.title)
+    throw new RoomRequestError('The watchlist update could not be confirmed. Refresh before retrying.', 502);
+  return item;
 }
