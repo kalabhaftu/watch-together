@@ -1684,3 +1684,7 @@ The API TypeScript check passed. Live Redis and large-audience media behavior re
 Desktop now offers the same server-approved browser profiles, duration and display presets as Web. Native commands validate the options and start requests. Both clients retain the request ID and selection after an uncertain response. Desktop chat names use the theme accent for everyone.
 
 Desktop TypeScript and offline Rust checks passed, as did the focused Web typecheck. Desktop runtime behavior remains unverified.
+
+### Desktop peer files and room relays
+
+Desktop can host and receive direct peer file ranges through room-authorized signaling and a native range bridge. It can also consume a Web or Android room HLS relay through a bounded authenticated native bridge. Peer capabilities are revoked when the desktop account or API origin changes. Desktop TypeScript and offline locked Cargo checks passed. Interactive playback and network recovery remain unverified. See [desktop room relay playback](decisions/0290-desktop-room-relay-playback.md).

@@ -1160,3 +1160,13 @@ Two local guest sessions confirmed mutual room presence and removal from live pr
 | Shared watchlist titles, room extension and invite management | Implemented | Pending |
 
 All product capabilities remain free. See [free feature porting](FREE_FEATURE_PORTING.md).
+
+## Desktop free media ports
+
+| Capability | Desktop source | Runtime verification |
+| --- | --- | --- |
+| Direct peer file ranges | Host and viewer through native range bridge | Pending |
+| Room HLS relay playback | Authenticated native playlist and segment bridge | Pending |
+| Room HLS relay publishing | Web and Android source only | Pending |
+
+Desktop TypeScript and offline locked Cargo checks passed.
