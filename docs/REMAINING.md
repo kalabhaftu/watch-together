@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android shared-browser media progress**
+
+Live WebRTC stall detection and recovery remain unverified.
+
 **Web audio-only default**
 
 Live audio playback and bandwidth savings remain unverified. The preference is browser-local and does not synchronize across devices. See [ADR 0244](decisions/0244-web-audio-only-default.md).

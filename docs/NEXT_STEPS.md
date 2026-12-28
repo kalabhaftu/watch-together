@@ -1,5 +1,9 @@
 # Next steps
 
+**Android shared-browser media progress**
+
+Verify video stalls, recovery, input gating and reconnect on an unlocked device with a live browser session.
+
 **Web audio-only default**
 
 Verify supported HLS playback, position preservation, per-player overrides and fallback. See [ADR 0244](decisions/0244-web-audio-only-default.md).

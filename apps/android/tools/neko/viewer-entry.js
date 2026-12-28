@@ -1,4 +1,5 @@
 import { NekoClient, WebRTCTransport } from '@m1k1o/neko';
+import { watchMediaProgress } from './media-progress.js';
 
 // This entry is bundled locally for the Android WebView. The gateway cookie
 // remains HttpOnly and is supplied by Android's cookie manager.
@@ -21,6 +22,7 @@ let disposed = false;
 let detach;
 let video;
 let audioFailure = false;
+let mediaStatus = 'waiting';
 let pressed = new Set();
 const navigationKeys = new Set();
 let pointer = null;
@@ -42,7 +44,7 @@ function keysym(key) {
   return cp <= 0xff ? cp : (0x01000000 | cp);
 }
 function canInput() {
-  return !disposed && authorized && transport === 'connected' &&
+  return !disposed && authorized && mediaStatus === 'playing' && transport === 'connected' &&
     inputChannel?.readyState === 'open' && client.connected && client.controlling && client.session?.profile.can_host === true &&
     !client.state.control.locked;
 }
@@ -180,7 +182,7 @@ window.watchNekoDispose = () => {
   releaseInputs();
   disposed = true;
   clearInterval(timer);
-  unsubscribe(); stopTransport();
+  unsubscribe(); stopTransport(); stopTransportError(); media.dispose();
   client.disconnect(); detach?.();
 };
 frame.addEventListener('pointerdown', e => {
@@ -241,7 +243,13 @@ if (video) {
   video.addEventListener('loadeddata', play);
 }
 reportAudio();
-const stopTransport = client.transport.on('state', state => { transport = state.status; report(); });
+const media = watchMediaProgress(video, () => transport, status => {
+  mediaStatus = status;
+  if (status !== 'playing') releaseInputs();
+  window.WatchNekoHost?.mediaStatus(status);
+});
+const stopTransport = client.transport.on('state', state => { transport = state.status; media.transportChanged(); report(); });
+const stopTransportError = client.transport.on('error', () => media.transportFailed());
 const unsubscribe = client.store.subscribe(report);
 const timer = setInterval(synchronize, 500);
 void client.authenticate().then(() => { if (!disposed) client.connect(); }).catch(() => {

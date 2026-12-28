@@ -1,5 +1,9 @@
 # Progress
 
+**Android shared-browser media progress**
+
+The Neko viewer detects stalled video on the foreground page, recovers when playback advances, and disables remote input until media plays. The bundled viewer was rebuilt locally. JavaScript syntax checks, offline assembly, unit checks and lint passed. Live WebRTC recovery remains unverified. See [ADR 0242](decisions/0242-shared-browser-media-recovery.md).
+
 **Web audio-only default**
 
 A browser-local preference enables audio-only playback for supported Watch HLS playlists, with per-player overrides. Web typecheck, build and asset budgets passed. Live playback and bandwidth savings remain unverified. See [ADR 0244](decisions/0244-web-audio-only-default.md).

@@ -64,6 +64,7 @@ fun SharedBrowserStage(
     var busy by remember(roomId) { mutableStateOf(false) }
     var loading by remember(roomId) { mutableStateOf(true) }
     var status by remember(roomId) { mutableStateOf("disconnected") }
+    var mediaStatus by remember(roomId) { mutableStateOf("waiting") }
     var textRequest by remember(roomId) { mutableIntStateOf(0) }
     var audioRequest by remember(roomId) { mutableIntStateOf(0) }
     var audioMuted by remember(roomId) { mutableStateOf(true) }
@@ -78,6 +79,7 @@ fun SharedBrowserStage(
     fun disconnect() {
         connection = null
         status = "disconnected"
+        mediaStatus = "waiting"
         audioRequest = 0
         audioMuted = true
         audioBlocked = false
@@ -262,6 +264,7 @@ fun SharedBrowserStage(
                             audioRequest = audioRequest, requestedMuted = audioMuted,
                             navigationRequest = navigationRequest,
                             modifier = Modifier.fillMaxSize(), onStatus = { if (connection === joined) status = it },
+                            onMediaStatus = { if (connection === joined) mediaStatus = it },
                             onAudioStatus = {
                                 if (connection === joined) {
                                     audioMuted = it != "audible"
@@ -278,6 +281,22 @@ fun SharedBrowserStage(
                         }
                     }
                     Text("Browser connection: $status")
+                    if (status == "connected" && mediaStatus != "playing") {
+                        Text(when (mediaStatus) {
+                            "stalled" -> "Browser video stopped progressing."
+                            "failed" -> "Browser media connection failed."
+                            else -> "Waiting for browser video…"
+                        })
+                        if (mediaStatus in setOf("stalled", "failed")) {
+                            WatchSecondaryButton("Reconnect video", onClick = {
+                                action {
+                                    disconnect()
+                                    status = "connecting"
+                                    connection = gateway.join(active, currentUserId)
+                                }
+                            })
+                        }
+                    }
                     if (status == "connected") {
                         WatchSecondaryButton(if (audioMuted) "Unmute browser audio" else "Mute browser audio", {
                             audioMuted = !audioMuted
@@ -286,7 +305,7 @@ fun SharedBrowserStage(
                         })
                         if (audioBlocked) Text("Browser audio could not be enabled. Try again.")
                     }
-                    if (authorized && status == "connected") {
+                    if (authorized && status == "connected" && mediaStatus == "playing") {
                         WatchSecondaryButton(text = "Type text", onClick = { textRequest++ })
                         SharedBrowserNavigationControls(busy = navigationBusy) { action, address ->
                             if (!navigationBusy) {

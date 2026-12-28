@@ -39,10 +39,12 @@ internal fun SharedBrowserWebView(
     navigationRequest: BrowserNavigationRequest?,
     modifier: Modifier = Modifier,
     onStatus: (String) -> Unit,
+    onMediaStatus: (String) -> Unit,
     onAudioStatus: (String) -> Unit,
     onNavigationStatus: (Int, String) -> Unit,
 ) {
     val statusCallback = rememberUpdatedState(onStatus)
+    val mediaCallback = rememberUpdatedState(onMediaStatus)
     val audioCallback = rememberUpdatedState(onAudioStatus)
     val navigationCallback = rememberUpdatedState(onNavigationStatus)
     AndroidView(
@@ -64,6 +66,12 @@ internal fun SharedBrowserWebView(
                     fun status(value: String) {
                         if (value in setOf("connected", "connecting", "disconnected")) {
                             post { statusCallback.value(value) }
+                        }
+                    }
+                    @JavascriptInterface
+                    fun mediaStatus(value: String) {
+                        if (value in setOf("waiting", "playing", "stalled", "failed")) {
+                            post { mediaCallback.value(value) }
                         }
                     }
                     @JavascriptInterface

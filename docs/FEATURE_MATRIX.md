@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android shared-browser media progress**
+
+The native viewer monitors local video progress and gates remote input during stalls. A reconnect action is available after failure. Offline build, unit checks and lint passed. Live WebRTC recovery remains unverified. See [ADR 0242](decisions/0242-shared-browser-media-recovery.md).
+
 **Web audio-only default**
 
 Watch HLS sources with separate audio playlists can use a browser-wide audio-only default. Other sources retain normal playback. Web typecheck, build and asset budgets passed; live behavior remains unverified. See [ADR 0244](decisions/0244-web-audio-only-default.md).
