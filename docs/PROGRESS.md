@@ -1,5 +1,9 @@
 # Progress
 
+**Android room recovery and mobile controls**
+
+Android now uses unified notification preferences, recovers private playback according to available formats, handles room access loss and resync, and improves compact room, queue and chat controls. Live streams avoid unbounded room-clock seeks. Offline debug assembly, unit checks and lint passed. The APK was installed on the Tecno device and room/chat navigation was exercised. The France 24 stream reported a connection failure, so decoded playback remains unverified.
+
 **Activity stage controls and piano**
 
 Web and desktop activity controls now sit in the toolbar. The stage no longer repeats the Activities button or reserves a large minimum height. Piano navigation covers MIDI 21–108 on Web, desktop and Android. Shared arcade controls and Web game styles were simplified. Web, desktop and API TypeScript checks and the desktop Vite production build passed. Native audio and visual behavior remain unverified.

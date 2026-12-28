@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android room recovery and mobile controls**
+
+Physical room navigation was checked. France 24 could not connect on the device, leaving decoded live playback unverified. Multi-account synchronization, private media and call media still need runtime verification.
+
 **Activity stage controls and piano**
 
 Activity stage layout and piano audio still need manual device checks. Older clients that validate the previous MIDI range need updating before using the expanded piano range.

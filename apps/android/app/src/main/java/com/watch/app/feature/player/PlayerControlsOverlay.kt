@@ -67,7 +67,7 @@ fun PlayerControlsBar(
             .background(WatchTokens.colorElevated, RoundedCornerShape(WatchTokens.radiusLarge))
             .padding(horizontal = 12.dp, vertical = 6.dp),
     ) {
-        Slider(
+        if (state.durationMs > 0L && !state.isLive) Slider(
             value = if (dragging) dragFraction else (state.positionMs.toFloat() / dur.toFloat()).coerceIn(0f, 1f),
             onValueChange = {
                 if (canControl) {
@@ -95,7 +95,7 @@ fun PlayerControlsBar(
             Column {
                 if (compact) {
                     Text(
-                        "${formatClock(shownPos)} / ${formatClock(state.durationMs)}",
+                        playbackTimeLabel(state, shownPos),
                         style = MaterialTheme.typography.bodySmall,
                         color = WatchColors.textSecondary,
                     )
@@ -113,7 +113,7 @@ fun PlayerControlsBar(
                     }
                     if (!compact) {
                         Text(
-                            text = "${formatClock(shownPos)} / ${formatClock(state.durationMs)}",
+                            text = playbackTimeLabel(state, shownPos),
                             style = MaterialTheme.typography.bodySmall,
                             color = WatchColors.textSecondary,
                             modifier = Modifier.weight(1f),
@@ -228,4 +228,10 @@ private fun formatClock(ms: Long): String {
     val m = (totalSecs % 3600L) / 60L
     val s = totalSecs % 60L
     return if (h > 0) "%d:%02d:%02d".format(h, m, s) else "%d:%02d".format(m, s)
+}
+
+private fun playbackTimeLabel(state: PlayerUiState, position: Long): String = when {
+    state.isLive -> "Live"
+    state.durationMs <= 0L -> "Duration unavailable"
+    else -> "${formatClock(position)} / ${formatClock(state.durationMs)}"
 }

@@ -46,6 +46,7 @@ fun RoomHeader(
         net.transport == "Wi-Fi" || net.transport == "Ethernet" -> WatchIcons.WifiHigh
         else -> WatchIcons.WifiMediumSignal
     }
+    val compactActions = LocalConfiguration.current.screenWidthDp < 400
 
     Surface(color = WatchTokens.colorBackground) {
         Row(
@@ -82,12 +83,16 @@ fun RoomHeader(
                     WatchIcon(WatchIcons.Message01, "Jump to chat", size = 19.dp)
                 }
             }
-            IconButton(onClick = onOpenSearch) {
-                WatchIcon(WatchIcons.Search01, "Search Watch", size = 19.dp)
-            }
-            IconButton(onClick = onOpenConnection) {
-                WatchIcon(wifiIcon, "Connection status", size = 19.dp,
-                    tint = if (net.online) WatchTokens.colorSuccess else WatchTokens.colorError)
+            if (compactActions) {
+                RoomHeaderMoreActions(onOpenSearch, onOpenConnection, net.online)
+            } else {
+                IconButton(onClick = onOpenSearch) {
+                    WatchIcon(WatchIcons.Search01, "Search Watch", size = 19.dp)
+                }
+                IconButton(onClick = onOpenConnection) {
+                    WatchIcon(wifiIcon, "Connection status", size = 19.dp,
+                        tint = if (net.online) WatchTokens.colorSuccess else WatchTokens.colorError)
+                }
             }
             IconButton(onClick = onOpenAccount) {
                 WatchAvatar(

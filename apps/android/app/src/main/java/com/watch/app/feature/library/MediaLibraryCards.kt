@@ -147,9 +147,9 @@ internal fun MediaAssetCard(
 
             Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 WatchPrimaryButton(
-                    text = "Play",
+                    text = if (webPlayable) "Play" else "Open player",
                     leadingIcon = WatchIcons.Play,
-                    enabled = webPlayable,
+                    enabled = true,
                     onClick = onPlay,
                     modifier = Modifier.weight(1f),
                 )

@@ -211,6 +211,7 @@ fun RoomDetailScreen(
     var isFullscreen by remember(roomId) { mutableStateOf(false) }
     var showToolsSheet by remember(roomId) { mutableStateOf(false) }
     var sseState by remember(roomId) { mutableStateOf(SseConnectionState.CONNECTING) }
+    var accessEnded by remember(roomId) { mutableStateOf(false) }
     var chatRefreshSignal by remember(roomId) { mutableIntStateOf(0) }
     var chatMutationSignal by remember(roomId) { mutableIntStateOf(0) }
     var readRefreshSignal by remember(roomId) { mutableIntStateOf(0) }
@@ -350,6 +351,16 @@ fun RoomDetailScreen(
     }
 
     DisposableEffect(roomId) {
+        fun endRoomAccess() {
+            scope.launch(Dispatchers.Main.immediate) {
+                if (accessEnded) return@launch
+                accessEnded = true
+                playbackController.unloadSourceOnDevice()
+                callManager.leaveCall()
+                android.widget.Toast.makeText(context, "Room access has ended.", android.widget.Toast.LENGTH_LONG).show()
+                onBackToRooms()
+            }
+        }
         val job = sseClient.subscribe(
             scope = CoroutineScope(SupervisorJob() + Dispatchers.IO),
             path = "/rooms/$roomId/playback/events",
@@ -360,12 +371,18 @@ fun RoomDetailScreen(
                         readRefreshSignal++
                         chatRefreshSignal++
                         chatMutationSignal++
+                        if (!accessEnded) {
+                            refreshRoomData()
+                            playbackController.loadInitialPlayback()
+                        }
                     }
                     chatSound.onConnectionChanged(state == SseConnectionState.CONNECTED)
                 }
             },
+            onAccessDenied = ::endRoomAccess,
             onEvent = { ev ->
                 when (ev.event) {
+                    "access-revoked" -> endRoomAccess()
                     "snapshot" -> {
                         runCatching { httpClient.json.decodeFromString<PlaybackResponse>(ev.data) }
                             .onSuccess { res ->

@@ -83,7 +83,5 @@ internal fun NotificationPreferencesSection(
                 }
             }
         }
-        NotificationEventSetting(repository, NotificationEvent.MEDIA_PROCESSING)
-        NotificationEventSetting(repository, NotificationEvent.ACCOUNT_SECURITY)
     }
 }

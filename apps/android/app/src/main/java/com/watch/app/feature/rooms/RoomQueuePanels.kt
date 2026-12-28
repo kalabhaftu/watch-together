@@ -70,8 +70,8 @@ class RoomQueueRepository(private val http: WatchHttpClient) {
     suspend fun removeQueueItem(roomId: String, itemId: String, expectedRevision: Int): RoomQueueResponse =
         http.postJson("/rooms/$roomId/queue/$itemId/remove", QueueRemoveRequest(expectedRevision))
 
-    suspend fun moveQueueItem(roomId: String, itemId: String, direction: String, expectedRevision: Int): RoomQueueResponse =
-        http.postJson("/rooms/$roomId/queue/$itemId/move", QueueMoveRequest(expectedRevision, direction))
+    internal suspend fun moveQueueItem(roomId: String, itemId: String, direction: RoomQueueMoveDirection, expectedRevision: Int): RoomQueueResponse =
+        http.postJson("/rooms/$roomId/queue/$itemId/move", QueueMoveRequest(expectedRevision, direction.wireValue))
 
     suspend fun searchYouTube(roomId: String, query: String): YouTubeSearchResponse {
         require(validYouTubeQuery(query)) { "Enter 2 to 100 characters to search YouTube." }
@@ -121,7 +121,29 @@ fun RoomQueueSection(
     var suggestUrl by remember { mutableStateOf("") }
     var suggestTitle by remember { mutableStateOf("") }
     var suggestionBusy by remember(roomId) { mutableStateOf(false) }
+    var queueBusy by remember(roomId) { mutableStateOf(false) }
+    var queueError by remember(roomId) { mutableStateOf<String?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
+
+    fun updateQueue(action: suspend () -> Unit) {
+        if (queueBusy) return
+        queueBusy = true
+        queueError = null
+        scope.launch {
+            try {
+                action()
+                onQueueUpdated()
+            } catch (e: kotlinx.coroutines.CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                // A conflict or uncertain network response requires a fresh revision.
+                onQueueUpdated()
+                queueError = e.message ?: "The queue could not be updated."
+            } finally {
+                queueBusy = false
+            }
+        }
+    }
 
 
     suspend fun refreshSuggestions() {
@@ -158,6 +180,7 @@ fun RoomQueueSection(
         if (feedback != null) {
             WatchBanner(message = feedback!!)
         }
+        queueError?.let { WatchBanner(message = it, isError = true) }
 
         if (isOwner) {
             RoomSourceEntry(
@@ -224,17 +247,10 @@ fun RoomQueueSection(
 
         Text("Up next (${queue.items.size})", style = MaterialTheme.typography.titleMedium)
         if (isOwner && queue.items.isNotEmpty()) {
-            WatchSecondaryButton("Play next", onClick = {
-                scope.launch {
-                    try {
+            WatchSecondaryButton("Play next", enabled = !queueBusy, onClick = {
+                updateQueue {
                         val response = repository.playQueueItem(roomId, playbackRevision)
                         onQueueSelected(response)
-                        onQueueUpdated()
-                    } catch (cancel: kotlinx.coroutines.CancellationException) {
-                        throw cancel
-                    } catch (e: Exception) {
-                        feedback = e.message ?: "Could not play the next item."
-                    }
                 }
             }, leadingIcon = WatchIcons.Play)
         }
@@ -248,32 +264,26 @@ fun RoomQueueSection(
                     item = item,
                     isCurrent = item.id == queue.currentQueueItemId,
                     isOwner = isOwner,
+                    busy = queueBusy,
                     canMoveUp = index > 0,
                     canMoveDown = index < queue.items.lastIndex,
                     onPlay = {
-                        scope.launch {
-                            runCatching {
+                        updateQueue {
                                 val response = repository.playQueueItem(roomId, playbackRevision, item.id)
                                 onQueueSelected(response)
-                                onQueueUpdated()
-                            }
-                                .onFailure { feedback = it.message }
                         }
                     },
                     onMove = { dir ->
-                        scope.launch {
-                            runCatching { repository.moveQueueItem(roomId, item.id, dir, queue.revision) }
-                                .onSuccess { onQueueUpdated() }
-                                .onFailure { feedback = it.message }
+                        updateQueue {
+                            repository.moveQueueItem(roomId, item.id, dir, queue.revision)
                         }
                     },
                     onRemove = {
-                        scope.launch {
-                            runCatching { repository.removeQueueItem(roomId, item.id, queue.revision) }
-                                .onSuccess { onQueueUpdated() }
-                                .onFailure { feedback = it.message }
+                        updateQueue {
+                            repository.removeQueueItem(roomId, item.id, queue.revision)
                         }
                     },
+                    onCatalogError = { queueError = "No app can open this catalog page." },
                 )
             }
         }

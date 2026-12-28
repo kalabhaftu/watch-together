@@ -114,9 +114,10 @@ fun PrivateMediaPlayerScreen(
     } }
     val audioOnly by audioOnlyPlayback.state.collectAsState()
     val history = remember(assetId, accountId, repository) { PrivatePlaybackHistoryRecorder(repository, accountId, assetId, title) }
-    var baseUrl by remember(assetId) { mutableStateOf<String?>(null) }
+    val source = rememberPrivateLibraryPlaybackAvailability(assetId, repository)
     var usingHls by remember(assetId) { mutableStateOf(false) }
-    var renditions by remember(assetId) { mutableStateOf<List<Int>>(emptyList()) }
+    var hasLoadedSource by remember(assetId) { mutableStateOf(false) }
+    val renditions = source.renditions
     var quality by remember(assetId) { mutableStateOf<Int?>(null) }
     var qualityOverridden by remember(assetId) { mutableStateOf(false) }
     var accountQualityMode by remember(assetId) { mutableStateOf("auto") }
@@ -222,8 +223,7 @@ fun PrivateMediaPlayerScreen(
         audioOnlyPlayback.applyAccountPreference(!qualityOverridden && accountQualityMode == "audio-only")
     }
 
-    fun loadSource(hls: Boolean, start: Long, play: Boolean) {
-        val base = baseUrl ?: return
+    fun loadSource(base: String, hls: Boolean, start: Long, play: Boolean) {
         if (automaticAudio.resetSource()) {
             qualityOverridden = false
             quality = null
@@ -240,6 +240,7 @@ fun PrivateMediaPlayerScreen(
         player.setMediaItem(item, start.coerceIn(0L, 604_800_000L))
         player.prepare()
         player.playWhenReady = play
+        hasLoadedSource = true
     }
 
     DisposableEffect(player, history) {
@@ -250,7 +251,10 @@ fun PrivateMediaPlayerScreen(
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
-                if (playbackState == Player.STATE_READY) audioOnlyPlayback.onReady()
+                if (playbackState == Player.STATE_READY) {
+                    audioOnlyPlayback.onReady()
+                    error = null
+                }
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -270,8 +274,9 @@ fun PrivateMediaPlayerScreen(
                     audioOnlyPlayback.suppressAccountPreference()
                     audioOnlyPlayback.exit()
                 } else if (usingHls) {
-                    error = "Adaptive playback failed. Switching to the original video."
-                    loadSource(false, player.currentPosition, player.playWhenReady)
+                    error = if (source.originalPlayable) "Adaptive playback failed. Switching to the original video."
+                        else "Adaptive playback failed. The original format is unavailable for playback."
+                    source.disableHls()
                 } else {
                     error = "Unable to play this video. Try again."
                 }
@@ -296,21 +301,28 @@ fun PrivateMediaPlayerScreen(
         }
     }
 
-    LaunchedEffect(player, reload) {
-        error = null
-        try {
-            baseUrl = http.url("/media-library/${assetId.lowercase()}")
-        } catch (e: com.watch.app.core.network.ApiException) {
-            error = e.message
-            return@LaunchedEffect
-        }
-        val status = withTimeoutOrNull(4_000L) { runCatching { repository.getProcessing(assetId) }.getOrNull() }
-        renditions = if (status?.job?.state == "ready") status.renditions.map { it.height }.filter { it > 0 }.distinct().sortedDescending() else emptyList()
+    LaunchedEffect(assetId, http) {
         val settings = withTimeoutOrNull(4_000L) { runCatching { http.get<AccountSettingsResponse>("/auth/settings") }.getOrNull() }
         accountQualityMode = settings?.settings?.dataSaverMode ?: "auto"
-        quality = null
-        qualityOverridden = false
-        loadSource(renditions.isNotEmpty(), if (reload == 0L) initialPositionMs else player.currentPosition, true)
+    }
+
+    val selectedSource = when {
+        source.useHls -> 1
+        source.originalPlayable -> 2
+        else -> 0
+    }
+    LaunchedEffect(player, selectedSource, reload) {
+        if (selectedSource == 0) return@LaunchedEffect
+        try {
+            val base = http.url("/media-library/${assetId.lowercase()}")
+            val start = if (hasLoadedSource) player.currentPosition else initialPositionMs
+            val play = if (hasLoadedSource) player.playWhenReady else true
+            loadSource(base, selectedSource == 1, start, play)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            error = e.message ?: "Unable to load this video."
+        }
     }
 
     LaunchedEffect(player, history) {
@@ -327,6 +339,13 @@ fun PrivateMediaPlayerScreen(
     ) {
         TextButton(onClick = onBack) { Text("Back to library") }
         Text(title, style = MaterialTheme.typography.titleLarge)
+        Text(when {
+            source.useHls -> "Playback quality adapts to your connection."
+            source.originalPlayable -> "Playing the original upload."
+            source.processing == PrivateProcessingState.ACTIVE -> "Preparing playback versions for this video."
+            source.processing == PrivateProcessingState.CHECKING -> "Checking playback availability…"
+            else -> "No playable version is available. Check video processing in your library."
+        }, style = MaterialTheme.typography.bodySmall)
         Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
             AndroidView(
                 factory = { ctx -> PlayerView(ctx).apply { this.player = player; useController = true } },
@@ -349,9 +368,15 @@ fun PrivateMediaPlayerScreen(
         }
         if (error != null) {
             WatchBanner(message = error!!, isError = true)
-            TextButton(onClick = { reload += 1 }) { Text("Retry playback") }
         }
-        if (usingHls) {
+        if (source.hlsDisabled || error != null || (!source.useHls && !source.originalPlayable && source.processing != PrivateProcessingState.CHECKING)) {
+            TextButton(onClick = {
+                error = null
+                source.retry()
+                reload += 1
+            }) { Text(if (source.hlsDisabled) "Retry adaptive playback" else "Retry playback") }
+        }
+        if (usingHls && source.useHls) {
             Text("Playback quality", style = MaterialTheme.typography.titleSmall)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                 FilterChip(selected = !qualityOverridden && !audioOnly.active, onClick = { useAccountQuality() }, label = { Text("Account") })

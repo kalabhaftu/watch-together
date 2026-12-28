@@ -35,6 +35,7 @@ class WatchSseClient(private val httpClient: WatchHttpClient) {
         scope: CoroutineScope,
         path: String,
         onState: (SseConnectionState) -> Unit,
+        onAccessDenied: () -> Unit = {},
         onEvent: (SseEvent) -> Unit,
     ): Job = scope.launch(Dispatchers.IO) {
         var backoffMs = 1_000L
@@ -55,7 +56,10 @@ class WatchSseClient(private val httpClient: WatchHttpClient) {
                         continuation.invokeOnCancellation { call.cancel() }
                         val result = runCatching {
                             call.execute().use { response ->
-                                if (response.code in setOf(401, 403, 404)) return@use true
+                                if (response.code in setOf(401, 403, 404)) {
+                                    onAccessDenied()
+                                    return@use true
+                                }
                                 if (!response.isSuccessful) throw ApiException(response.code, null, "SSE connection failed.")
                                 onState(SseConnectionState.CONNECTED)
                                 connectedAt = SystemClock.elapsedRealtime()

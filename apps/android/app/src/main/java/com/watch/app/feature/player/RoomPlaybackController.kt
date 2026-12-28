@@ -55,6 +55,7 @@ data class PlayerUiState(
     val positionMs: Long = 0L,
     val durationMs: Long = 0L,
     val isSeekable: Boolean = false,
+    val isLive: Boolean = false,
     val isPlayingLocal: Boolean = false,
     val subtitleCues: List<SubtitleCue> = emptyList(),
     val subtitleFileName: String? = null,
@@ -124,6 +125,7 @@ class RoomPlaybackController(
     )
 
     private var loadedSourceKey: String? = null
+    private var pendingSeekOnReady = false
     private var roomHlsFallbackAttempted = false
     private val clockEstimate = PlaybackClockEstimate()
     private val completion = RoomPlaybackCompletionCoordinator(
@@ -235,6 +237,7 @@ class RoomPlaybackController(
             durationMs = if (changed) 0 else _state.value.durationMs,
             nativeInfo = if (changed) null else _state.value.nativeInfo,
             isSeekable = if (changed) false else _state.value.isSeekable,
+            isLive = if (changed) false else _state.value.isLive,
             subtitleCues = if (changed) emptyList() else _state.value.subtitleCues,
             subtitleFileName = if (changed) null else _state.value.subtitleFileName,
             sharedSubtitleId = if (changed) null else _state.value.sharedSubtitleId,
@@ -249,6 +252,7 @@ class RoomPlaybackController(
 
         if (changed) {
             eligibilityJob?.cancel()
+            pendingSeekOnReady = false
             loadedSourceKey = nextKey
             roomHlsFallbackAttempted = false
             audioOnly.reset()
@@ -690,12 +694,14 @@ class RoomPlaybackController(
             return
         }
         val position = exoPlayer.currentPosition.coerceAtLeast(0L)
-        val duration = exoPlayer.duration.takeIf { it > 0 } ?: 0L
+        val live = exoPlayer.isCurrentMediaItemLive
+        val duration = if (live) 0L else exoPlayer.duration.takeIf { it > 0 } ?: 0L
         _state.value = state.copy(
-            positionMs = position,
+            positionMs = if (live) 0L else position,
             durationMs = duration,
+            isLive = live,
             nativeInfo = diagnostics.read(),
-            isSeekable = exoPlayer.isCurrentMediaItemSeekable && !exoPlayer.isCurrentMediaItemLive,
+            isSeekable = exoPlayer.isCurrentMediaItemSeekable && !live && duration > 0,
         )
         syncExoToSnapshot(forceSeek = false)
         history.record(state.snapshot, position, duration)
@@ -704,22 +710,42 @@ class RoomPlaybackController(
     private fun syncExoToSnapshot(forceSeek: Boolean) {
         val snap = _state.value.snapshot ?: return
         if (!_state.value.userLoadedCurrentSource || _state.value.youTubeVideoId != null || _state.value.embeddedUrl != null) return
+        if (forceSeek) pendingSeekOnReady = true
         if (exoPlayer.playbackState == Player.STATE_IDLE) return
 
         exoPlayer.repeatMode = if (snap.loop) Player.REPEAT_MODE_ONE else Player.REPEAT_MODE_OFF
 
+        val live = exoPlayer.isCurrentMediaItemLive
+        if (live) {
+            // Live windows move independently on each device. Resume at the default live edge.
+            if (snap.isPlaying && (pendingSeekOnReady || !exoPlayer.playWhenReady) && !exoPlayer.currentTimeline.isEmpty) {
+                exoPlayer.seekToDefaultPosition()
+            }
+            pendingSeekOnReady = false
+            if (snap.isPlaying != exoPlayer.playWhenReady) exoPlayer.playWhenReady = snap.isPlaying
+            return
+        }
+
         var target = PlaybackSyncClock.expectedPositionMs(snap, _state.value.serverOffsetMs)
         val dur = exoPlayer.duration
+        val canSeek = exoPlayer.isCurrentMediaItemSeekable && dur > 0
+        if (!canSeek) {
+            // Wait for the timeline before applying an initial VOD seek. Unknown-duration
+            // streams must never receive an unbounded room-clock position.
+            if (snap.isPlaying != exoPlayer.playWhenReady) exoPlayer.playWhenReady = snap.isPlaying
+            return
+        }
         if (snap.loop && dur > 0) target %= dur
         if (dur > 0) {
-            if (exoPlayer.playbackState == Player.STATE_ENDED && snap.isPlaying && !forceSeek &&
+            if (exoPlayer.playbackState == Player.STATE_ENDED && snap.isPlaying && !pendingSeekOnReady &&
                 target >= (dur - 1_250L).coerceAtLeast(0L)) return
             target = target.coerceAtMost(if (snap.isPlaying) (dur - 50L).coerceAtLeast(0L) else dur)
         }
 
         val drift = target - exoPlayer.currentPosition
         when {
-            forceSeek || abs(drift) > 1_250L -> {
+            pendingSeekOnReady || abs(drift) > 1_250L -> {
+                pendingSeekOnReady = false
                 exoPlayer.seekTo(target)
                 exoPlayer.playbackParameters = PlaybackParameters(snap.playbackRate.toFloat())
             }

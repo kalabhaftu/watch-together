@@ -3,6 +3,7 @@ package com.watch.app.feature.notifications
 import com.watch.app.core.network.WatchHttpClient
 import com.watch.app.core.network.ApiException
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.json.JsonObject
 
 @Serializable
 data class ApiNotificationActor(
@@ -42,35 +43,6 @@ private data class ApiMarkAllReadResponse(
     val updatedCount: Int = 0,
 )
 
-@Serializable
-data class ApiNotificationPreferences(
-    val friendRequests: Boolean = true,
-    val directMessages: Boolean = true,
-    val roomMentions: Boolean = true,
-    val roomInvitations: Boolean = true,
-)
-
-@Serializable
-private data class ApiNotificationPreferencesResponse(
-    val preferences: ApiNotificationPreferences,
-)
-
-@Serializable
-data class ApiNotificationPreferencesPatch(
-    val friendRequests: Boolean? = null,
-    val directMessages: Boolean? = null,
-    val roomMentions: Boolean? = null,
-    val roomInvitations: Boolean? = null,
-)
-
-@Serializable
-data class NotificationEventPreference(val enabled: Boolean)
-
-internal enum class NotificationEvent(val endpoint: String, val label: String) {
-    MEDIA_PROCESSING("media-processing-preference", "Media processing complete"),
-    ACCOUNT_SECURITY("account-security-preference", "Account security changes"),
-}
-
 class NotificationsRepository(private val http: WatchHttpClient) {
 
     suspend fun listNotifications(
@@ -104,17 +76,10 @@ class NotificationsRepository(private val http: WatchHttpClient) {
     }
 
     suspend fun getPreferences(): ApiNotificationPreferences =
-        http.get<ApiNotificationPreferencesResponse>("/notifications/preferences").preferences
+        readUnifiedNotificationPreferences(http.get<JsonObject>("/notifications/unified-preferences"))
 
     suspend fun updatePreferences(patch: ApiNotificationPreferencesPatch): ApiNotificationPreferences =
-        http.patchJson<ApiNotificationPreferencesPatch, ApiNotificationPreferencesResponse>(
-            "/notifications/preferences",
-            patch,
-        ).preferences
-
-    internal suspend fun getEventPreference(event: NotificationEvent): NotificationEventPreference =
-        http.get("/notifications/${event.endpoint}")
-
-    internal suspend fun updateEventPreference(event: NotificationEvent, enabled: Boolean): NotificationEventPreference =
-        http.patchJson("/notifications/${event.endpoint}", NotificationEventPreference(enabled))
+        readUnifiedNotificationPreferences(http.patchJson<JsonObject, JsonObject>(
+            "/notifications/unified-preferences", patch.toJson(),
+        ))
 }

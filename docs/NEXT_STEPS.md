@@ -1,5 +1,9 @@
 # Next steps
 
+**Android room recovery and mobile controls**
+
+Verify playback with an accessible supported stream and a private asset, then check room recovery with multiple accounts and native call media on devices.
+
 **Activity stage controls and piano**
 
 Check the activity toolbar at narrow and wide widths, play low and high piano notes across clients, and verify keyboard, touch and arcade controls in a room.

@@ -394,6 +394,18 @@ internal fun NotificationPreferencesCard(
                 enabled = !busy,
                 onCheckedChange = { onUpdate(ApiNotificationPreferencesPatch(roomInvitations = it)) },
             )
+            PreferenceToggleRow(
+                label = "Video processing",
+                checked = preferences.mediaProcessing,
+                enabled = !busy,
+                onCheckedChange = { onUpdate(ApiNotificationPreferencesPatch(mediaProcessing = it)) },
+            )
+            PreferenceToggleRow(
+                label = "Account security",
+                checked = preferences.accountSecurity,
+                enabled = !busy,
+                onCheckedChange = { onUpdate(ApiNotificationPreferencesPatch(accountSecurity = it)) },
+            )
         }
     }
 }

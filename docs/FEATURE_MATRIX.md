@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android room recovery and mobile controls**
+
+Android implements compact room controls, a responsive chat composer, queue reordering, notification preferences and private playback availability handling. Offline build, unit checks and lint passed. Room navigation was checked on a physical device. Live stream playback remains unverified after a network connection failure.
+
 **Activity stage controls and piano**
 
 Activity stages use compact toolbar actions on Web and desktop. Piano supports octave navigation across 88 notes on Web, desktop and Android. Web and desktop share the arcade board. Runtime layout and audio verification remain open.

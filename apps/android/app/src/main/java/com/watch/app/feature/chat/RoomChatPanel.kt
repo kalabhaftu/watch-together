@@ -53,7 +53,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
@@ -580,32 +579,19 @@ internal fun RoomChatPanel(
                 RoomMentionSuggestions(draftEditor, mentionMembers) { draft = it }
             }
             Box(Modifier.bringIntoViewRequester(composerPosition).padding(bottom = 8.dp)) {
-                MessageComposerFrame { interactionSource ->
-                    ComposerIconButton(
-                        WatchIcons.Paperclip, "Attach files", { attachLauncher.launch("*/*") },
-                        enabled = !sending && !attachments.busy && attachments.items.size < MAX_ROOM_ATTACHMENTS,
-                    )
-                    MessageDraftField(
-                        editor = draftEditor,
-                        onChange = { draft = it },
-                        interactionSource = interactionSource,
-                        label = "Message or @mention",
-                        maxLines = 3,
-                        modifier = Modifier.weight(1f).onFocusChanged { composerFocused = it.isFocused },
-                    )
-                    if (playbackAvailable) {
-                        ComposerIconButton(WatchIcons.TimeQuarter, "Include room playback time",
-                            { includePlaybackTime = !includePlaybackTime }, highlighted = includePlaybackTime)
-                    }
-                    ComposerEmojiButton { showEmojiBar = !showEmojiBar }
-                    ComposerIconButton(
-                        icon = WatchIcons.Sent,
-                        label = "Send message",
-                        onClick = ::sendCurrent,
-                        enabled = !sending && !attachments.busy && (draft.trim().isNotEmpty() || attachments.items.isNotEmpty()),
-                        send = true,
-                    )
-                }
+                RoomChatComposer(
+                    editor = draftEditor,
+                    onDraftChange = { draft = it },
+                    onFocusChanged = { composerFocused = it },
+                    onAttach = { attachLauncher.launch("*/*") },
+                    canAttach = !sending && !attachments.busy && attachments.items.size < MAX_ROOM_ATTACHMENTS,
+                    playbackAvailable = playbackAvailable,
+                    includePlaybackTime = includePlaybackTime,
+                    onPlaybackTimeChange = { includePlaybackTime = it },
+                    onEmoji = { showEmojiBar = !showEmojiBar },
+                    onSend = ::sendCurrent,
+                    canSend = !sending && !attachments.busy && (draft.trim().isNotEmpty() || attachments.items.isNotEmpty()),
+                )
             }
         }
     }
