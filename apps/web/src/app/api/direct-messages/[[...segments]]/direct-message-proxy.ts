@@ -1,3 +1,4 @@
+import { attachUpstreamRequestId } from '../../proxy-response-correlation';
 import { hasNonEmptyBodyStream } from '../../proxy-empty-body';
 import type { NextRequest } from 'next/server';
 import { buildApiUrl, requestOriginMatches } from '../../proxy-http';
@@ -82,44 +83,47 @@ export async function proxyDirectMessagesRequest(request: NextRequest, context: 
   } catch {
     return errorResponse(503);
   }
-  if (!upstream.ok) {
-    const conflictCode =
-      (route.kind === 'message-create' || route.kind === 'message-edit') && upstream.status === 409
-        ? await readDirectMessageConflictCode(upstream)
-        : null;
-    return errorResponse(upstream.status, upstream.headers.get('retry-after'), conflictCode);
-  }
+  const response = await (async () => {
+    if (!upstream.ok) {
+      const conflictCode =
+        (route.kind === 'message-create' || route.kind === 'message-edit') && upstream.status === 409
+          ? await readDirectMessageConflictCode(upstream)
+          : null;
+      return errorResponse(upstream.status, upstream.headers.get('retry-after'), conflictCode);
+    }
 
-  if (route.kind === 'typing-update' || route.kind === 'message-delete') {
-    await upstream.body?.cancel().catch(() => undefined);
-    return upstream.status === 204
-      ? new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } })
-      : errorResponse(502);
-  }
-  if (route.kind === 'account-events' || route.kind === 'conversation-events') {
-    const contentType = upstream.headers.get('content-type')?.toLowerCase() ?? '';
-    if (!contentType.startsWith('text/event-stream') || !upstream.body) {
+    if (route.kind === 'typing-update' || route.kind === 'message-delete') {
       await upstream.body?.cancel().catch(() => undefined);
+      return upstream.status === 204
+        ? new Response(null, { status: 204, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } })
+        : errorResponse(502);
+    }
+    if (route.kind === 'account-events' || route.kind === 'conversation-events') {
+      const contentType = upstream.headers.get('content-type')?.toLowerCase() ?? '';
+      if (!contentType.startsWith('text/event-stream') || !upstream.body) {
+        await upstream.body?.cancel().catch(() => undefined);
+        return errorResponse(502);
+      }
+      return new Response(upstream.body, {
+        status: upstream.status,
+        headers: {
+          'Cache-Control': 'no-cache, no-transform',
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'X-Accel-Buffering': 'no',
+          Vary: 'Cookie',
+        },
+      });
+    }
+
+    let payload: unknown;
+    try {
+      payload = await upstream.json();
+    } catch {
       return errorResponse(502);
     }
-    return new Response(upstream.body, {
-      status: upstream.status,
-      headers: {
-        'Cache-Control': 'no-cache, no-transform',
-        'Content-Type': 'text/event-stream; charset=utf-8',
-        'X-Accel-Buffering': 'no',
-        Vary: 'Cookie',
-      },
-    });
-  }
-
-  let payload: unknown;
-  try {
-    payload = await upstream.json();
-  } catch {
-    return errorResponse(502);
-  }
-  return shapeUpstreamResponse(route, payload, upstream.status);
+    return shapeUpstreamResponse(route, payload, upstream.status);
+  })();
+  return attachUpstreamRequestId(upstream, response);
 }
 
 async function readDirectMessageConflictCode(response: Response): Promise<string | null> {

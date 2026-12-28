@@ -2,6 +2,7 @@ import { NextRequest } from 'next/server';
 import { AuthProxyRequestError, readAuthProxyRequestBody, readAuthSessionCookies } from '@/lib/auth/proxy-request';
 import { authProxyJson, normalizeAuthUpstreamResponse } from '@/lib/auth/proxy-response';
 import { buildApiUrl, isSameOriginWrite, requestOriginMatches } from '../../proxy-http';
+import { attachUpstreamRequestId } from '../../proxy-response-correlation';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -102,5 +103,5 @@ async function proxy(request: NextRequest, context: { params: Promise<{ action: 
     return authProxyJson({ message: 'The account service could not be reached. Try again shortly.' }, 503);
   }
 
-  return normalizeAuthUpstreamResponse(action, upstream, request);
+  return attachUpstreamRequestId(upstream, await normalizeAuthUpstreamResponse(action, upstream, request));
 }

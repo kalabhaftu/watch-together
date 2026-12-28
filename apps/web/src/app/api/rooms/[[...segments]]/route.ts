@@ -1,3 +1,4 @@
+import { attachUpstreamRequestId } from '../../proxy-response-correlation';
 import { NextRequest, NextResponse } from 'next/server';
 import { buildApiUrl, isSameOriginWrite, ProxyBodyTooLargeError, proxyJson as json, readLimitedJson, readSessionCookie, requestOriginMatches, requestPublicOrigin } from '../../proxy-http';
 import { hasNonEmptyBodyStream, hasUnexpectedBody } from '../../proxy-empty-body';
@@ -210,68 +211,71 @@ async function proxy(request: NextRequest, context: RouteContext) {
     return genericError(503);
   }
 
-  if (
-    (route.kind === 'leave' && upstream.status === 204) ||
-    (route.kind === 'chat-typing' && upstream.status === 204) ||
-    (route.kind === 'chat-message-delete' && upstream.status === 204) ||
-    (route.kind === 'member-remove' && isRoomMemberRemovalSuccess(upstream.status)) ||
-    (route.kind === 'invite-revoke' && isRoomInviteRevocationSuccess(upstream.status)) ||
-    ((route.kind === 'ban-create' || route.kind === 'ban-delete') && isRoomBanMutationSuccess(upstream.status))
-  ) {
-    return new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } });
-  }
-  if (route.kind === 'member-remove') {
-    await upstream.body?.cancel().catch(() => undefined);
-    return genericError(upstream.ok ? 502 : upstream.status, upstream.headers.get('retry-after'));
-  }
-  if (route.kind === 'playback-events') {
-    const contentType = upstream.headers.get('content-type')?.toLowerCase() ?? '';
-    if (!upstream.ok || !contentType.startsWith('text/event-stream') || !upstream.body) {
+  const response = await (async () => {
+    if (
+      (route.kind === 'leave' && upstream.status === 204) ||
+      (route.kind === 'chat-typing' && upstream.status === 204) ||
+      (route.kind === 'chat-message-delete' && upstream.status === 204) ||
+      (route.kind === 'member-remove' && isRoomMemberRemovalSuccess(upstream.status)) ||
+      (route.kind === 'invite-revoke' && isRoomInviteRevocationSuccess(upstream.status)) ||
+      ((route.kind === 'ban-create' || route.kind === 'ban-delete') && isRoomBanMutationSuccess(upstream.status))
+    ) {
+      return new NextResponse(null, { status: 204, headers: { 'Cache-Control': 'no-store', Vary: 'Cookie' } });
+    }
+    if (route.kind === 'member-remove') {
       await upstream.body?.cancel().catch(() => undefined);
       return genericError(upstream.ok ? 502 : upstream.status, upstream.headers.get('retry-after'));
     }
-    return new NextResponse(upstream.body, {
-      status: upstream.status,
-      headers: {
-        'Cache-Control': 'no-cache, no-transform',
-        'Content-Type': 'text/event-stream; charset=utf-8',
-        'X-Accel-Buffering': 'no',
-        Vary: 'Cookie',
-      },
-    });
-  }
-  if (!upstream.ok) {
-    if (route.kind === 'join') {
-      const passwordError = await roomPasswordErrorResponse(upstream);
-      if (passwordError) return passwordError;
+    if (route.kind === 'playback-events') {
+      const contentType = upstream.headers.get('content-type')?.toLowerCase() ?? '';
+      if (!upstream.ok || !contentType.startsWith('text/event-stream') || !upstream.body) {
+        await upstream.body?.cancel().catch(() => undefined);
+        return genericError(upstream.ok ? 502 : upstream.status, upstream.headers.get('retry-after'));
+      }
+      return new NextResponse(upstream.body, {
+        status: upstream.status,
+        headers: {
+          'Cache-Control': 'no-cache, no-transform',
+          'Content-Type': 'text/event-stream; charset=utf-8',
+          'X-Accel-Buffering': 'no',
+          Vary: 'Cookie',
+        },
+      });
     }
-    return genericError(upstream.status, upstream.headers.get('retry-after'));
-  }
+    if (!upstream.ok) {
+      if (route.kind === 'join') {
+        const passwordError = await roomPasswordErrorResponse(upstream);
+        if (passwordError) return passwordError;
+      }
+      return genericError(upstream.status, upstream.headers.get('retry-after'));
+    }
 
-  let payload: unknown;
-  try {
-    payload = await upstream.json();
-  } catch {
-    return genericError(502);
-  }
+    let payload: unknown;
+    try {
+      payload = await upstream.json();
+    } catch {
+      return genericError(502);
+    }
 
-  const requestOrigin = requestPublicOrigin(request);
-  if (!requestOrigin) return genericError(502);
-  const normalizedPayload = readRoomJsonResponse(
-    route,
-    payload,
-    requestOrigin,
-    ownershipTargetId,
-    parsedQuery.value.responseMetadata.activityPagination,
-    favoriteExpected,
-    parsedQuery.value.responseMetadata.reactionMessageIds,
-    reactionExpected,
-    parsedQuery.value.responseMetadata.banPagination,
-    parsedQuery.value.responseMetadata.chatMessageIds,
-    playbackStreamTokenRequest,
-    playbackStreamStopRequest,
-  );
-  if (!normalizedPayload) return genericError(502);
-  if (route.kind === 'queue') return queueConditionalResponse(request, normalizedPayload, upstream.status);
-  return json(normalizedPayload, upstream.status);
+    const requestOrigin = requestPublicOrigin(request);
+    if (!requestOrigin) return genericError(502);
+    const normalizedPayload = readRoomJsonResponse(
+      route,
+      payload,
+      requestOrigin,
+      ownershipTargetId,
+      parsedQuery.value.responseMetadata.activityPagination,
+      favoriteExpected,
+      parsedQuery.value.responseMetadata.reactionMessageIds,
+      reactionExpected,
+      parsedQuery.value.responseMetadata.banPagination,
+      parsedQuery.value.responseMetadata.chatMessageIds,
+      playbackStreamTokenRequest,
+      playbackStreamStopRequest,
+    );
+    if (!normalizedPayload) return genericError(502);
+    if (route.kind === 'queue') return queueConditionalResponse(request, normalizedPayload, upstream.status);
+    return json(normalizedPayload, upstream.status);
+  })();
+  return attachUpstreamRequestId(upstream, response);
 }

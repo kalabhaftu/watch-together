@@ -1,3 +1,4 @@
+import { attachUpstreamRequestId } from '../proxy-response-correlation';
 import { readCallAwareNotificationPage, readCallAwareNotificationResponse } from '@/lib/direct-calls/notification-contract';
 import { readNotificationEventPreference } from '../../../../../../packages/contracts/notification-event-preference';
 import { hasUnexpectedBody } from '../proxy-empty-body';
@@ -153,21 +154,24 @@ export async function proxyNotifications(request: NextRequest, rawSegments: stri
   } catch {
     return errorResponse();
   }
-  if (!upstream.ok) return errorResponse(upstream.status, upstream.headers.get('retry-after'));
+  const response = await (async () => {
+    if (!upstream.ok) return errorResponse(upstream.status, upstream.headers.get('retry-after'));
 
-  let payload: unknown;
-  try {
-    payload = await upstream.json();
-  } catch {
-    return errorResponse(502);
-  }
+    let payload: unknown;
+    try {
+      payload = await upstream.json();
+    } catch {
+      return errorResponse(502);
+    }
 
-  const valid = route.kind === 'list'
-    ? ((route.path.includes('includeCalls=1') || route.path.includes('includeMedia=1') || route.path.includes('includeSecurity=1')) ? readCallAwareNotificationPage(payload) : readNotificationPage(payload))
-    : route.kind === 'mark-one'
-      ? readCallAwareNotificationResponse(payload)
-      : route.kind === 'read-all'
-        ? readNotificationsReadAllResponse(payload)
-        : route.kind === 'event-preference' ? readNotificationEventPreference(payload) : readNotificationPreferences(payload);
-  return valid ? proxyJson(valid, upstream.status) : errorResponse(502);
+    const valid = route.kind === 'list'
+      ? ((route.path.includes('includeCalls=1') || route.path.includes('includeMedia=1') || route.path.includes('includeSecurity=1')) ? readCallAwareNotificationPage(payload) : readNotificationPage(payload))
+      : route.kind === 'mark-one'
+        ? readCallAwareNotificationResponse(payload)
+        : route.kind === 'read-all'
+          ? readNotificationsReadAllResponse(payload)
+          : route.kind === 'event-preference' ? readNotificationEventPreference(payload) : readNotificationPreferences(payload);
+    return valid ? proxyJson(valid, upstream.status) : errorResponse(502);
+  })();
+  return attachUpstreamRequestId(upstream, response);
 }

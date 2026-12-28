@@ -1,5 +1,9 @@
 # Progress
 
+**Web request correlation**
+
+Account, room, direct-message and notification proxies relay validated API request IDs on normalized responses. Web typecheck, build and asset budgets passed. Live forwarding remains unverified. See [ADR 0221](decisions/0221-web-request-correlation.md).
+
 **HTTP request correlation**
 
 The API generates a request ID for each request and includes it in response headers and server-error events when available. API typecheck and build passed. Streaming headers and proxy propagation remain unverified. See [ADR 0220](decisions/0220-http-request-correlation.md).
