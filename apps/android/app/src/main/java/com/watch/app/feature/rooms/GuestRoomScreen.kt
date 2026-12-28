@@ -27,6 +27,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -65,12 +66,15 @@ import com.watch.app.feature.player.RoomEmbeddedPlayer
 import com.watch.app.feature.player.canEmbedRoomSource
 import com.watch.app.feature.player.isKnownRoomEmbed
 import com.watch.app.feature.player.YouTubePlayerStage
+import com.watch.app.feature.tours.ProductTourHost
+import com.watch.app.feature.tours.TourKind
+import com.watch.app.feature.tours.TourTarget
+import com.watch.app.feature.tours.tourTarget
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlin.math.abs
 
-@OptIn(UnstableApi::class)
 @Composable
 fun GuestRoomScreen(
     roomId: String,
@@ -79,6 +83,30 @@ fun GuestRoomScreen(
     onBackToLanding: () -> Unit,
     onPromotedToRoom: (String) -> Unit,
     onOpenLogin: () -> Unit,
+) {
+    var tourReplay by remember(roomId) { mutableIntStateOf(0) }
+    ProductTourHost(
+        kind = TourKind.GUEST_ROOM,
+        accountId = "guest-device",
+        roomId = roomId,
+        replayRequest = tourReplay,
+    ) {
+        GuestRoomContent(roomId, authRepository, httpClient, onBackToLanding, onPromotedToRoom, onOpenLogin) {
+            tourReplay++
+        }
+    }
+}
+
+@OptIn(UnstableApi::class)
+@Composable
+private fun GuestRoomContent(
+    roomId: String,
+    authRepository: AuthRepository,
+    httpClient: WatchHttpClient,
+    onBackToLanding: () -> Unit,
+    onPromotedToRoom: (String) -> Unit,
+    onOpenLogin: () -> Unit,
+    onReplayTour: () -> Unit,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -233,6 +261,7 @@ fun GuestRoomScreen(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .then(if (guestView != null) Modifier.tourTarget(TourTarget.GUEST_STAGE) else Modifier)
                     .aspectRatio(16f / 9f)
                     .clip(RoundedCornerShape(12.dp))
                     .background(Color(0xFF050505)),
@@ -326,7 +355,7 @@ fun GuestRoomScreen(
             }
             controlError?.let { WatchBanner(it, isError = true) }
 
-            WatchSurfaceCard {
+            WatchSurfaceCard(modifier = Modifier.tourTarget(TourTarget.GUEST_ACCOUNT)) {
                 Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Text("Chat, calls, and screen sharing", style = MaterialTheme.typography.titleMedium)
                     Text(
@@ -338,6 +367,11 @@ fun GuestRoomScreen(
                         text = "Use room features",
                         leadingIcon = WatchIcons.Message01,
                         onClick = { showPromoteDialog = true },
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                    WatchSecondaryButton(
+                        text = "Room guide",
+                        onClick = onReplayTour,
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }

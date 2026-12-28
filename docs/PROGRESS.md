@@ -1,5 +1,9 @@
 # Progress
 
+**Android guest room guide**
+
+Invited guests now see the same two-step room guide as Web after room access loads. They can skip it or replay it from the guest room. Offline assembly, unit checks and lint passed with 0 errors, and the APK installed on the Tecno. The device was locked, so guide interaction remains unverified.
+
 **Realtime handshake limits**
 
 Socket.IO now bounds Engine.IO connections before upgrade and times out incomplete namespace connections after 10 seconds. API typecheck and build passed. Runtime behavior remains unverified. See [ADR 0222](decisions/0222-room-socket-io.md).

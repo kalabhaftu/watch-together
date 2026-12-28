@@ -61,6 +61,7 @@ fun ProductTourHost(
     accountId: String,
     roomId: String? = null,
     enabled: Boolean = true,
+    replayRequest: Int = 0,
     content: @Composable () -> Unit,
 ) {
     val context = LocalContext.current
@@ -69,15 +70,17 @@ fun ProductTourHost(
     val steps = remember(kind) { tourSteps(kind) }
     var open by remember(kind, accountId, roomId) { mutableStateOf(false) }
     var step by remember(kind, accountId, roomId) { mutableIntStateOf(0) }
+    var handledReplay by remember(kind, accountId, roomId) { mutableIntStateOf(0) }
     var rootBounds by remember { mutableStateOf(Rect.Zero) }
 
-    LaunchedEffect(kind, accountId, roomId, enabled) {
+    LaunchedEffect(kind, accountId, roomId, enabled, replayRequest) {
         open = false
         if (enabled && accountId.isNotBlank()) {
             snapshotFlow { targets.bounds[steps.first().target] }
                 .first { it != null && it.width > 0 && it.height > 0 }
             if (kind == TourKind.ROOM && roomId != null) preferences.rememberRoom(accountId, roomId)
-            val replay = preferences.consumeReplay(accountId, kind)
+            val replay = preferences.consumeReplay(accountId, kind) || replayRequest != handledReplay
+            handledReplay = replayRequest
             if (replay || !preferences.hasSeen(accountId, kind)) {
                 step = 0
                 open = true

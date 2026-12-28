@@ -2,7 +2,7 @@ package com.watch.app.feature.tours
 
 import android.content.Context
 
-enum class TourKind { HOME, ROOM }
+enum class TourKind { HOME, ROOM, GUEST_ROOM }
 
 /** Device-local onboarding state, scoped to the signed-in account. */
 class TourPreferences(context: Context) {

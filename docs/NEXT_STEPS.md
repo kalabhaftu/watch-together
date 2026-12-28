@@ -1,5 +1,9 @@
 # Next steps
 
+**Android guest room guide**
+
+Verify first entry, skipping, scrolling to the account card and replay on an unlocked device.
+
 **Android performance diagnostics**
 
 Check frame reports, stopping measurement and foreground lifecycle on an unlocked device.
