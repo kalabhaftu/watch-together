@@ -1,5 +1,9 @@
 # Next steps
 
+**CI builds**
+
+Review the first GitHub workflow runs and resolve any platform build or security findings. Signed releases require separate configuration. See [CI](CI.md).
+
 **API documentation**
 
 Extend request, response and query schemas for remaining operations alongside feature work. Streaming responses need additional descriptions. See [ADR 0209](decisions/0209-generated-openapi.md).
@@ -8,13 +12,13 @@ Extend request, response and query schemas for remaining operations alongside fe
 
 Interactive verification of media and security alerts and export v9 remains open. See [ADR 0208](decisions/0208-desktop-notification-parity.md).
 
-**Room chat retention**
-
-Apply migration 0095 before enabling the optional retention setting. Verify reported-message preservation and attachment cleanup in an isolated environment. See [ADR 0206](decisions/0206-room-chat-retention.md).
-
 **Android push delivery**
 
 Configure matching Firebase client and server settings and apply migration 0094. Verify delivery, token rotation and sign-out cleanup on a device. See [ADR 0207](decisions/0207-android-push-backend.md).
+
+**Room chat retention**
+
+Apply migration 0095 before enabling the optional retention setting. Verify reported-message preservation and attachment cleanup in an isolated environment. See [ADR 0206](decisions/0206-room-chat-retention.md).
 
 **Operational retention**
 

@@ -1,5 +1,9 @@
 # Remaining work
 
+**CI builds**
+
+Verify the new workflows on GitHub. Rust formatting enforcement and signed release workflows remain open. See [CI](CI.md).
+
 **API documentation**
 
 Complete schema coverage for remaining operations, including streaming and query parameters. Route discovery is available. See [ADR 0209](decisions/0209-generated-openapi.md).
@@ -8,13 +12,13 @@ Complete schema coverage for remaining operations, including streaming and query
 
 Verify the new alert navigation, preference controls and export v9 in the desktop client. See [ADR 0208](decisions/0208-desktop-notification-parity.md).
 
-**Room chat retention**
-
-Verify expiry, report races, attachment cleanup and live invalidation with migration 0095 in an isolated environment. Direct-message retention remains outside this setting. See [ADR 0206](decisions/0206-room-chat-retention.md).
-
 **Android push delivery**
 
 Native registration and authenticated refresh handling are in source. Configure Firebase and verify live delivery, token rotation and account switching. See [ADR 0207](decisions/0207-android-push-backend.md).
+
+**Room chat retention**
+
+Verify expiry, report races, attachment cleanup and live invalidation with migration 0095 in an isolated environment. Direct-message retention remains outside this setting. See [ADR 0206](decisions/0206-room-chat-retention.md).
 
 **Operational retention**
 

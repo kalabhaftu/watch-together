@@ -35,7 +35,7 @@ The API listens at `http://127.0.0.1:3001`, and the web app at `http://localhost
 
 ## Status and contributing
 
-Start with [progress](docs/PROGRESS.md), [next steps](docs/NEXT_STEPS.md), and [blockers](docs/BLOCKERS.md). See [contributing](CONTRIBUTING.md) and [security](SECURITY.md). No screenshots or performance claims are available yet. Production deployment is not ready.
+Start with [progress](docs/PROGRESS.md), [next steps](docs/NEXT_STEPS.md), and [blockers](docs/BLOCKERS.md). See [CI and build workflows](docs/CI.md), [contributing](CONTRIBUTING.md) and [security](SECURITY.md). No screenshots or performance claims are available yet. Production deployment is not ready.
 
 ## Optional private GitHub remote
 

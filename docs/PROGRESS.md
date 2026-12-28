@@ -1,5 +1,9 @@
 # Progress
 
+**Platform CI builds**
+
+Path-filtered Web/API, Windows desktop, Android and container build workflows are in source. Security checks cover pnpm advisories and Git history secrets. GitHub execution remains unverified. See [CI](CI.md) and [ADR 0210](decisions/0210-platform-ci-builds.md).
+
 **Android selected files**
 
 Room and direct-message attachments and library subtitle files are read with size limits. Offline assembly, unit checks and lint passed, and the APK installed. File-picker interaction remains unverified.
@@ -12,13 +16,13 @@ The API publishes OpenAPI 3.0 from Nest route metadata at `/openapi.json`. Selec
 
 Desktop source supports media and account-security alerts, independent preferences and export v9. The production build and offline Cargo check passed. Interactive behavior remains unverified. See [ADR 0208](decisions/0208-desktop-notification-parity.md).
 
-**Room chat retention settings**
-
-Optional API retention soft-deletes old unreported room messages, cleans up attachments and invalidates room views. It defaults to disabled. Typecheck and Drizzle consistency passed. Runtime cleanup remains unverified. See [ADR 0206](decisions/0206-room-chat-retention.md).
-
 **Android push backend**
 
 The API supports optional FCM delivery with encrypted device tokens and a transactional outbox. Android now registers with the signed-in account and fetches notification content after generic push hints. Offline assembly, unit checks and lint passed with 52 warnings and no errors. The APK installed on the Tecno. Live delivery remains unverified. See [ADR 0207](decisions/0207-android-push-backend.md).
+
+**Room chat retention settings**
+
+Optional API retention soft-deletes old unreported room messages, cleans up attachments and invalidates room views. It defaults to disabled. Typecheck and Drizzle consistency passed. Runtime cleanup remains unverified. See [ADR 0206](decisions/0206-room-chat-retention.md).
 
 **Operational retention settings**
 

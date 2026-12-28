@@ -1,14 +1,16 @@
 # Feature matrix
 
+**CI:** Platform build and security workflows are configured without publishing. GitHub execution and signed releases remain unverified. See [CI](CI.md).
+
 **Android selected files:** Room and direct-message attachments and library subtitle files are read with size limits. Offline assembly, unit checks and lint passed, and the APK installed. File-picker interaction remains unverified.
 
 **OpenAPI:** The API generates route documentation with cookie security and selected schemas. Build and local document inspection passed. Remaining schema coverage is partial. See [ADR 0209](decisions/0209-generated-openapi.md).
 
 **Desktop notifications:** Media and security alerts, preferences and export v9 are implemented in source. Build and offline Cargo check passed; interactive behavior remains unverified. See [ADR 0208](decisions/0208-desktop-notification-parity.md).
 
-**Room chat retention:** Optional configured expiry preserves reported messages and message sequence tombstones. It defaults to disabled. Typecheck and migration consistency passed. Runtime cleanup remains unverified. See [ADR 0206](decisions/0206-room-chat-retention.md).
-
 **Android push backend:** Optional FCM delivery and authenticated Android registration are in source. The app fetches content through its current session and attempts token removal on sign-out. Offline Android assembly, unit checks and lint passed. Live delivery requires Firebase configuration and remains unverified. See [ADR 0207](decisions/0207-android-push-backend.md).
+
+**Room chat retention:** Optional configured expiry preserves reported messages and message sequence tombstones. It defaults to disabled. Typecheck and migration consistency passed. Runtime cleanup remains unverified. See [ADR 0206](decisions/0206-room-chat-retention.md).
 
 **Operational retention:** Terminal email and push outbox cleanup is configurable from 1 to 365 days, defaulting to 30. Pending jobs and user content are excluded. API build and typecheck passed. Runtime cleanup remains unverified. See [ADR 0205](decisions/0205-operational-outbox-retention.md).
 

@@ -1,5 +1,9 @@
 # API setup
 
+## OpenAPI
+
+The API serves its generated OpenAPI document at `GET /openapi.json`. Route coverage comes from Nest metadata. Some request, response and query schemas are still partial. See [ADR 0209](decisions/0209-generated-openapi.md).
+
 ## Optional Android push
 
 Apply migration 0094. Set `FCM_SERVICE_ACCOUNT_FILE` to an absolute path to a protected Firebase service-account JSON file. Set `FCM_TOKEN_ENCRYPTION_KEY` to 32 random bytes encoded as unpadded base64url. Keep both on the API host. The service account needs permission to send FCM messages. Missing or invalid configuration disables Android push while other features remain available.
@@ -19,8 +23,6 @@ The API soft-deletes up to 100 messages per minute, preserving sequence tombston
 Set `AUTH_EMAIL_OUTBOX_RETENTION_DAYS` and `PUSH_OUTBOX_RETENTION_DAYS` to integers from 1 to 365. Both default to 30 days. Invalid values stop API initialization. Restart the API after changing them.
 
 Cleanup removes only delivered or failed outbox rows older than the configured period, measured from creation. Pending jobs remain available for delivery. Cleanup runs in batches of 500 and retries on later polls. These settings do not delete messages, media, accounts or in-app notifications.
-
-The optional API-only `ADMIN_USER_IDS` setting accepts comma-separated account UUIDs for the read-only `/admin` overview. Missing or malformed values deny access. Each account must be verified, non-guest and active. Restart the API after changing the list. See [ADR 0090](decisions/0090-restricted-admin-overview.md).
 
 The optional API-only `ADMIN_USER_IDS` setting accepts comma-separated account UUIDs for the read-only `/admin` overview. Missing or malformed values deny access. Each account must be verified, non-guest and active. Restart the API after changing the list. See [ADR 0090](decisions/0090-restricted-admin-overview.md).
 
