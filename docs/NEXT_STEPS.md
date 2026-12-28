@@ -1,5 +1,9 @@
 # Next steps
 
+**Adaptive room toolbar labels**
+
+Review the room toolbar during a call at the browser zoom in use. See [ADR 0265](decisions/0265-adaptive-room-toolbar-labels.md).
+
 **Room toolbar and catalog artwork**
 
 Manually review the room toolbar with an active call at narrow and wide widths, and check catalog loading on a slow connection. See [ADR 0264](decisions/0264-room-toolbar-and-catalog-artwork.md).

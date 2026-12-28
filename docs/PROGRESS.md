@@ -1,5 +1,9 @@
 # Progress
 
+**Adaptive room toolbar labels**
+
+Desktop room stage buttons retain their names, with shorter labels during space-constrained calls and icons on narrow phones. Fullscreen retains its reserved space. See [ADR 0265](decisions/0265-adaptive-room-toolbar-labels.md).
+
 **Room toolbar and catalog artwork**
 
 Room fullscreen controls now retain their top-row position when call and stage controls wrap. Web and desktop catalog illustrations use responsive, lazy-loaded WebP assets. Typechecks and representative visual review passed. See [ADR 0264](decisions/0264-room-toolbar-and-catalog-artwork.md).

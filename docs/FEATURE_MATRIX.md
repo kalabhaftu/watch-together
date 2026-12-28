@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Adaptive room toolbar labels**
+
+Web room stage controls use responsive full, short and phone icon labels. See [ADR 0265](decisions/0265-adaptive-room-toolbar-labels.md).
+
 **Room toolbar and catalog artwork**
 
 Web room toolbar reserves fullscreen space. Web and desktop catalog artwork uses 480px and 1200px WebP variants with lazy loading. See [ADR 0264](decisions/0264-room-toolbar-and-catalog-artwork.md).

@@ -330,19 +330,22 @@ function RoomWorkspaceLayout({
                 <button type="button" aria-label="Sharing guide" title="Sharing guide"
                   aria-pressed={stageView === 'guide'} onClick={() => selectStage('guide')}>
                   <HugeiconsIcon icon={Video01Icon} size={16} aria-hidden />
-                  <span className="stage-control-label">Sharing guide</span>
+                  <span className="stage-control-label stage-label-full">Sharing guide</span>
+                  <span className="stage-control-label stage-label-short">Guide</span>
                 </button>
               )}
               <button type="button" aria-label={`Call media (${callMediaCount})`} title="Call media"
                 aria-pressed={stageView === 'call'} onClick={() => selectStage('call')}>
                 <HugeiconsIcon icon={Video01Icon} size={16} aria-hidden />
-                <span className="stage-control-label">Call media{callMediaCount > 0 ? ` · ${callMediaCount}` : ''}</span>
+                <span className="stage-control-label stage-label-full">Call media{callMediaCount > 0 ? ` · ${callMediaCount}` : ''}</span>
+                <span className="stage-control-label stage-label-short">Call{callMediaCount > 0 ? ` · ${callMediaCount}` : ''}</span>
                 {callMediaCount > 0 && <span className="stage-compact-count" aria-hidden>{callMediaCount}</span>}
               </button>
               <button type="button" aria-label="Virtual browser" title="Virtual browser"
                 aria-pressed={stageView === 'browser'} onClick={() => selectStage('browser')}>
                 <HugeiconsIcon icon={BrowserIcon} size={16} aria-hidden />
-                <span className="stage-control-label">Virtual browser</span>
+                <span className="stage-control-label stage-label-full">Virtual browser</span>
+                <span className="stage-control-label stage-label-short">Browser</span>
               </button>
             </div>
           </div>

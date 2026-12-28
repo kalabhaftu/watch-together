@@ -1,5 +1,9 @@
 # Remaining work
 
+**Adaptive room toolbar labels**
+
+The live room toolbar can be reviewed at the current browser zoom. Source checks and representative layout review passed. See [ADR 0265](decisions/0265-adaptive-room-toolbar-labels.md).
+
 **Room toolbar and catalog artwork**
 
 Manual review remains useful for the live room toolbar and catalog loading on a slow connection. Source checks and representative visual review passed. See [ADR 0264](decisions/0264-room-toolbar-and-catalog-artwork.md).

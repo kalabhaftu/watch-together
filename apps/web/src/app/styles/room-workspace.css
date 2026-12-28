@@ -557,20 +557,33 @@ body:has(.room-tools-dialog[open]) { overflow:hidden; }
 .room-toolbar-actions { display:flex; align-items:center; gap:8px; }
 .room-toolbar-activity { grid-column:1 / -1; min-width:0; }
 .room-toolbar-activity:empty { display:none; }
-.stage-compact-indicator, .stage-compact-count { display:none; }
-@container (max-width:1250px) {
-  .room-toolbar .room-stage-switch > button { position:relative; }
-  .stage-compact-indicator {
-    display:block; position:absolute; top:6px; right:6px;
-    width:6px; height:6px; border-radius:50%; background:var(--watch-color-success, #65d69e);
+/* Keep labels on desktop and shorten only the longer names as space tightens. */
+.stage-compact-indicator, .stage-compact-count, .stage-label-short { display:none; }
+@container (max-width:1100px) {
+  .room-toolbar .stage-label-full { display:none; }
+  .room-toolbar .stage-label-short { display:inline; }
+  .room-toolbar .room-stage-switch > button { padding-inline:8px; }
+}
+/* Without an active call, the full labels fit at more desktop widths. */
+@container (min-width:760px) and (max-width:1100px) {
+  .room-toolbar:not(:has([aria-label='Call controls'])) .stage-label-full { display:inline; }
+  .room-toolbar:not(:has([aria-label='Call controls'])) .stage-label-short { display:none; }
+}
+/* On phones the controls retain accessible names and native tooltips. */
+@media (max-width:600px) {
+  @container (max-width:480px) {
+    .room-toolbar .stage-control-label { display:none; }
+    .room-toolbar .room-stage-switch > button { position:relative; min-width:44px; padding-inline:8px; }
+    .stage-compact-indicator {
+      display:block; position:absolute; top:6px; right:6px;
+      width:6px; height:6px; border-radius:50%; background:var(--watch-color-success, #65d69e);
+    }
+    .stage-compact-count {
+      display:grid; place-items:center; position:absolute; top:3px; right:3px;
+      min-width:15px; height:15px; padding:0 3px; border-radius:999px;
+      background:var(--watch-color-elevated); color:var(--watch-color-text-primary); font-size:10px; line-height:1;
+    }
   }
-  .stage-compact-count {
-    display:grid; place-items:center; position:absolute; top:3px; right:3px;
-    min-width:15px; height:15px; padding:0 3px; border-radius:999px;
-    background:var(--watch-color-elevated); color:var(--watch-color-text-primary); font-size:10px; line-height:1;
-  }
-  .room-toolbar .stage-control-label { display:none; }
-  .room-toolbar .room-stage-switch > button { min-width:44px; padding-inline:8px; }
 }
 @container (max-width:520px) {
   .room-toolbar-main { justify-content:flex-start; }
