@@ -3,6 +3,14 @@ import type { NextConfig } from 'next';
 const nextConfig: NextConfig = {
   devIndicators: false,
   poweredByHeader: false,
+  webpack(config, { isServer }) {
+    config.resolve.extensionAlias = {
+      ...config.resolve.extensionAlias,
+      '.js': ['.ts', '.tsx', '.js'],
+    };
+    if (!isServer) config.resolve.mainFields = ['browser', 'module', 'main'];
+    return config;
+  },
   async rewrites() {
     // Production terminates WebSocket upgrades at the reverse proxy.
     if (process.env.NODE_ENV !== 'development') return [];
