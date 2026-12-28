@@ -1,7 +1,7 @@
 import type { CloudFleetConfiguration } from './cloud-fleet-config.js';
 import type { CloudFleetProvider, CloudFleetVm } from './cloud-fleet-provider.js';
 import { cloudId, cloudList, cloudObject, cloudRequest, CloudHttpError, managedCloudName, numericImage } from './cloud-fleet-http.js';
-import { cloudBootstrapNetworkId, privateBootstrapIp } from './cloud-bootstrap-network.js';
+import { privateBootstrapIp } from './cloud-bootstrap-network.js';
 
 const BASE = 'https://api.hetzner.cloud/v1/servers';
 const LABEL = 'watch-sb-fleet';
@@ -27,7 +27,7 @@ export class HetznerFleetProvider implements CloudFleetProvider {
   }
   async create(name: string, userData?: string): Promise<CloudFleetVm> {
     managedCloudName(name, this.config.fleetId);
-    const network = userData ? Number(cloudBootstrapNetworkId('hetzner')) : undefined;
+    const network = userData ? Number(this.config.networkId) : undefined;
     const response = cloudObject(await cloudRequest(BASE, this.auth, 'POST', {
       name, location: this.config.region, server_type: this.config.size, image: numericImage(this.config.image),
       ssh_keys: this.config.sshKeys.map(Number), labels: { [LABEL]: this.config.fleetId }, start_after_create: true,
@@ -42,7 +42,7 @@ export class HetznerFleetProvider implements CloudFleetProvider {
     const server = cloudObject(cloudObject(await cloudRequest(BASE + '/' + id, this.auth, 'GET')).server);
     const current = this.vm(server);
     if (current.id !== id || current.name !== managedCloudName(vm.name, this.config.fleetId)) throw new Error('Cloud VM ownership changed.');
-    const network = Number(cloudBootstrapNetworkId('hetzner'));
+    const network = Number(this.config.networkId);
     const addresses = cloudList(server.private_net).map(cloudObject)
       .filter((entry) => entry.network === network && privateBootstrapIp(entry.ip));
     if (addresses.length > 1) throw new Error('Cloud VM private address is ambiguous.');

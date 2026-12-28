@@ -809,4 +809,4 @@ Prepare the private cloud worker image and review the documented network, TURN, 
 
 Verify cloud worker provisioning and the gateway media path in an authorized environment before enabling cloud browser sessions. Verify peer sharing, HLS publishing, torrent playback and private object storage in an authorized runtime environment when development verification is requested.
 
-Connect a duration selector to the shared-browser start hook in the current Web design. Respect the server-configured maximum and retain the default when no duration is selected. Apply migration 0105 before deploying the API.
+Shared-browser duration, display preset and approved cloud profile selectors are now in the Web start panel. Apply migrations 0105 and 0106 before deploying the API. Coordinate the supervisor release and drain active sessions before rollback.

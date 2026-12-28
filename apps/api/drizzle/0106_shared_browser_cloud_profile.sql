@@ -1,0 +1,2 @@
+ALTER TABLE "shared_browser_sessions" ADD COLUMN "requested_cloud_profile_id" varchar(32);--> statement-breakpoint
+ALTER TABLE "shared_browser_sessions" ADD CONSTRAINT "shared_browser_sessions_requested_cloud_profile_check" CHECK ("shared_browser_sessions"."requested_cloud_profile_id" IS NULL OR "shared_browser_sessions"."requested_cloud_profile_id" ~ '^[a-z][a-z0-9-]{0,31}$');

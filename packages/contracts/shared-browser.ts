@@ -1,3 +1,5 @@
+import { isSharedBrowserCloudProfileId } from './shared-browser-cloud-profiles.js';
+
 export const SHARED_BROWSER_STATUSES = [
   'starting',
   'running',
@@ -23,7 +25,12 @@ export const SHARED_BROWSER_SCREEN_PRESETS = ['960x540@15', '1280x720@30', '1920
 export type SharedBrowserScreenPreset = typeof SHARED_BROWSER_SCREEN_PRESETS[number];
 export const MIN_SHARED_BROWSER_DURATION_SECONDS = 60;
 export const MAX_SHARED_BROWSER_DURATION_SECONDS = 86_400;
-export type SharedBrowserStartRequest = { requestId: string; screen?: SharedBrowserScreenPreset; durationSeconds?: number };
+export type SharedBrowserStartRequest = {
+  requestId: string;
+  screen?: SharedBrowserScreenPreset;
+  durationSeconds?: number;
+  cloudProfileId?: string;
+};
 export type SharedBrowserOptionsResponse = {
   defaultDurationSeconds: number;
   maximumDurationSeconds: number;
@@ -147,13 +154,16 @@ export function readSharedBrowserStartRequest(value: unknown): SharedBrowserStar
   const keys = ['requestId'];
   if (Object.hasOwn(value, 'screen')) keys.push('screen');
   if (Object.hasOwn(value, 'durationSeconds')) keys.push('durationSeconds');
+  if (Object.hasOwn(value, 'cloudProfileId')) keys.push('cloudProfileId');
   if (!hasExactKeys(value, keys) ||
       (keys.includes('screen') && !isSharedBrowserScreenPreset(value.screen)) ||
-      (keys.includes('durationSeconds') && !isSharedBrowserDurationSeconds(value.durationSeconds))) return null;
+      (keys.includes('durationSeconds') && !isSharedBrowserDurationSeconds(value.durationSeconds)) ||
+      (keys.includes('cloudProfileId') && !isSharedBrowserCloudProfileId(value.cloudProfileId))) return null;
   return {
     requestId: value.requestId.toLowerCase(),
     ...(isSharedBrowserScreenPreset(value.screen) ? { screen: value.screen } : {}),
     ...(isSharedBrowserDurationSeconds(value.durationSeconds) ? { durationSeconds: value.durationSeconds } : {}),
+    ...(isSharedBrowserCloudProfileId(value.cloudProfileId) ? { cloudProfileId: value.cloudProfileId } : {}),
   };
 }
 

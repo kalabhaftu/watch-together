@@ -7,6 +7,8 @@ import {
   readSharedBrowserSessionResponse,
   readSharedBrowserStartRequest,
 } from '../../../../../../packages/contracts/shared-browser';
+import { readSharedBrowserCloudProfilesResponse } from '../../../../../../packages/contracts/shared-browser-cloud-profiles';
+import { readSharedBrowserScreenPresetsResponse } from '../../../../../../packages/contracts/shared-browser-screen-presets';
 import { SHARED_BROWSER_CAPACITY_CODE } from '../../../../../../packages/contracts/shared-browser-supervisor';
 import {
   buildApiUrl,
@@ -192,6 +194,30 @@ export async function getSharedBrowserOptions(request: NextRequest, roomId: stri
   }
   const options = readSharedBrowserOptionsResponse(await readJsonLimited(upstream));
   return options ? proxyJson(options, upstream.status) : safeError(502);
+}
+
+export async function getSharedBrowserCloudProfiles(request: NextRequest, roomId: string): Promise<NextResponse> {
+  if (!validId(roomId)) return safeError(404);
+  const upstream = await callApi(request, `/rooms/${roomId.toLowerCase()}/shared-browser/cloud-profiles`, 'GET');
+  if (!upstream) return safeError(503);
+  if (!upstream.ok) {
+    await upstream.body?.cancel().catch(() => undefined);
+    return safeError(upstream.status, upstream.headers.get('retry-after'));
+  }
+  const profiles = readSharedBrowserCloudProfilesResponse(await readJsonLimited(upstream));
+  return profiles ? proxyJson(profiles, upstream.status) : safeError(502);
+}
+
+export async function getSharedBrowserScreenPresets(request: NextRequest, roomId: string): Promise<NextResponse> {
+  if (!validId(roomId)) return safeError(404);
+  const upstream = await callApi(request, `/rooms/${roomId.toLowerCase()}/shared-browser/screen-presets`, 'GET');
+  if (!upstream) return safeError(503);
+  if (!upstream.ok) {
+    await upstream.body?.cancel().catch(() => undefined);
+    return safeError(upstream.status, upstream.headers.get('retry-after'));
+  }
+  const presets = readSharedBrowserScreenPresetsResponse(await readJsonLimited(upstream));
+  return presets ? proxyJson(presets, upstream.status) : safeError(502);
 }
 
 export async function startSharedBrowserSession(request: NextRequest, roomId: string): Promise<NextResponse> {

@@ -804,4 +804,4 @@ Cloud allocation, HTTPS enrollment and pinned gateway transport are in source. L
 
 Cloud workers require an operator-built image, private routing and trusted TURN/egress services. Live provider and media verification remain open. HLS relay is process-local. P2P requires Redis, secure service-worker control and usable ICE connectivity. Torrent and WebCodecs behavior remain browser-dependent and unverified. Paid gates and billing remain excluded.
 
-Shared-browser duration selection is supported by the API and Web transport. The Web panel still needs a selector aligned with the current design. Apply migration 0105 before deploying the API.
+Shared-browser duration, display presets and approved cloud profile selection are implemented in the API and Web start panel. Apply migrations 0105 and 0106 before deployment. Live cloud and media behavior remains unverified.

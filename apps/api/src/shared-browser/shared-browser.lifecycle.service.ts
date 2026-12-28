@@ -9,6 +9,8 @@ import {
 import { and, eq, inArray, isNull } from 'drizzle-orm';
 import { randomUUID } from 'node:crypto';
 import { MIN_SHARED_BROWSER_DURATION_SECONDS, type SharedBrowserOptionsResponse } from '../../../../packages/contracts/shared-browser.js';
+import type { SharedBrowserCloudProfilesResponse } from '../../../../packages/contracts/shared-browser-cloud-profiles.js';
+import type { SharedBrowserScreenPresetsResponse } from '../../../../packages/contracts/shared-browser-screen-presets.js';
 import type {
   SharedBrowserScreenPreset,
   SharedBrowserSession,
@@ -114,13 +116,37 @@ export class SharedBrowserLifecycleService {
     };
   }
 
-  async start(roomId: string, userId: string, requestId: string, screen?: SharedBrowserScreenPreset, durationSeconds?: number): Promise<SessionReply> {
+  async cloudProfiles(roomId: string, userId: string): Promise<SharedBrowserCloudProfilesResponse> {
+    this.configuration.assertEnabled();
+    await requireMembership(this.database.db, roomId, userId);
+    return this.supervisor.cloudProfiles(this.configuration.supervisor());
+  }
+
+  async screenPresets(roomId: string, userId: string): Promise<SharedBrowserScreenPresetsResponse> {
+    this.configuration.assertEnabled();
+    await requireMembership(this.database.db, roomId, userId);
+    return this.supervisor.screenPresets(this.configuration.supervisor());
+  }
+
+  async start(
+    roomId: string, userId: string, requestId: string, screen?: SharedBrowserScreenPreset,
+    durationSeconds?: number, cloudProfileId?: string,
+  ): Promise<SessionReply> {
     this.configuration.assertEnabled();
     const defaultLifetimeMs = this.configuration.sessionLifetimeMs();
     const maximumLifetimeMs = this.configuration.maximumSessionLifetimeMs();
     const supervisorConfiguration = this.configuration.supervisor();
     await this.stopExpiredSession(roomId, userId, supervisorConfiguration);
-    const reservation = await this.reserveStart(roomId, userId, requestId, defaultLifetimeMs, maximumLifetimeMs, screen, durationSeconds);
+    // stopExpiredSession also verifies ownership before any supervisor request.
+    if (cloudProfileId !== undefined) {
+      const { profiles } = await this.supervisor.cloudProfiles(supervisorConfiguration);
+      if (!profiles.some((profile) => profile.id === cloudProfileId)) {
+        throw new BadRequestException('The requested shared browser cloud profile is unavailable.');
+      }
+    }
+    const reservation = await this.reserveStart(
+      roomId, userId, requestId, defaultLifetimeMs, maximumLifetimeMs, screen, durationSeconds, cloudProfileId,
+    );
     if (!reservation.created) return { session: toPublicSession(reservation.row) };
 
     const input = {
@@ -128,6 +154,7 @@ export class SharedBrowserLifecycleService {
       roomId,
       expiresAt: reservation.row.expiresAt.toISOString(),
       ...(reservation.row.screenPreset ? { screen: reservation.row.screenPreset } : {}),
+      ...(reservation.row.requestedCloudProfileId ? { cloudProfileId: reservation.row.requestedCloudProfileId } : {}),
     };
     try {
       const ready = await this.supervisor.start(supervisorConfiguration, input);
@@ -243,7 +270,7 @@ export class SharedBrowserLifecycleService {
 
   private async reserveStart(
     roomId: string, userId: string, requestId: string, defaultLifetimeMs: number, maximumLifetimeMs: number,
-    screen?: SharedBrowserScreenPreset, durationSeconds?: number,
+    screen?: SharedBrowserScreenPreset, durationSeconds?: number, cloudProfileId?: string,
   ): Promise<StartReservation> {
     return this.database.db.transaction(async (tx) => {
       const room = await lockRoom(tx, roomId);
@@ -262,6 +289,9 @@ export class SharedBrowserLifecycleService {
         }
         if (sameRequest.requestedDurationSeconds !== (durationSeconds ?? null)) {
           throw new ConflictException('This request ID was already used with a different duration.');
+        }
+        if (sameRequest.requestedCloudProfileId !== (cloudProfileId ?? null)) {
+          throw new ConflictException('This request ID was already used with a different cloud profile.');
         }
         return { row: sameRequest, created: false };
       }
@@ -295,6 +325,7 @@ export class SharedBrowserLifecycleService {
           requestId,
           screenPreset: screen ?? null,
           requestedDurationSeconds: durationSeconds ?? null,
+          requestedCloudProfileId: cloudProfileId ?? null,
           supervisorSessionId: id,
           status: 'starting',
           revision: 1,

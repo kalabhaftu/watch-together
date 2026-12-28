@@ -69,7 +69,9 @@ export class SharedBrowserController {
     const input = readSharedBrowserStartRequest(body);
     if (!input) throw new BadRequestException('A valid shared browser start request is required.');
     await this.rateLimiter.consumeShared('shared-browser-start', user.id, START_REQUESTS_PER_USER_PER_MINUTE, 60_000);
-    return this.sharedBrowser.start(parseRoomId(rawRoomId), user.id, input.requestId, input.screen, input.durationSeconds);
+    return this.sharedBrowser.start(
+      parseRoomId(rawRoomId), user.id, input.requestId, input.screen, input.durationSeconds, input.cloudProfileId,
+    );
   }
 
   @Get(':roomId/shared-browser/session')
@@ -86,6 +88,22 @@ export class SharedBrowserController {
     const user = await this.currentUser(request);
     await this.rateLimiter.consumeShared('shared-browser-options', user.id, STATUS_REQUESTS_PER_USER_PER_MINUTE, 60_000);
     return this.sharedBrowser.options(parseRoomId(rawRoomId), user.id);
+  }
+
+  @Get(':roomId/shared-browser/cloud-profiles')
+  async cloudProfiles(@Param('roomId') rawRoomId: string, @Req() request: SharedBrowserRequest) {
+    this.sharedBrowser.assertEnabled();
+    const user = await this.currentUser(request);
+    await this.rateLimiter.consumeShared('shared-browser-cloud-profiles', user.id, STATUS_REQUESTS_PER_USER_PER_MINUTE, 60_000);
+    return this.sharedBrowser.cloudProfiles(parseRoomId(rawRoomId), user.id);
+  }
+
+  @Get(':roomId/shared-browser/screen-presets')
+  async screenPresets(@Param('roomId') rawRoomId: string, @Req() request: SharedBrowserRequest) {
+    this.sharedBrowser.assertEnabled();
+    const user = await this.currentUser(request);
+    await this.rateLimiter.consumeShared('shared-browser-screen-presets', user.id, STATUS_REQUESTS_PER_USER_PER_MINUTE, 60_000);
+    return this.sharedBrowser.screenPresets(parseRoomId(rawRoomId), user.id);
   }
 
   @Post(':roomId/shared-browser/session/:sessionId/join-credential')

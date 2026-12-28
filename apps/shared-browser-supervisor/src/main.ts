@@ -38,6 +38,7 @@ async function start(): Promise<void> {
     const sessions = new SupervisorSessionService(
       store, new RoutedWorkerRuntime(workers, cloudWorkers), serverConfiguration.maxSessions,
       workerConfiguration.workerScreen, cloudWorkers ? 'cloud' : 'local',
+      cloudFleet?.publicProfiles() ?? { profiles: [] },
     );
     await sessions.reconcile();
 

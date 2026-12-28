@@ -1,7 +1,7 @@
 import type { CloudFleetConfiguration } from './cloud-fleet-config.js';
 import type { CloudFleetProvider, CloudFleetVm } from './cloud-fleet-provider.js';
 import { cloudId, cloudList, cloudObject, cloudRequest, CloudHttpError, fleetTag, managedCloudName } from './cloud-fleet-http.js';
-import { cloudBootstrapNetworkId, privateBootstrapIp } from './cloud-bootstrap-network.js';
+import { privateBootstrapIp } from './cloud-bootstrap-network.js';
 
 export class ScalewayFleetProvider implements CloudFleetProvider {
   private readonly base: string;
@@ -28,7 +28,7 @@ export class ScalewayFleetProvider implements CloudFleetProvider {
   }
   async create(name: string, userData?: string): Promise<CloudFleetVm> {
     managedCloudName(name, this.config.fleetId);
-    const network = userData ? cloudBootstrapNetworkId('scaleway') : undefined;
+    const network = userData ? this.config.networkId : undefined;
     const response = cloudObject(await cloudRequest(this.base, this.auth, 'POST', {
       name, commercial_type: this.config.size, image: this.config.image, project: this.config.project,
       dynamic_ip_required: true, tags: [fleetTag(this.config.fleetId)],
@@ -59,7 +59,7 @@ export class ScalewayFleetProvider implements CloudFleetProvider {
     if (server.state === 'running' || server.state === 'starting') return;
     if (server.state !== 'stopped' && server.state !== 'stopped in place') throw new Error('Cloud VM is not ready to start.');
     // Never start an interrupted create before its network and cloud-init are present.
-    const network = cloudBootstrapNetworkId('scaleway');
+    const network = this.config.networkId;
     const nics = cloudList(server.private_nics).map(cloudObject);
     if (!nics.some((nic) => nic.private_network_id === network)) throw new Error('Cloud VM private network is unavailable.');
     const data = cloudObject(await cloudRequest(this.userDataUrl(vm), this.auth, 'GET'));
@@ -68,7 +68,7 @@ export class ScalewayFleetProvider implements CloudFleetProvider {
   }
   async privateAddress(vm: CloudFleetVm): Promise<string | null> {
     const server = await this.owned(vm);
-    const network = cloudBootstrapNetworkId('scaleway');
+    const network = this.config.networkId;
     const nics = cloudList(server.private_nics).map(cloudObject).filter((nic) => nic.private_network_id === network);
     if (nics.length > 1) throw new Error('Cloud VM private network is ambiguous.');
     if (!nics.length) return null;
@@ -94,7 +94,7 @@ export class ScalewayFleetProvider implements CloudFleetProvider {
       throw new Error('Cloud VM has volumes requiring operator review.');
     }
     const nics = cloudList(server.private_nics).map(cloudObject);
-    const network = cloudBootstrapNetworkId('scaleway');
+    const network = this.config.networkId;
     if (nics.some((nic) => nic.private_network_id !== network)) {
       throw new Error('Cloud VM has private networks requiring operator review.');
     }

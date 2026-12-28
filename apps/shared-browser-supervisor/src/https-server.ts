@@ -176,6 +176,20 @@ async function handleRequest(
       else sendEmptyJson(response, 503);
       return;
     }
+    if (role === 'api' && request.method === 'GET' && path === '/v1/cloud/profiles') {
+      if (request.headers['content-length'] !== undefined || request.headers['transfer-encoding'] !== undefined) {
+        throw new InvalidRequest();
+      }
+      sendJson(response, 200, sessions.getCloudProfiles());
+      return;
+    }
+    if (role === 'api' && request.method === 'GET' && path === '/v1/screen-presets') {
+      if (request.headers['content-length'] !== undefined || request.headers['transfer-encoding'] !== undefined) {
+        throw new InvalidRequest();
+      }
+      sendJson(response, 200, sessions.getScreenPresets());
+      return;
+    }
     if (role === 'api' && request.method === 'POST' && path === '/v1/sessions') {
       const input = readSharedBrowserSupervisorStartRequest(await readRequestBody(request, configuration.maxBodyBytes));
       if (!input) throw new InvalidRequest();

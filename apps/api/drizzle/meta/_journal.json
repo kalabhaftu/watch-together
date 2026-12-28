@@ -743,6 +743,13 @@
       "when": 1798494075812,
       "tag": "0105_shared_browser_requested_duration",
       "breakpoints": true
+    },
+    {
+      "idx": 106,
+      "version": "7",
+      "when": 1798495057931,
+      "tag": "0106_shared_browser_cloud_profile",
+      "breakpoints": true
     }
   ]
 }

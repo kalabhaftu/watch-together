@@ -1141,8 +1141,9 @@ Two local guest sessions confirmed mutual room presence and removal from live pr
 | Direct peer file ranges | Implemented | Pending |
 | Local transcoding and HLS publishing | Implemented | Pending |
 | Torrent playback | Implemented | Pending |
-| Cloud browser fleet | DigitalOcean, Hetzner and Scaleway allocation, enrollment and pinned gateway transport | Live provider and media verification pending |
-| Shared-browser duration | API and Web transport support configured limits | Web selector and runtime verification pending |
+| Cloud browser fleet | DigitalOcean, Hetzner and Scaleway allocation, enrollment, pinned gateway transport and operator-approved profile selection | Live provider and media verification pending |
+| Shared-browser duration | API and Web start panel support configured limits | Runtime verification pending |
+| Shared-browser display presets | API and Web start panel expose supervisor-approved presets through 1080p | Runtime verification pending |
 | Private remote renditions and downloads | Implemented | Pending |
 | Shared watchlist titles, room extension and invite management | Implemented | Pending |
 

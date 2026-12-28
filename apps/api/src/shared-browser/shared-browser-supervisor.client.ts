@@ -2,6 +2,14 @@ import { Injectable, ServiceUnavailableException } from '@nestjs/common';
 import { request as httpsRequest } from 'node:https';
 import { isSharedBrowserUuid } from '../../../../packages/contracts/shared-browser.js';
 import {
+  readSharedBrowserCloudProfilesResponse,
+  type SharedBrowserCloudProfilesResponse,
+} from '../../../../packages/contracts/shared-browser-cloud-profiles.js';
+import {
+  readSharedBrowserScreenPresetsResponse,
+  type SharedBrowserScreenPresetsResponse,
+} from '../../../../packages/contracts/shared-browser-screen-presets.js';
+import {
   isSharedBrowserCapacityResponse,
   readSharedBrowserSupervisorControllerRequest,
   readSharedBrowserSupervisorControllerResponse,
@@ -16,6 +24,8 @@ import type { SharedBrowserSupervisorConfiguration } from './shared-browser.conf
 
 const UNAVAILABLE_MESSAGE = 'Shared browser is not available.';
 const MAX_ACK_BYTES = 1_024;
+const MAX_PROFILES_BYTES = 8_192;
+type Acknowledgement = 'ready' | 'updated' | 'stopped' | 'running';
 
 export class SharedBrowserCapacityException extends ServiceUnavailableException {
   constructor() {
@@ -51,6 +61,14 @@ function isExactAcknowledgement(value: string, key: 'ready' | 'updated' | 'stopp
 
 @Injectable()
 export class SharedBrowserSupervisorClient {
+  async screenPresets(configuration: SharedBrowserSupervisorConfiguration): Promise<SharedBrowserScreenPresetsResponse> {
+    return this.call(configuration, 'GET', '/v1/screen-presets', undefined, 'screen-presets');
+  }
+
+  async cloudProfiles(configuration: SharedBrowserSupervisorConfiguration): Promise<SharedBrowserCloudProfilesResponse> {
+    return this.call(configuration, 'GET', '/v1/cloud/profiles', undefined, 'profiles');
+  }
+
   async health(configuration: SharedBrowserSupervisorConfiguration): Promise<void> {
     await this.call(configuration, 'GET', '/v1/health', undefined, 'ready');
   }
@@ -111,8 +129,29 @@ export class SharedBrowserSupervisorClient {
     method: 'GET' | 'POST' | 'PUT' | 'DELETE',
     pathname: string,
     payload: Record<string, unknown> | undefined,
-    acknowledgement: 'ready' | 'updated' | 'stopped' | 'running',
-  ): Promise<boolean | 'starting'> {
+    acknowledgement: Acknowledgement,
+  ): Promise<boolean | 'starting'>;
+  private call(
+    configuration: SharedBrowserSupervisorConfiguration,
+    method: 'GET',
+    pathname: '/v1/cloud/profiles',
+    payload: undefined,
+    acknowledgement: 'profiles',
+  ): Promise<SharedBrowserCloudProfilesResponse>;
+  private call(
+    configuration: SharedBrowserSupervisorConfiguration,
+    method: 'GET',
+    pathname: '/v1/screen-presets',
+    payload: undefined,
+    acknowledgement: 'screen-presets',
+  ): Promise<SharedBrowserScreenPresetsResponse>;
+  private call(
+    configuration: SharedBrowserSupervisorConfiguration,
+    method: 'GET' | 'POST' | 'PUT' | 'DELETE',
+    pathname: string,
+    payload: Record<string, unknown> | undefined,
+    acknowledgement: Acknowledgement | 'profiles' | 'screen-presets',
+  ): Promise<boolean | 'starting' | SharedBrowserCloudProfilesResponse | SharedBrowserScreenPresetsResponse> {
     const url = new URL(pathname, configuration.url);
     const body = payload === undefined ? undefined : Buffer.from(JSON.stringify(payload));
 
@@ -150,7 +189,7 @@ export class SharedBrowserSupervisorClient {
         response.on('data', (chunk: Buffer | string) => {
           const value = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
           bytes += value.byteLength;
-          if (bytes > MAX_ACK_BYTES) {
+          if (bytes > (acknowledgement === 'profiles' ? MAX_PROFILES_BYTES : MAX_ACK_BYTES)) {
             fail();
             response.destroy();
             return;
@@ -162,6 +201,20 @@ export class SharedBrowserSupervisorClient {
           if (settled) return;
           try {
             const responseText = Buffer.concat(chunks).toString('utf8');
+            if (acknowledgement === 'screen-presets') {
+              const presets = readSharedBrowserScreenPresetsResponse(JSON.parse(responseText) as unknown);
+              if (!presets) throw unavailable();
+              settled = true;
+              resolve(presets);
+              return;
+            }
+            if (acknowledgement === 'profiles') {
+              const profiles = readSharedBrowserCloudProfilesResponse(JSON.parse(responseText) as unknown);
+              if (!profiles) throw unavailable();
+              settled = true;
+              resolve(profiles);
+              return;
+            }
             if (capacityCandidate) {
               if (isCapacityResponse(responseText)) {
                 settled = true;

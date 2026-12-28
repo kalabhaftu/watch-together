@@ -36,7 +36,7 @@ export class CloudWorkerRuntime implements SupervisorWorkerRuntime {
       await client.waitUntilAvailable(signal);
       return { ...await client.ensureStarted(input, signal), remote: previous.remote };
     }
-    const allocation = await this.fleet.lookup(input.sessionId);
+    const allocation = await this.fleet.lookup(input.sessionId, input.cloudProfileId);
     signal.throwIfAborted();
     let userData: string | undefined;
     if (!allocation) {
@@ -51,13 +51,13 @@ export class CloudWorkerRuntime implements SupervisorWorkerRuntime {
     // Fleet reservations have a one-minute minimum. The session and certificate
     // still expire at the original deadline, and stop releases the VM sooner.
     const leaseMs = Math.min(86_400_000, Math.max(60_000, remainingMs));
-    const vm = await this.fleet.acquire(input.sessionId, leaseMs, userData);
+    const vm = await this.fleet.acquire(input.sessionId, leaseMs, userData, input.cloudProfileId);
     signal.throwIfAborted();
     const addressDeadline = Date.now() + 120_000;
     let address: string | null = null;
     while (!address && Date.now() < addressDeadline) {
       signal.throwIfAborted();
-      address = await this.fleet.privateAddress(vm);
+      address = await this.fleet.privateAddress(vm, input.cloudProfileId);
       if (!address) await delay(2000, undefined, { signal });
     }
     if (!address) throw new Error('Cloud worker private address timed out.');

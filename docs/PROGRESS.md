@@ -1646,3 +1646,9 @@ The API TypeScript check and supervisor and gateway production compilations pass
 ### Shared-browser duration
 
 The owner start contract accepts an optional duration from 60 seconds to 24 hours, bounded by the configured server maximum. The default lifetime remains unchanged. Migration 0105 records the requested duration for idempotent retries. A room-member options endpoint exposes the configured range through the Web transport. The visual selector remains open. API TypeScript and Drizzle consistency checks passed. The focused Web transport typecheck passed. The full Web check remains blocked by missing local installations of the pinned media packages.
+
+### Free browser profiles and chat colors
+
+The supervisor supports operator-approved cloud region and size profiles with a shared VM limit and persistent allocation identities. Room owners can select a profile, session length and supported display preset in the Web start panel. The API stores the requested profile for idempotent retries. Migration 0106 is generated and has not been applied. Web chat names use the theme accent for everyone.
+
+The API and supervisor TypeScript checks, supervisor production build, Drizzle consistency check and focused Web typecheck passed. Cloud provisioning and browser media remain unverified. Cloud infrastructure can incur charges and stays disabled by default. See [the profile decision](decisions/0287-free-cloud-browser-profiles.md) for configuration and rollback requirements.

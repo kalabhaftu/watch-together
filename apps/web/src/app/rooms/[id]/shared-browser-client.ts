@@ -12,6 +12,14 @@ import {
   type SharedBrowserSessionResponse,
   type SharedBrowserStartRequest,
 } from '../../../../../../packages/contracts/shared-browser';
+import {
+  readSharedBrowserCloudProfilesResponse,
+  type SharedBrowserCloudProfilesResponse,
+} from '../../../../../../packages/contracts/shared-browser-cloud-profiles';
+import {
+  readSharedBrowserScreenPresetsResponse,
+  type SharedBrowserScreenPresetsResponse,
+} from '../../../../../../packages/contracts/shared-browser-screen-presets';
 
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 // Public staging requests have exceeded 15 seconds on a slow connection.
@@ -110,17 +118,35 @@ export async function loadSharedBrowserOptions(roomId: string): Promise<SharedBr
   return options;
 }
 
+export async function loadSharedBrowserCloudProfiles(roomId: string): Promise<SharedBrowserCloudProfilesResponse> {
+  assertRoomId(roomId);
+  const result = await requestJson(`/api/rooms/${encodeURIComponent(roomId)}/shared-browser/cloud-profiles`, 'GET');
+  const profiles = readSharedBrowserCloudProfilesResponse(result.payload);
+  if (!profiles) throw new SharedBrowserRequestError('The shared browser returned invalid cloud profiles.', 502);
+  return profiles;
+}
+
+export async function loadSharedBrowserScreenPresets(roomId: string): Promise<SharedBrowserScreenPresetsResponse> {
+  assertRoomId(roomId);
+  const result = await requestJson(`/api/rooms/${encodeURIComponent(roomId)}/shared-browser/screen-presets`, 'GET');
+  const presets = readSharedBrowserScreenPresetsResponse(result.payload);
+  if (!presets) throw new SharedBrowserRequestError('The shared browser returned invalid display options.', 502);
+  return presets;
+}
+
 export async function startSharedBrowserSession(
   roomId: string,
   screen: SharedBrowserScreenPreset | undefined,
   requestId: string,
   durationSeconds?: number,
+  cloudProfileId?: string,
 ): Promise<SharedBrowserSession> {
   assertRoomId(roomId);
   const request: SharedBrowserStartRequest | null = readSharedBrowserStartRequest({
     requestId,
     ...(screen ? { screen } : {}),
     ...(durationSeconds !== undefined ? { durationSeconds } : {}),
+    ...(cloudProfileId !== undefined ? { cloudProfileId } : {}),
   });
   if (!request) throw new SharedBrowserRequestError('Could not create a valid shared browser request.', 400);
   const result = await requestJson(sessionPath(roomId), 'PUT', request);

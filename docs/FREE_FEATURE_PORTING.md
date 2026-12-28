@@ -14,7 +14,9 @@ DigitalOcean, Hetzner and Scaleway remote workers are optional and disabled by d
 
 Cloud operation requires a prebuilt Linux worker image, private network routing, trusted egress and TURN services, and the per-VM Neko sidecar. Follow the [image requirements](../deploy/shared-browser/CLOUD_BOOTSTRAP_IMAGE.md), [gateway transport setup](../apps/shared-browser-gateway/REMOTE_WORKER_TRANSPORT.md) and [configuration example](../deploy/shared-browser/cloud-fleet.env.example). Provider provisioning, isolation, and media connectivity have not been verified live.
 
-Cloud region and VM size are operator-configured. The reference's per-session region and size selection and automatic relay capacity scaling remain open. Shared-browser duration limits are available through the API and Web transport, with the visual selector pending.
+Cloud regions and VM sizes are selected from operator-approved profiles. Owners can choose an available profile in the Web start panel. Local mode uses the server default. The same panel offers session lengths and display presets within the server limits, including 1080p when configured. Automatic relay capacity scaling remains open. See [cloud profiles](decisions/0287-free-cloud-browser-profiles.md) for configuration and rollback limits.
+
+The reference uses a subscriber-only green chat name. Web chat author names now use the current theme accent for everyone. No subscriber status or badge is issued. Relay scale and provider connectivity remain unverified.
 
 The remote executable reads its private bootstrap from `SHARED_BROWSER_REMOTE_BOOTSTRAP_FILE`. The file fixes the session, room, expiry, screen preset, private bind address, certificate paths, supervisor certificate fingerprint and durable revocation-state path. The bootstrap and credential files must be private regular files on Linux. Do not expose the worker or Docker socket publicly.
 

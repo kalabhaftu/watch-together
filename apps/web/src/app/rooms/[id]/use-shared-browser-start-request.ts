@@ -9,6 +9,7 @@ type StartAttempt = {
   roomId: string;
   screen: SharedBrowserScreenPreset | undefined;
   durationSeconds: number | undefined;
+  cloudProfileId: string | undefined;
   id: string;
 };
 
@@ -17,14 +18,18 @@ export function useSharedBrowserStartRequest(roomId: string) {
   const pending = useRef<StartAttempt | null>(null);
 
   const clear = useCallback(() => { pending.current = null; }, []);
-  const start = useCallback(async (screen: SharedBrowserScreenPreset | undefined, durationSeconds?: number) => {
+  const start = useCallback(async (
+    screen: SharedBrowserScreenPreset | undefined,
+    durationSeconds?: number,
+    cloudProfileId?: string,
+  ) => {
     if (!pending.current || pending.current.roomId !== roomId || pending.current.screen !== screen ||
-      pending.current.durationSeconds !== durationSeconds) {
-      pending.current = { roomId, screen, durationSeconds, id: createClientUuid() };
+      pending.current.durationSeconds !== durationSeconds || pending.current.cloudProfileId !== cloudProfileId) {
+      pending.current = { roomId, screen, durationSeconds, cloudProfileId, id: createClientUuid() };
     }
     const attempt = pending.current;
     try {
-      const session = await startSharedBrowserSession(roomId, screen, attempt.id, durationSeconds);
+      const session = await startSharedBrowserSession(roomId, screen, attempt.id, durationSeconds, cloudProfileId);
       if (pending.current === attempt) pending.current = null;
       return session;
     } catch (error) {

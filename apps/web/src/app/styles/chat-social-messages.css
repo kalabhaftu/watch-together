@@ -11,7 +11,7 @@
 .chat-message-body { min-width: 0; flex: 1; }
 .chat-message-body[data-own-message='true'] { width: fit-content; max-width: min(88%, 34rem); flex: 0 1 auto; margin-inline-start: auto; padding: 9px 12px; border-radius: var(--watch-radius-large); background: var(--watch-color-elevated); }
 .chat-message-heading { display: flex; flex-wrap: wrap; align-items: center; gap: 2px 6px; overflow-wrap:anywhere; }
-.chat-message-heading strong { color: var(--watch-color-text-primary); font-size: var(--watch-font-small); font-weight: var(--watch-font-weight-strong); }
+.chat-message-heading strong { color: var(--watch-color-accent); font-size: var(--watch-font-small); font-weight: var(--watch-font-weight-strong); }
 .chat-message-heading > span, .chat-message-heading time { color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); }
 .chat-message-body p { overflow-wrap: anywhere; margin: 0; color: var(--watch-color-text-primary); font-size: var(--watch-font-small); line-height: var(--watch-font-line-body); white-space: pre-wrap; }
 .chat-bar,.chat-buttons,.chat-message-options { display:flex; align-items:center; flex-wrap:wrap; gap:6px; }

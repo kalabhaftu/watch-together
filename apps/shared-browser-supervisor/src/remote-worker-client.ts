@@ -22,6 +22,11 @@ function record(value: unknown): value is Record<string, unknown> {
   return !!value && typeof value === 'object' && !Array.isArray(value);
 }
 
+function remoteStartInput(input: SupervisorWorkerStart): Omit<SupervisorWorkerStart, 'cloudProfileId'> {
+  const { sessionId, roomId, expiresAt, screen, nekoAdminToken } = input;
+  return { sessionId, roomId, expiresAt, screen, nekoAdminToken };
+}
+
 // Construct only from operator-controlled bootstrap material, never a client
 // request or provider response. One instance can address exactly one session.
 export class RemoteWorkerClient {
@@ -63,7 +68,7 @@ export class RemoteWorkerClient {
   }
 
   async ensureStarted(input: SupervisorWorkerStart, signal?: AbortSignal): Promise<SupervisorWorkerReference> {
-    const validated = readRemoteWorkerStart(input, this.scope);
+    const validated = readRemoteWorkerStart(remoteStartInput(input), this.scope);
     if (!validated) throw unavailable();
     const result = await this.post('/v1/worker/start', validated, signal);
     if (!record(result) || Object.keys(result).length !== 1 || typeof result.containerId !== 'string' ||
@@ -72,7 +77,7 @@ export class RemoteWorkerClient {
   }
 
   async isRunning(reference: SupervisorWorkerReference, session: SupervisorWorkerStart): Promise<boolean> {
-    if (!readRemoteWorkerStart(session, this.scope) || !REMOTE_CONTAINER_ID.test(reference.containerId)) throw unavailable();
+    if (!readRemoteWorkerStart(remoteStartInput(session), this.scope) || !REMOTE_CONTAINER_ID.test(reference.containerId)) throw unavailable();
     const result = await this.post('/v1/worker/status', { sessionId: this.scope.sessionId });
     if (!record(result) || Object.keys(result).length !== 2 || typeof result.running !== 'boolean' ||
         (result.running ? typeof result.containerId !== 'string' || !REMOTE_CONTAINER_ID.test(result.containerId) :

@@ -33,6 +33,7 @@ export const sharedBrowserSessions = pgTable(
     requestId: uuid('request_id').notNull(),
     screenPreset: varchar('screen_preset', { length: 16 }).$type<SharedBrowserScreenPreset>(),
     requestedDurationSeconds: integer('requested_duration_seconds'),
+    requestedCloudProfileId: varchar('requested_cloud_profile_id', { length: 32 }),
     supervisorSessionId: varchar('supervisor_session_id', { length: 128 }),
     status: sharedBrowserSessionStatus('status').default('starting').notNull(),
     revision: integer('revision').default(1).notNull(),
@@ -60,6 +61,10 @@ export const sharedBrowserSessions = pgTable(
     requestedDurationAllowed: check(
       'shared_browser_sessions_requested_duration_check',
       sql`${table.requestedDurationSeconds} IS NULL OR ${table.requestedDurationSeconds} BETWEEN 60 AND 86400`,
+    ),
+    requestedCloudProfileAllowed: check(
+      'shared_browser_sessions_requested_cloud_profile_check',
+      sql`${table.requestedCloudProfileId} IS NULL OR ${table.requestedCloudProfileId} ~ '^[a-z][a-z0-9-]{0,31}$'`,
     ),
     expiryAfterCreation: check(
       'shared_browser_sessions_expiry_after_creation_check',

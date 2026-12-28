@@ -6,6 +6,7 @@ import {
 } from '../../../packages/contracts/shared-browser.js';
 import type { SupervisorSessionRecord, SupervisorSessionStore, SupervisorSessionStatus } from './model.js';
 import { readSharedBrowserRemoteEndpoint } from '../../../packages/contracts/shared-browser-remote.js';
+import { isSharedBrowserCloudProfileId } from '../../../packages/contracts/shared-browser-cloud-profiles.js';
 import { acquireLinuxStateFileLock, assertLinuxStateLockIdentity } from './linux-state-file-lock.js';
 
 const STATE_VERSION = 1;
@@ -60,13 +61,17 @@ function readSessionRecord(value: unknown): SupervisorSessionRecord | null {
   if (!isRecord(value)) return null;
   const hasRemote = Object.hasOwn(value, 'remote');
   const hasKind = Object.hasOwn(value, 'workerKind');
-  const keys = [...RECORD_KEYS, ...(hasRemote ? ['remote'] : []), ...(hasKind ? ['workerKind'] : [])];
+  const hasProfile = Object.hasOwn(value, 'cloudProfileId');
+  const keys = [...RECORD_KEYS, ...(hasRemote ? ['remote'] : []), ...(hasKind ? ['workerKind'] : []),
+    ...(hasProfile ? ['cloudProfileId'] : [])];
   const hasScreen = hasExactKeys(value, [...keys, 'screen']);
   if (!hasScreen && !hasExactKeys(value, keys)) return null;
   const remote = hasRemote && value.remote !== null ? readSharedBrowserRemoteEndpoint(value.remote) : null;
   if (hasRemote && value.remote !== null && !remote) return null;
   const workerKind = hasKind ? value.workerKind : 'local';
   if (workerKind !== 'local' && workerKind !== 'cloud') return null;
+  const cloudProfileId = hasProfile ? value.cloudProfileId : null;
+  if (cloudProfileId !== null && (workerKind !== 'cloud' || !isSharedBrowserCloudProfileId(cloudProfileId))) return null;
   // Older state files did not record the configured screen. Resolve it during reconciliation.
   const screen = hasScreen ? value.screen : null;
   if (screen !== null && !isSharedBrowserScreenPreset(screen)) return null;
@@ -134,6 +139,7 @@ function readSessionRecord(value: unknown): SupervisorSessionRecord | null {
     containerId,
     remote,
     workerKind,
+    cloudProfileId,
     createdAt,
     updatedAt,
   };

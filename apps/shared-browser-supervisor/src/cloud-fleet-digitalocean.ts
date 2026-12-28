@@ -1,7 +1,7 @@
 import type { CloudFleetConfiguration } from './cloud-fleet-config.js';
 import type { CloudFleetProvider, CloudFleetVm } from './cloud-fleet-provider.js';
 import { cloudId, cloudList, cloudObject, cloudRequest, CloudHttpError, fleetTag, managedCloudName, numericImage } from './cloud-fleet-http.js';
-import { cloudBootstrapNetworkId, privateBootstrapIp } from './cloud-bootstrap-network.js';
+import { privateBootstrapIp } from './cloud-bootstrap-network.js';
 
 const BASE = 'https://api.digitalocean.com/v2/droplets';
 export class DigitalOceanFleetProvider implements CloudFleetProvider {
@@ -26,7 +26,7 @@ export class DigitalOceanFleetProvider implements CloudFleetProvider {
   }
   async create(name: string, userData?: string): Promise<CloudFleetVm> {
     managedCloudName(name, this.config.fleetId);
-    const network = userData ? cloudBootstrapNetworkId('digitalocean') : undefined;
+    const network = userData ? this.config.networkId : undefined;
     const response = cloudObject(await cloudRequest(BASE, this.auth, 'POST', {
       name, region: this.config.region, size: this.config.size, image: numericImage(this.config.image),
       ssh_keys: this.config.sshKeys, tags: [fleetTag(this.config.fleetId)], backups: false,
@@ -41,7 +41,7 @@ export class DigitalOceanFleetProvider implements CloudFleetProvider {
     const droplet = cloudObject(cloudObject(await cloudRequest(BASE + '/' + id, this.auth, 'GET')).droplet);
     const current = this.vm(droplet);
     if (current.id !== id || current.name !== managedCloudName(vm.name, this.config.fleetId)) throw new Error('Cloud VM ownership changed.');
-    if (droplet.vpc_uuid !== cloudBootstrapNetworkId('digitalocean') || !droplet.networks) return null;
+    if (droplet.vpc_uuid !== this.config.networkId || !droplet.networks) return null;
     const networks = cloudObject(droplet.networks);
     const addresses = cloudList(networks.v4).map(cloudObject)
       .filter((entry) => entry.type === 'private' && privateBootstrapIp(entry.ip_address));

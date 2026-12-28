@@ -23,7 +23,9 @@ import {
 import { SharedBrowserInputSurface } from './shared-browser-input-surface';
 import { SharedBrowserNavigation } from './shared-browser-navigation';
 import { SharedBrowserAudioControl } from './shared-browser-audio-control';
-import { SharedBrowserScreenPicker, screenPresetForChoice, type SharedBrowserScreenChoice } from './shared-browser-screen-picker';
+import { SharedBrowserScreenPicker, availableScreenChoice, screenPresetForChoice, type SharedBrowserScreenChoice } from './shared-browser-screen-picker';
+import { SharedBrowserStartOptions } from './shared-browser-start-options';
+import { useSharedBrowserStartOptions } from './use-shared-browser-start-options';
 import { useSharedBrowserStartRequest } from './use-shared-browser-start-request';
 import { useAutoDismiss } from './use-auto-dismiss';
 import { useSharedBrowserRequestCoordinator } from './use-shared-browser-request-coordinator';
@@ -70,6 +72,9 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
   const controllerAuthorizedRef = useRef(false);
   const requests = useSharedBrowserRequestCoordinator();
   const startRequest = useSharedBrowserStartRequest(roomId);
+  const startOptions = useSharedBrowserStartOptions(roomId, isOwner && availability === 'ready' && !session);
+  const screenPresets = startOptions.options?.screenPresets ?? null;
+  const availableScreen = availableScreenChoice(screenChoice, screenPresets);
   const roomGenerationRef = useRef(0);
   const sessionRef = useRef<SharedBrowserSession | null>(null);
   const attemptedJoin = useRef<string | null>(null);
@@ -248,7 +253,9 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
     const version = beginMutation('start');
     if (version === null) return;
     try {
-      const started = await startRequest.start(screenPresetForChoice(screenChoice));
+      const started = await startRequest.start(
+        screenPresetForChoice(availableScreen), startOptions.durationSeconds, startOptions.cloudProfileId,
+      );
       if (!requests.isCurrent(version)) return;
       if (started.status === 'failed' || started.status === 'ended') {
         setSession(null);
@@ -376,7 +383,8 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
           <h4>Start a shared browser</h4>
           <p>Browse together in a separate window shared with this room.</p>
           {isOwner ? <>
-            <SharedBrowserScreenPicker value={screenChoice} onChange={setScreenChoice} disabled={checking || busy !== null} />
+            <SharedBrowserScreenPicker value={availableScreen} onChange={setScreenChoice} presets={screenPresets} disabled={checking || busy !== null} />
+            <SharedBrowserStartOptions value={startOptions} disabled={checking || busy !== null} />
             <button className="button-primary" type="button" disabled={checking || busy !== null} onClick={() => void start()}>
               {busy === 'start' ? 'Starting…' : 'Start virtual browser'}
             </button>

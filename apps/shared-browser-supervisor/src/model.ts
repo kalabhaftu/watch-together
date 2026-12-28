@@ -16,6 +16,7 @@ export type SupervisorSessionRecord = {
   containerId: string | null;
   remote: SharedBrowserRemoteEndpoint | null;
   workerKind: SupervisorWorkerKind;
+  cloudProfileId: string | null;
   createdAt: string;
   updatedAt: string;
 };
@@ -26,6 +27,7 @@ export type SupervisorWorkerStart = {
   expiresAt: string;
   screen: SharedBrowserScreenPreset;
   nekoAdminToken: string;
+  cloudProfileId?: string;
 };
 
 export type SupervisorWorkerReference = {

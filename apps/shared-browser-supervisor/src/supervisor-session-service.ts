@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import {
-  isSharedBrowserScreenPreset, isSharedBrowserScreenWithinLimit, isSharedBrowserUuid,
+  isSharedBrowserScreenPreset, isSharedBrowserScreenWithinLimit, isSharedBrowserUuid, SHARED_BROWSER_SCREEN_PRESETS,
   type SharedBrowserScreenPreset,
 } from '../../../packages/contracts/shared-browser.js';
 import {
@@ -9,6 +9,8 @@ import {
   type SharedBrowserSupervisorControllerRequest,
   type SharedBrowserSupervisorStartRequest,
 } from '../../../packages/contracts/shared-browser-supervisor.js';
+import type { SharedBrowserCloudProfilesResponse } from '../../../packages/contracts/shared-browser-cloud-profiles.js';
+import type { SharedBrowserScreenPresetsResponse } from '../../../packages/contracts/shared-browser-screen-presets.js';
 import type {
   SupervisorSessionRecord,
   SupervisorSessionStore,
@@ -81,6 +83,7 @@ function makeRecord(input: SharedBrowserSupervisorStartRequest, adminToken: stri
     containerId: null,
     remote: null,
     workerKind,
+    cloudProfileId: input.cloudProfileId ?? null,
     createdAt: now,
     updatedAt: now,
   };
@@ -98,6 +101,7 @@ function workerStartFor(record: SupervisorSessionRecord, maximumScreen: SharedBr
     expiresAt: record.expiresAt,
     screen,
     nekoAdminToken: record.nekoAdminToken,
+    ...(record.cloudProfileId ? { cloudProfileId: record.cloudProfileId } : {}),
   };
 }
 
@@ -124,15 +128,26 @@ export class SupervisorSessionService {
     private readonly maxSessions = 1,
     private readonly workerScreen: SharedBrowserScreenPreset = '1280x720@30',
     private readonly newWorkerKind: SupervisorWorkerKind = 'local',
+    private readonly cloudProfiles: SharedBrowserCloudProfilesResponse = { profiles: [] },
   ) {
     if (!Number.isSafeInteger(maxSessions) || maxSessions < 1 || maxSessions > 8 || !isSharedBrowserScreenPreset(workerScreen)) {
       throw unavailable();
     }
   }
 
+  getCloudProfiles(): SharedBrowserCloudProfilesResponse {
+    return { profiles: this.cloudProfiles.profiles.map((profile) => ({ ...profile })) };
+  }
+
+  getScreenPresets(): SharedBrowserScreenPresetsResponse {
+    return { screenPresets: SHARED_BROWSER_SCREEN_PRESETS.filter((screen) =>
+      isSharedBrowserScreenWithinLimit(screen, this.workerScreen)) };
+  }
+
   async start(inputValue: SharedBrowserSupervisorStartRequest): Promise<boolean> {
     const input = readSharedBrowserSupervisorStartRequest(inputValue);
     if (!input) throw conflict();
+    if (input.cloudProfileId && !this.cloudProfiles.profiles.some((profile) => profile.id === input.cloudProfileId)) throw conflict();
     const screen = input.screen ?? this.workerScreen;
     if (!isSharedBrowserScreenWithinLimit(screen, this.workerScreen)) throw conflict();
     const expiry = Date.parse(input.expiresAt);
@@ -144,6 +159,7 @@ export class SupervisorSessionService {
       if (record) {
         if (record.roomId !== input.roomId || record.expiresAt !== input.expiresAt) throw conflict();
         if ((record.screen ?? this.workerScreen) !== screen) throw conflict();
+        if (record.cloudProfileId !== (input.cloudProfileId ?? null)) throw conflict();
         if (record.status === 'stopped' || record.status === 'failed' || record.status === 'stopping') throw conflict();
         if (!isSessionAdminToken(record.nekoAdminToken)) throw unavailable();
         if (record.screen === null) {
@@ -391,6 +407,7 @@ export class SupervisorSessionService {
         containerId: null,
         remote: null,
         workerKind: 'local',
+        cloudProfileId: null,
         createdAt: now,
         updatedAt: now,
       };

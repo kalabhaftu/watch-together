@@ -5,10 +5,13 @@ import { dirname } from 'node:path';
 import type { CloudFleetConfiguration } from './cloud-fleet-config.js';
 import { cloudId } from './cloud-fleet-http.js';
 import { acquireLinuxStateFileLock, assertLinuxStateLockIdentity } from './linux-state-file-lock.js';
+import { cloudFleetProfileIdentity } from './cloud-fleet-profiles.js';
+import { isSharedBrowserCloudProfileId } from '../../../packages/contracts/shared-browser-cloud-profiles.js';
 
 export type CloudAllocation = {
   allocationId: string; name: string; vmId: string | null; expiresAt: number;
   status: 'reserved' | 'active' | 'deleting'; deleteAttemptAt: number | null;
+  profileId?: string; profileIdentity?: string;
 };
 type FleetState = { version: 1; identity: string; allocations: CloudAllocation[] };
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
@@ -35,6 +38,12 @@ function readState(value: unknown, config: CloudFleetConfiguration): FleetState 
         (row.status === 'active' && row.vmId === null) ||
         (row.deleteAttemptAt !== null && (!Number.isSafeInteger(row.deleteAttemptAt) || row.deleteAttemptAt < 1))) {
       throw new Error('Cloud fleet state is invalid.');
+    }
+    // Version 1 allocations without profile fields belong to the original default.
+    if (Object.hasOwn(row, 'profileId') !== Object.hasOwn(row, 'profileIdentity') ||
+        (Object.hasOwn(row, 'profileId') && (!isSharedBrowserCloudProfileId(row.profileId) ||
+          row.profileIdentity !== cloudFleetProfileIdentity(config, row.profileId)))) {
+      throw new Error('Cloud fleet allocation profile changed. Restore its original configuration before recovery.');
     }
     ids.add(row.allocationId);
     if (row.vmId !== null) vmIds.add(row.vmId);

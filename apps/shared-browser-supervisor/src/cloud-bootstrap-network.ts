@@ -6,8 +6,8 @@ export function privateBootstrapIp(value: unknown): value is string {
   return a === 10 || (a === 172 && b! >= 16 && b! <= 31) || (a === 192 && b === 168);
 }
 
-export function cloudBootstrapNetworkId(provider: 'digitalocean' | 'hetzner' | 'scaleway'): string {
-  const id = process.env.SHARED_BROWSER_CLOUD_NETWORK_ID?.trim() ?? '';
+export function cloudBootstrapNetworkId(provider: 'digitalocean' | 'hetzner' | 'scaleway', value: string | undefined): string {
+  const id = value?.trim() ?? '';
   if (provider === 'hetzner' ? !/^\d{1,12}$/u.test(id) : !/^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/iu.test(id)) {
     throw new Error('A private cloud network ID is required for remote browser workers.');
   }
