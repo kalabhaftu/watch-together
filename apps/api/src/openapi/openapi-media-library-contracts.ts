@@ -12,7 +12,10 @@ const uuid: ApiSchema = { type: 'string', format: 'uuid' };
 const timestamp: ApiSchema = { type: 'string', format: 'date-time' };
 const deletionSchedule = object({ deleteAt: { ...timestamp, nullable: true } });
 const sha256: ApiSchema = { type: 'string', pattern: '^[0-9a-f]{64}$' };
-const fileName: ApiSchema = { type: 'string', minLength: 1, maxLength: 180 };
+const fileName: ApiSchema = {
+  type: 'string', minLength: 1, maxLength: 180,
+  description: 'A filename without path separators or control characters, ending in MP4, M4V, MOV, WebM or MKV.',
+};
 const fileSize: ApiSchema = { type: 'integer', minimum: 1, maximum: MAX_MEDIA_ASSET_BYTES };
 const binary: ApiSchema = { type: 'string', format: 'binary' };
 const part = object({
@@ -29,7 +32,7 @@ const upload = object({
   id: uuid, clientUploadId: uuid, fileName, fileSizeBytes: fileSize,
   partSizeBytes: { type: 'integer', enum: [MEDIA_UPLOAD_PART_BYTES] },
   partCount: { type: 'integer', minimum: 1, maximum: Math.ceil(MAX_MEDIA_ASSET_BYTES / MEDIA_UPLOAD_PART_BYTES) },
-  completedParts: { type: 'array', items: part },
+  completedParts: { type: 'array', maxItems: Math.ceil(MAX_MEDIA_ASSET_BYTES / MEDIA_UPLOAD_PART_BYTES), items: part },
   expiresAt: timestamp,
   completionState: { type: 'string', enum: ['uploading', 'processing', 'failed'] },
   completionError: { type: 'string', nullable: true, enum: ['part_missing', 'invalid_container', 'storage_error', null] },
@@ -66,7 +69,7 @@ export const mediaLibraryContracts: Record<string, OperationContract> = {
   'MediaLibraryController.uploadPart': {
     bodyMediaType: 'application/octet-stream', body: binary, response: part,
     headers: [{ name: 'x-part-sha256', schema: sha256, required: true }],
-    description: 'Uploads a numbered part with its lowercase SHA-256 checksum.',
+    description: 'Uploads a numbered part with its lowercase SHA-256 checksum. The body must match the exact expected part size.',
   },
   'MediaLibraryController.completeUpload': {
     noBody: true,
@@ -88,6 +91,7 @@ export const mediaLibraryContracts: Record<string, OperationContract> = {
   'MediaContentController.hlsMaster': { response: { type: 'string' }, responseMediaType: 'application/vnd.apple.mpegurl' },
   'MediaContentController.hlsFile': {
     response: binary, responseMediaType: ['application/vnd.apple.mpegurl', 'audio/mp4', 'video/mp4'],
+    description: 'Returns a validated rendition playlist or a binary audio/video initialization or media segment.',
   },
   'MediaSubtitlesController.list': {
     response: object({ items: { type: 'array', maxItems: MAX_SHARED_SUBTITLES_PER_ASSET, items: track } }),
@@ -96,7 +100,8 @@ export const mediaLibraryContracts: Record<string, OperationContract> = {
     body: object({
       language: trackLanguage(),
       label: { type: 'string', minLength: 1, maxLength: 64 },
-      content: { type: 'string', description: 'Text-only WebVTT content within the per-track UTF-8 byte limit.' },
+      content: { type: 'string', minLength: 1, maxLength: MAX_SHARED_SUBTITLE_BYTES,
+        description: 'Text-only WebVTT content within the per-track UTF-8 byte limit.' },
     }),
     response: object({ item: track }),
   },
@@ -105,7 +110,7 @@ export const mediaLibraryContracts: Record<string, OperationContract> = {
   'MediaSubtitleImportController.import': {
     body: object({
       fileId: { type: 'integer', minimum: 1, maximum: 2147483647 },
-      token: { type: 'string', maxLength: 256, writeOnly: true },
+      token: { type: 'string', maxLength: 256, pattern: '^[A-Za-z0-9_-]+\\.[A-Za-z0-9_-]{43}$', writeOnly: true },
     }),
     response: object({ item: track }),
     description: 'Imports an eligible subtitle using the selection token returned by subtitle search.',

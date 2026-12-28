@@ -1,5 +1,9 @@
 # Progress
 
+**API contract coverage**
+
+OpenAPI now describes additional identity, room, messaging, media, direct-call and provider-search operations. Runtime validation remains authoritative and some operations still have partial schemas.
+
 **Android chat, playback and watchlist parity**
 
 Room chat now confirms moderation deletions, toggles pins, and refreshes reactions for older messages. Room and direct-message composers select multiple files and upload on send, with per-file retry and removal. Media entry combines links and YouTube search, and native playback adds local volume, diagnostics and video-sized PiP. Discovery adds a genre browser. Registered accounts expose discovery privacy and export v10. Watchlists revalidate with ETags and keep account-scoped in-memory snapshots across tabs.

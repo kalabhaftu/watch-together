@@ -1,7 +1,7 @@
 import { dataSaverModes, youtubeControlsModes } from '../../../../packages/contracts/account-settings.js';
 import { playbackContracts } from './openapi-playback-contracts.js';
 import { messageContracts } from './openapi-message-contracts.js';
-import { identityContracts } from './openapi-identity-contracts.js';
+import { accountSettingsResponse, identityContracts } from './openapi-identity-contracts.js';
 import { roomContracts } from './openapi-room-contracts.js';
 import { sharedBrowserContracts } from './openapi-shared-browser-contracts.js';
 import { mediaLibraryContracts } from './openapi-media-library-contracts.js';
@@ -15,6 +15,7 @@ import { directCallContracts } from './openapi-direct-call-contracts.js';
 import { socialContracts } from './openapi-social-contracts.js';
 import { mediaProcessingContracts } from './openapi-media-processing-contracts.js';
 import { adminContracts } from './openapi-admin-contracts.js';
+import { providerSearchContracts } from './openapi-provider-search-contracts.js';
 
 // Schemas describe the HTTP boundary. Runtime validators remain authoritative.
 export type ApiSchema = Record<string, unknown>;
@@ -52,6 +53,7 @@ export type OperationContract = {
 // Keys are controller and method names. Routes without a schema are still listed
 // from Nest metadata and are explicitly marked as having incomplete schemas.
 export const operationContracts: Record<string, OperationContract> = {
+  ...providerSearchContracts,
   ...directCallContracts,
   ...socialContracts,
   ...mediaProcessingContracts,
@@ -77,8 +79,9 @@ export const operationContracts: Record<string, OperationContract> = {
   'AuthController.resetPassword': { body: object({ token, password }) },
   'AuthController.verifyEmail': { body: tokenBody },
   'GuestAccountController.upgrade': { body: credentials },
-  'AccountController.updateProfile': { body: { ...object({ username: string(24), displayName: string(200) }, []), minProperties: 1 } },
+  'AccountController.updateProfile': { ...identityContracts['AccountController.updateProfile'], body: { ...object({ username: string(24), displayName: string(200) }, []), minProperties: 1 } },
   'AccountController.updateSettings': {
+    response: accountSettingsResponse,
     body: { ...object({
       showPresenceToFriends: boolean,
       customStatus: { type: 'string', maxLength: 80, nullable: true },

@@ -2,6 +2,10 @@ import { MAX_MESSAGE_ATTACHMENTS, MAX_MESSAGE_ATTACHMENT_BYTES } from '../../../
 import { MAX_ROOM_MESSAGE_LENGTH } from '../../../../packages/contracts/room-messages.js';
 import { MAX_DIRECT_MESSAGE_LENGTH } from '../../../../packages/contracts/direct-messages.js';
 import { MAX_ROOM_MESSAGE_SEARCH_LIMIT, MAX_ROOM_MESSAGE_SEARCH_QUERY_LENGTH } from '../../../../packages/contracts/room-message-search.js';
+import { ROOM_REACTION_EMOJIS, MAX_ROOM_REACTION_MEMBERS } from '../../../../packages/contracts/room-reactions.js';
+import { ROOM_MESSAGE_REPORT_REASONS, ROOM_MESSAGE_REPORT_STATUSES } from '../../../../packages/contracts/room-message-reports.js';
+import { MAX_MESSAGE_PLAYBACK_TIME_MS } from '../../../../packages/contracts/room-message-playback-time.js';
+import { MAX_ROOM_MESSAGE_PINS } from '../../../../packages/contracts/room-message-pins.js';
 import type { ApiSchema, OperationContract } from './openapi-operation-contracts.js';
 
 function object(properties: Record<string, ApiSchema>, required = Object.keys(properties)): ApiSchema {
@@ -50,6 +54,19 @@ const roomMessage = message('roomId');
 const directMessage = message('conversationId');
 const messages = (item: ApiSchema): ApiSchema => ({ type: 'array', items: item });
 const nextCursor = { ...cursor, nullable: true };
+const boolean = { type: 'boolean' };
+const count = { type: 'integer', minimum: 0 };
+const idsQuery = [{ name: 'ids', required: true, schema: { type: 'string', maxLength: 1849 }, description: 'Comma-separated unique UUIDs, up to 50.' }];
+const emoji = { type: 'string', enum: [...ROOM_REACTION_EMOJIS] };
+const reportStatus = { type: 'string', enum: [...ROOM_MESSAGE_REPORT_STATUSES] };
+const decision = { type: 'string', enum: ['resolved', 'dismissed'] };
+const reaction = object({ emoji, count: { ...count, minimum: 1, maximum: MAX_ROOM_REACTION_MEMBERS }, reactedByMe: boolean });
+const reactionGroup = object({ messageId: uuid, reactions: { type: 'array', maxItems: ROOM_REACTION_EMOJIS.length, items: reaction } });
+const reportReason = { type: 'string', enum: [...ROOM_MESSAGE_REPORT_REASONS] };
+const reportReview = object({
+  id: uuid, messageId: uuid, messagePreview: { type: 'string', nullable: true, maxLength: 500 },
+  reason: reportReason, details: { type: 'string', nullable: true, maxLength: 500 }, createdAt: timestamp,
+});
 
 export const messageContracts: Record<string, OperationContract> = {
   'RoomMessagesController.postMessage': {
@@ -63,6 +80,57 @@ export const messageContracts: Record<string, OperationContract> = {
   },
   'RoomMessagesController.searchMessages': {
     query: searchQuery, response: object({ messages: messages(roomMessage), nextCursor: { type: 'string', maxLength: 256, nullable: true } }),
+  },
+  'RoomMessagesController.deleteMessage': { noBody: true, description: 'Deletes an authored message or a message the caller may moderate.' },
+  'RoomMessagesController.messagePlaybackTimes': {
+    query: idsQuery, response: object({ items: { type: 'array', maxItems: 50, items: object({
+      messageId: uuid, positionMs: { ...count, maximum: MAX_MESSAGE_PLAYBACK_TIME_MS },
+    }) } }),
+  },
+  'RoomChatClearController.clear': {
+    body: object({ username: { type: 'string', nullable: true, pattern: '^[a-z0-9_]{3,24}$' } }),
+    response: object({ deletedCount: { ...count, maximum: 500 }, hasMore: boolean }),
+    description: 'Owner-only. A null username clears all authors. Repeat while hasMore is true.',
+  },
+  'RoomChatPermissionsController.get': { response: object({ chatEnabled: boolean, canSend: boolean, canManage: boolean }) },
+  'RoomChatPermissionsController.update': {
+    body: object({ chatEnabled: boolean }), response: object({ chatEnabled: boolean, canSend: boolean, canManage: boolean }),
+  },
+  'RoomMessagePinsController.listPins': {
+    response: object({ pins: { type: 'array', maxItems: MAX_ROOM_MESSAGE_PINS, items: object({ message: roomMessage, pinnedAt: timestamp }) } }),
+  },
+  'RoomMessagePinsController.pinMessage': { noBody: true, response: object({ messageId: uuid, pinned: { ...boolean, enum: [true] } }) },
+  'RoomMessagePinsController.unpinMessage': { noBody: true, response: object({ messageId: uuid, pinned: { ...boolean, enum: [false] } }) },
+  'RoomMessageReadPositionsController.mark': {
+    body: object({ messageId: uuid, expectedAccountId: uuid }), response: object({ sequence: count }),
+  },
+  'RoomMessageReadPositionsController.receipts': {
+    query: idsQuery, response: object({ receipts: { type: 'array', maxItems: 50, items: object({
+      messageId: uuid, readCount: { ...count, maximum: 49 },
+    }) } }),
+  },
+  'RoomReactionsController.listMessageReactions': {
+    query: [{ ...idsQuery[0]!, name: 'messageIds' }],
+    response: object({ reactions: { type: 'array', maxItems: 50, items: reactionGroup } }),
+  },
+  'RoomReactionsController.setMessageReaction': {
+    body: object({ emoji, active: boolean }), response: object({ messageId: uuid, emoji, active: boolean }),
+  },
+  'RoomTypingController.setTyping': { body: object({ isTyping: boolean }) },
+  'RoomMessageReportsController.submit': {
+    body: object({ reason: reportReason, details: { type: 'string', maxLength: 500 } }, ['reason']),
+    response: object({ id: uuid, status: reportStatus }),
+    description: 'Report details are limited to 500 UTF-8 bytes.',
+  },
+  'RoomMessageReportReviewController.list': {
+    query: [{ name: 'limit', schema: { type: 'integer', minimum: 1, maximum: 50, default: 25 } }, { name: 'cursor', schema: uuid }],
+    response: object({ reports: { type: 'array', maxItems: 50, items: reportReview }, nextCursor: { ...uuid, nullable: true } }),
+  },
+  'RoomMessageReportReviewController.review': { body: object({ status: decision }), response: object({ id: uuid, status: decision }) },
+  'RoomMessageReportEscalationController.escalate': {
+    body: object({ note: { type: 'string', minLength: 1, maxLength: 500 } }),
+    response: object({ reportId: uuid, status: reportStatus }),
+    description: 'The escalation note is limited to 500 UTF-8 bytes.',
   },
   'DirectMessagesController.createConversation': { body: object({ userId: uuid }) },
   'DirectMessagesController.postMessage': {

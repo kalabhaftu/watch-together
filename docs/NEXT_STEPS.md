@@ -1,5 +1,9 @@
 # Next steps
 
+**OpenAPI coverage**
+
+Continue filling explicitly partial operation schemas from their runtime contracts as those domains change.
+
 **Android chat, playback and watchlist parity**
 
 Reconnect ADB and install the latest APK. Verify multi-file uploads and retry, moderation and pins, PiP geometry, source search, discovery privacy and conditional watchlist recovery on the device against the updated API.

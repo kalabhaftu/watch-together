@@ -28,7 +28,17 @@ export const socialContracts: Record<string, OperationContract> = {
     }),
   },
   'FriendsController.createRequest': {
-    body: object({ username }), response: object({ request }),
+    body: object({ username: { type: 'string', minLength: 3, maxLength: 24, pattern: '^\\s*[A-Za-z0-9_]{3,24}\\s*$' } }),
+    response: object({ request }),
+  },
+  'FriendSearchController.search': {
+    query: [{
+      name: 'q', required: true,
+      schema: { type: 'string', pattern: '^\\s*@?[A-Za-z0-9_]{3,24}\\s*$' },
+      description: 'Exact username. An optional @ prefix and surrounding whitespace are normalized.',
+    }],
+    response: object({ users: { type: 'array', maxItems: 1, items: object(profile) } }),
+    description: 'Returns at most one discoverable account, excluding existing relationships and blocked accounts.',
   },
   'FriendsController.acceptRequest': { noBody: true, response: object({ friend: object(profile) }) },
   'FriendsController.deleteRequest': { noBody: true },
@@ -42,10 +52,12 @@ export const socialContracts: Record<string, OperationContract> = {
     body: object({
       roomId: { ...uuid, nullable: true }, clientId: { ...uuid, nullable: true }, leave: { type: 'boolean' },
     }, []),
+    description: 'Updates presence or leaves a room lease. Leaving requires both roomId and clientId.',
   },
   'PresenceController.roomPresence': {
-    response: object({ members: { type: 'array', items: object({
+    response: object({ members: { type: 'array', maxItems: 50, items: object({
       ...profile, statusText, inRoom: { type: 'boolean' }, presenceHidden: { type: 'boolean' }, presence,
     }) } }),
+    description: 'Returns the authorized room roster with presence details redacted for accounts that hide presence.',
   },
 };

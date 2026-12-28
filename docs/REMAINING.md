@@ -1,5 +1,9 @@
 # Remaining work
 
+**OpenAPI coverage**
+
+Historical account-export response schemas and any remaining partial operations still need detailed coverage. Runtime behavior is not verified by schema compilation.
+
 **Android chat, playback and watchlist parity**
 
 The latest APK awaits installation after ADB disconnected. Live room moderation, attachment retry, PiP, source search, discovery privacy and conditional watchlist behavior remain unverified.

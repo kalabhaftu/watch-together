@@ -1,4 +1,5 @@
 import type { ApiSchema, OperationContract } from './openapi-operation-contracts.js';
+import { dataSaverModes, youtubeControlsModes } from '../../../../packages/contracts/account-settings.js';
 
 const object = (properties: Record<string, ApiSchema>, required = Object.keys(properties)): ApiSchema =>
   ({ type: 'object', properties, required, additionalProperties: false });
@@ -14,11 +15,35 @@ const userResponse = object({ user });
 const discoveryPrivacy = object({ findableByUsername: boolean });
 const discoveryPrivacyResponse = object({ discoveryPrivacy });
 const messageResponse = object({ message: { type: 'string' } });
+export const accountSettingsResponse = object({ settings: object({
+  showPresenceToFriends: boolean, customStatus: { type: 'string', maxLength: 80, nullable: true },
+  dataSaverMode: { type: 'string', enum: [...dataSaverModes] },
+  youtubeControlsMode: { type: 'string', enum: [...youtubeControlsModes] },
+}) });
+const session = object({ id: uuid, createdAt: timestamp, expiresAt: timestamp, isCurrent: boolean });
+const binary = { type: 'string', format: 'binary' };
 const emailResponse = (urlField: string): ApiSchema => object({
   message: { type: 'string' }, [urlField]: { type: 'string', format: 'uri' },
 }, ['message']);
 
 export const identityContracts: Record<string, OperationContract> = {
+  'AccountDeletionController.deleteAccount': { body: object({
+    currentPassword: { ...text(1024), format: 'password', writeOnly: true }, confirmation: { type: 'string', enum: ['DELETE'] },
+  }) },
+  'GuestAccountClearController.clear': { body: object({ accountId: uuid }) },
+  'AccountSessionsController.list': { response: object({
+    sessions: { type: 'array', items: session, minItems: 1, maxItems: 100 }, hasMore: boolean,
+  }) },
+  'AccountSessionsController.mutate': { body: { oneOf: [
+    object({ sessionId: uuid }), object({ revokeOtherSessions: { type: 'boolean', enum: [true] } }),
+  ] } },
+  'AccountController.settings': { response: accountSettingsResponse },
+  'AuthController.logout': { noBody: true },
+  'ProfilePhotosController.save': { body: binary, bodyMediaType: 'application/octet-stream',
+    response: object({ saved: { type: 'boolean', enum: [true] } }) },
+  'ProfilePhotosController.remove': { noBody: true, response: object({ removed: { type: 'boolean', enum: [true] } }) },
+  'ProfilePhotosController.availability': { response: object({ available: boolean }) },
+  'ProfilePhotosController.get': { response: binary, responseMediaType: 'image/png' },
   'AccountDiscoveryPrivacyController.read': { response: discoveryPrivacyResponse },
   'AccountDiscoveryPrivacyController.update': { body: discoveryPrivacy, response: discoveryPrivacyResponse },
   'AccountExportController.downloadV10': {

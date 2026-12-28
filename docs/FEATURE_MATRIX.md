@@ -1,5 +1,9 @@
 # Feature matrix
 
+**OpenAPI coverage**
+
+The API document includes expanded request and response schemas for identity, rooms, messages, media, calls and provider search. Uncovered operations remain marked partial.
+
 **Android chat, playback and watchlist parity**
 
 Native room moderation, pin toggles, older-message reactions, deferred multi-file room and DM attachments, unified media entry, local volume, playback diagnostics, video-sized PiP, genre browsing, discovery privacy and export v10 are in source. Authorized watchlists use conditional reads and account-scoped in-memory snapshots. Offline assembly, unit checks and lint passed. The final APK rebuilt after warning cleanup. Live behavior remains unverified.

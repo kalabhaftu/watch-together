@@ -40,7 +40,10 @@ const rendition = object({
   audioBitrateBps: nullable(integer(1)),
   segmentCount,
   totalBytes: integer(1, MAX_MEDIA_RENDITION_OUTPUT_BYTES),
-  audioTracks: { type: 'array', minItems: 1, maxItems: MAX_MEDIA_AUDIO_TRACKS, items: audioTrack },
+  audioTracks: {
+    type: 'array', minItems: 1, maxItems: MAX_MEDIA_AUDIO_TRACKS, items: audioTrack,
+    description: 'Optional alternate AAC tracks, included only on the first rendition.',
+  },
 }, ['profile', 'width', 'height', 'videoCodec', 'audioCodec', 'videoBitrateBps', 'audioBitrateBps', 'segmentCount', 'totalBytes']);
 const thumbnail = object({
   width: integer(2, 640),
@@ -62,17 +65,23 @@ const response = object({
     updatedAt: timestamp,
     completedAt: nullable(timestamp),
   }),
-  metadata: nullable(metadata),
-  renditions: { type: 'array', maxItems: MEDIA_RENDITION_PROFILES.length, items: rendition },
-  thumbnail: nullable(thumbnail),
+  metadata: { ...nullable(metadata), description: 'Present when the job is ready, otherwise null.' },
+  renditions: {
+    type: 'array', maxItems: MEDIA_RENDITION_PROFILES.length, items: rendition,
+    description: 'Ready HLS renditions in ascending height order. Empty until ready.',
+  },
+  thumbnail: { ...nullable(thumbnail), description: 'Preview image metadata when available for a ready job.' },
 });
 
 export const mediaProcessingContracts: Record<string, OperationContract> = {
-  'MediaProcessingController.get': { response },
+  'MediaProcessingController.get': {
+    response, description: 'Returns the authenticated owner’s processing job and available output metadata.',
+  },
   'MediaProcessingController.retry': {
     noBody: true, response, description: 'Retries a failed or canceled processing job owned by the current account.',
   },
   'MediaProcessingController.cancel': {
-    noBody: true, response, description: 'Requests cancellation of the current account’s processing job.',
+    noBody: true, response,
+    description: 'Cancels an owned job when possible. Active attempts may enter cancel_requested until the worker stops. Terminal jobs are unchanged.',
   },
 };
