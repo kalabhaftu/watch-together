@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web host-stream volume**
+
+The player volume control now targets the separate host audio element. Browser autoplay still requires an explicit enable action when blocked. Web typecheck, build and asset budgets passed. Live audio behavior remains unverified. See [ADR 0228](decisions/0228-host-stream-volume.md).
+
 **Media library API documentation**
 
 OpenAPI describes media uploads, byte-range playback and downloads, HLS assets and shared subtitles. The generator supports binary media types, headers and range responses. API typecheck and build passed. Runtime document delivery remains unverified. See [ADR 0227](decisions/0227-media-openapi.md).

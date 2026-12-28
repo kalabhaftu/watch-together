@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useRef, useState, type RefObject } from 'react';
+import { useEffect, useState, type RefObject } from 'react';
 import type { RemoteAudioTrack, RemoteVideoTrack } from 'livekit-client';
 import styles from './playback-stream.module.css';
 
@@ -8,14 +8,14 @@ export function PlaybackStreamVideo({
   videoTrack,
   audioTrack,
   videoRef,
+  audioRef,
 }: {
   videoTrack: RemoteVideoTrack | null;
   audioTrack: RemoteAudioTrack | null;
   videoRef: RefObject<HTMLVideoElement | null>;
+  audioRef: RefObject<HTMLAudioElement | null>;
 }) {
-  const audioRef = useRef<HTMLAudioElement | null>(null);
   const [audioBlocked, setAudioBlocked] = useState(false);
-  const [audioMuted, setAudioMuted] = useState(false);
 
   useEffect(() => {
     const video = videoRef.current;
@@ -33,7 +33,6 @@ export function PlaybackStreamVideo({
     setAudioBlocked(false);
     if (!audioTrack || !audio) return () => { current = false; };
     audioTrack.attach(audio);
-    audio.muted = audioMuted;
     void audio.play().then(() => {
       if (current) setAudioBlocked(false);
     }).catch(() => {
@@ -44,13 +43,12 @@ export function PlaybackStreamVideo({
       audioTrack.detach(audio);
       audio.srcObject = null;
     };
-  }, [audioMuted, audioTrack]);
+  }, [audioRef, audioTrack, videoTrack]);
 
   async function enableAudio() {
     const audio = audioRef.current;
     if (!audio) return;
     audio.muted = false;
-    setAudioMuted(false);
     try {
       await audio.play();
       setAudioBlocked(false);
@@ -69,15 +67,9 @@ export function PlaybackStreamVideo({
       {audioTrack ? (
         <>
           <audio ref={audioRef} autoPlay className={styles.audio} aria-label="Audio from host playback" />
-          <div className={styles.audioControl}>
-            {audioBlocked ? (
-              <button className="button-secondary" type="button" onClick={() => void enableAudio()}>Enable host audio</button>
-            ) : (
-              <button className="text-button" type="button" aria-pressed={audioMuted} onClick={() => setAudioMuted((muted) => !muted)}>
-                {audioMuted ? 'Unmute host audio' : 'Mute host audio'}
-              </button>
-            )}
-          </div>
+          {audioBlocked ? <div className={styles.audioControl}>
+            <button className="button-secondary" type="button" onClick={() => void enableAudio()}>Enable host audio</button>
+          </div> : null}
         </>
       ) : <p className={styles.audioNote}>The host stream does not currently include audio.</p>}
     </div>

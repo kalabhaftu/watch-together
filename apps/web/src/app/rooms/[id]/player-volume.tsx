@@ -5,25 +5,25 @@ import { HugeiconsIcon } from '@hugeicons/react';
 import { VolumeHighIcon, VolumeMuteIcon } from '@hugeicons/core-free-icons';
 
 export function PlayerVolume({
-  videoRef,
+  mediaRef,
   level: controlledLevel,
   onLevelChange,
   onToggleMute,
 }: {
-  videoRef?: RefObject<HTMLVideoElement | null>;
+  mediaRef?: RefObject<HTMLMediaElement | null>;
   level?: number;
   onLevelChange?(level: number): void;
   onToggleMute?(): void;
 }) {
   const [level, setLevel] = useState(1);
   useEffect(() => {
-    const video = videoRef?.current;
-    if (!video) return;
-    const sync = () => setLevel(video.muted ? 0 : video.volume);
+    const media = mediaRef?.current;
+    if (!media) return;
+    const sync = () => setLevel(media.muted ? 0 : media.volume);
     sync();
-    video.addEventListener('volumechange', sync);
-    return () => video.removeEventListener('volumechange', sync);
-  }, [videoRef]);
+    media.addEventListener('volumechange', sync);
+    return () => media.removeEventListener('volumechange', sync);
+  }, [mediaRef]);
 
   const visibleLevel = controlledLevel ?? level;
 
@@ -32,10 +32,10 @@ export function PlayerVolume({
       onLevelChange(next);
       return;
     }
-    const video = videoRef?.current;
-    if (!video) return;
-    video.volume = next;
-    video.muted = next === 0;
+    const media = mediaRef?.current;
+    if (!media) return;
+    media.volume = next;
+    media.muted = next === 0;
     if (next > 0) setLevel(next);
   }
 
@@ -44,14 +44,14 @@ export function PlayerVolume({
       onToggleMute();
       return;
     }
-    const video = videoRef?.current;
-    if (!video) return;
-    if (video.muted || video.volume === 0) {
-      video.volume = video.volume || 1;
-      video.muted = false;
-      setLevel(video.volume);
+    const media = mediaRef?.current;
+    if (!media) return;
+    if (media.muted || media.volume === 0) {
+      media.volume = media.volume || 1;
+      media.muted = false;
+      setLevel(media.volume);
     } else {
-      video.muted = true;
+      media.muted = true;
       setLevel(0);
     }
   }

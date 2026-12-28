@@ -169,6 +169,7 @@ export function PlaybackPlayerView({
   onFullscreenModeChange,
 }: PlaybackPlayerViewProps) {
   const hostVideoRef = useRef<HTMLVideoElement | null>(null);
+  const hostAudioRef = useRef<HTMLAudioElement | null>(null);
   const [iframeFallbackUrl, setIframeFallbackUrl] = useState<string | null>(null);
   const isYouTubePlayback = Boolean(youtubeVideoId && playback?.source.kind === 'url');
   const urlPlaybackUrl = !isYouTubePlayback && playback?.source.kind === 'url' ? playback.source.url : null;
@@ -343,7 +344,7 @@ export function PlaybackPlayerView({
             <RoomEmptyPlayer isOwner={isOwner} busy={busy} onAddMedia={onAddMedia} onChooseFile={onChooseLocalFile} onInvite={onInvite} onLoadUrl={onLoadUrl}
               message="" onResume={onResume} />
           ) : usingHostPlayback ? (
-            <PlaybackStreamVideo videoTrack={hostVideoTrack} audioTrack={hostAudioTrack} videoRef={hostVideoRef} />
+            <PlaybackStreamVideo videoTrack={hostVideoTrack} audioTrack={hostAudioTrack} videoRef={hostVideoRef} audioRef={hostAudioRef} />
           ) : isYouTubePlayback && youtubeVideoId ? (
             <YouTubePlaybackSurface
               videoId={youtubeVideoId}
@@ -532,7 +533,7 @@ export function PlaybackPlayerView({
                 onToggleMute={youtubePlayback.toggleVolumeMute}
               />
             ) : usingHostPlayback ? (
-              <PlayerVolume videoRef={hostVideoRef} />
+              hostAudioTrack && hostVideoTrack ? <PlayerVolume mediaRef={hostAudioRef} /> : null
             ) : (
               <PlayerVolume
                 level={localVolume.level}
