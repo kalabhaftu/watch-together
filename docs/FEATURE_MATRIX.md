@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android private playback picture-in-picture**
+
+Private library playback exposes native PiP for ready video. Offline assembly, unit checks, lint and installation passed. Playback and PiP still require a stored video for runtime verification.
+
 **Direct-message retention**
 
 The API supports optional deployment-configured message expiry, disabled by default. Expiry preserves tombstones and queues attachment cleanup. Migration 0103 is generated and unapplied. API TypeScript and Drizzle consistency passed. Runtime behavior remains unverified.

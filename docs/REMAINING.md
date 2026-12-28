@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android private playback picture-in-picture**
+
+The installed account has no stored videos. Private playback PiP remains unverified on a live asset. Cross-account pins, live call recovery and browser media also need runtime checks.
+
 **Direct-message retention**
 
 Migration 0103 is generated and awaits authorized application. Database concurrency, attachment cleanup and cross-client refresh remain unverified.

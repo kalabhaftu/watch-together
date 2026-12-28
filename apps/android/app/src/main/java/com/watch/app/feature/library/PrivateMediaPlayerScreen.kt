@@ -20,6 +20,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.FilterChip
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -32,6 +33,7 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -51,8 +53,14 @@ import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
 import com.watch.app.core.contracts.AccountSettingsResponse
 import com.watch.app.core.design.WatchBanner
+import com.watch.app.core.design.WatchIcon
+import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.network.WatchHttpClient
 import com.watch.app.feature.player.RoomMediaSessionBinding
+import com.watch.app.feature.player.BindPipVideoGeometry
+import com.watch.app.feature.player.PipHelper
+import com.watch.app.feature.player.findPipActivity
+import com.watch.app.feature.player.pipSourceBounds
 import com.watch.app.feature.player.SubtitleCue
 import com.watch.app.feature.player.SubtitleParser
 import com.watch.app.feature.player.SubtitleSearchDialog
@@ -102,17 +110,29 @@ fun PrivateMediaPlayerScreen(
     http: WatchHttpClient,
     repository: MediaLibraryRepository,
     onBack: () -> Unit,
+    onPipEligibleChanged: (Boolean) -> Unit = {},
+    onEnterPip: (Int, Int) -> Unit = { _, _ -> },
+    isPipMode: Boolean = false,
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
     val player = remember(assetId, http) { createPrivateMediaPlayer(context, http, assetId) }
     var error by remember(assetId) { mutableStateOf<String?>(null) }
+    var videoSize by remember(player) { mutableStateOf(player.videoSize) }
+    var playerReady by remember(player) { mutableStateOf(player.playbackState == Player.STATE_READY) }
     val audioOnlyPlayback = remember(player) { PlaybackAudioOnly(player) { playback ->
         error = "Audio-only playback stalled. Switching back to video."
         playback.suppressAccountPreference()
         playback.exit()
     } }
     val audioOnly by audioOnlyPlayback.state.collectAsState()
+    val pipActivity = context.findPipActivity()
+    val pipEligible = pipActivity != null && PipHelper.isSupported(pipActivity) && playerReady &&
+        videoSize.width > 0 && videoSize.height > 0 && !audioOnly.active
+    val updatePipEligibility by rememberUpdatedState(onPipEligibleChanged)
+    BindPipVideoGeometry(player, pipEligible)
+    LaunchedEffect(pipEligible) { updatePipEligibility(pipEligible) }
+    DisposableEffect(Unit) { onDispose { updatePipEligibility(false) } }
     val history = remember(assetId, accountId, repository) { PrivatePlaybackHistoryRecorder(repository, accountId, assetId, title) }
     val source = rememberPrivateLibraryPlaybackAvailability(assetId, repository)
     var usingHls by remember(assetId) { mutableStateOf(false) }
@@ -251,10 +271,15 @@ fun PrivateMediaPlayerScreen(
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
+                playerReady = playbackState == Player.STATE_READY
                 if (playbackState == Player.STATE_READY) {
                     audioOnlyPlayback.onReady()
                     error = null
                 }
+            }
+
+            override fun onVideoSizeChanged(size: androidx.media3.common.VideoSize) {
+                videoSize = size
             }
 
             override fun onTracksChanged(tracks: Tracks) {
@@ -333,24 +358,41 @@ fun PrivateMediaPlayerScreen(
         }
     }
 
+    val scrollState = rememberScrollState()
+    val screenModifier = if (isPipMode) Modifier.fillMaxSize()
+        else Modifier.fillMaxSize().verticalScroll(scrollState).padding(16.dp)
     Column(
-        Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(16.dp),
+        screenModifier,
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
-        TextButton(onClick = onBack) { Text("Back to library") }
-        Text(title, style = MaterialTheme.typography.titleLarge)
-        Text(when {
+        if (!isPipMode) {
+            TextButton(onClick = onBack) { Text("Back to library") }
+            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                Text(title, Modifier.weight(1f), style = MaterialTheme.typography.titleLarge)
+                if (pipEligible) {
+                    IconButton(onClick = {
+                        onEnterPip((videoSize.width * videoSize.pixelWidthHeightRatio).toInt().coerceAtLeast(1), videoSize.height)
+                    }) {
+                        WatchIcon(WatchIcons.PictureInPicture, "Picture-in-Picture", size = 20.dp)
+                    }
+                }
+            }
+            Text(when {
             source.useHls -> "Playback quality adapts to your connection."
             source.originalPlayable -> "Playing the original upload."
             source.processing == PrivateProcessingState.ACTIVE -> "Preparing playback versions for this video."
             source.processing == PrivateProcessingState.CHECKING -> "Checking playback availability…"
             else -> "No playable version is available. Check video processing in your library."
-        }, style = MaterialTheme.typography.bodySmall)
-        Box(Modifier.fillMaxWidth().aspectRatio(16f / 9f).background(Color.Black)) {
+            }, style = MaterialTheme.typography.bodySmall)
+        }
+        val videoModifier = if (isPipMode) Modifier.fillMaxSize() else Modifier.fillMaxWidth().aspectRatio(16f / 9f)
+        Box(videoModifier.background(Color.Black).pipSourceBounds(pipEligible && !isPipMode)) {
             AndroidView(
                 factory = { ctx -> PlayerView(ctx).apply { this.player = player; useController = true } },
                 update = {
                     if (it.player !== player) it.player = player
+                    it.useController = !isPipMode
+                    if (isPipMode) it.hideController()
                     it.videoSurfaceView?.visibility = if (audioOnly.active) View.INVISIBLE else View.VISIBLE
                 },
                 modifier = Modifier.fillMaxSize(),
@@ -366,6 +408,7 @@ fun PrivateMediaPlayerScreen(
                 )
             }
         }
+        if (!isPipMode) {
         if (error != null) {
             WatchBanner(message = error!!, isError = true)
         }
@@ -423,6 +466,7 @@ fun PrivateMediaPlayerScreen(
             }
         }
         subtitles?.let { Text(it.name, style = MaterialTheme.typography.bodySmall) }
+        }
     }
     if (showSubtitleSearch) {
         SubtitleSearchDialog(

@@ -1,5 +1,9 @@
 # Next steps
 
+**Android private playback picture-in-picture**
+
+When a playable library asset is available, verify PiP entry, exit and aspect ratio on the device.
+
 **Direct-message retention**
 
 Apply migration 0103 only through an authorized deployment. If retention is wanted, choose the period explicitly and verify expiry, cleanup and cross-client refresh when runtime verification is scheduled.

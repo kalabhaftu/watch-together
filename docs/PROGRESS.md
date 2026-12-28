@@ -1,5 +1,9 @@
 # Progress
 
+**Android private playback picture-in-picture**
+
+The private library player now supports native PiP with video geometry and lifecycle-aware eligibility. Offline debug assembly, unit checks and lint passed. The APK installed and launched on the Tecno device. Its library was empty, so live private PiP could not be exercised.
+
 **Optional direct-message retention**
 
 The API can expire direct-message content using an explicitly configured retention period. It preserves tombstones and sequence positions, removes pins and reactions, and queues attachment cleanup. Migration 0103 adds the expiry index and is generated only. API TypeScript and Drizzle consistency checks passed. Runtime behavior remains unverified. See [ADR 0280](decisions/0280-direct-message-retention.md).

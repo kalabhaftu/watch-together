@@ -669,6 +669,9 @@ private fun WatchRootApp(
                                 accountId = signedInUser.id,
                                 http = graph.httpClient,
                                 repository = graph.mediaLibraryRepository,
+                                onPipEligibleChanged = onPipEligibleChanged,
+                                onEnterPip = { width, height -> PipHelper.enterPip(activity, width, height) },
+                                isPipMode = isPipMode,
                                 onBack = { popBack() },
                             )
                         }
