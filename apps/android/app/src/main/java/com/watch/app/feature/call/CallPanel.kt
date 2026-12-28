@@ -399,6 +399,15 @@ fun CallPanel(
                         checked = state.autoShutOffPoorCamera,
                         onCheckedChange = { callManager.setAutoShutOffPoorCamera(it) },
                     )
+                    CallToggleRow(
+                        title = "Prioritize voice on a poor connection",
+                        checked = state.prioritizeVoice,
+                        onCheckedChange = callManager::setPrioritizeVoice,
+                    )
+                    if (state.incomingCamerasPaused) Text(
+                        "Incoming cameras are paused to prioritize voice.",
+                        style = MaterialTheme.typography.bodySmall,
+                    )
                 }
             }
         }

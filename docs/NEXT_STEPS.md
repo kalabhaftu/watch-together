@@ -1,5 +1,9 @@
 # Next steps
 
+**Android incoming camera voice priority**
+
+Verify camera subscription restoration, new publications, reconnects and voice continuity in a live call.
+
 **Desktop shared-browser session management**
 
 Design and implement the desktop shared-browser viewer transport without exposing privileged remote webviews or persisting credentials. See [ADR 0251](decisions/0251-desktop-browser-session-management.md).

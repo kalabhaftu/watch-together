@@ -1,5 +1,9 @@
 # Progress
 
+**Android incoming camera voice priority**
+
+Room calls can pause incoming camera subscriptions after 15 seconds of very poor reported link bandwidth and restore them after 30 seconds of recovery. Audio, screen shares and local cameras are unchanged. Offline debug assembly passed. Live call behavior remains unverified. See [ADR 0248](decisions/0248-web-voice-priority.md).
+
 **Desktop shared-browser session management**
 
 Desktop now manages shared-browser sessions through authenticated native commands, with owner start, stop and controller assignment. Desktop TypeScript and offline Cargo checks passed. Viewing and input remain unavailable. See [ADR 0251](decisions/0251-desktop-browser-session-management.md).

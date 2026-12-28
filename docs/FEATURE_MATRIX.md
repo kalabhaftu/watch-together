@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android incoming camera voice priority**
+
+Android offers an optional incoming-camera pause and recovery control. It tracks and restores only subscriptions it paused, including new camera publications. Offline assembly passed. Live behavior remains unverified. See [ADR 0248](decisions/0248-web-voice-priority.md).
+
 **Desktop shared-browser session management**
 
 Desktop has native shared-browser session status and owner controls. The secure viewer and remote input remain open. Desktop checks passed. See [ADR 0251](decisions/0251-desktop-browser-session-management.md).

@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android incoming camera voice priority**
+
+Live call behavior and actual voice continuity remain unverified.
+
 **Desktop shared-browser session management**
 
 Desktop needs a secure gateway media and input transport before it can view or control shared browsers. Session management is in source. See [ADR 0251](decisions/0251-desktop-browser-session-management.md).

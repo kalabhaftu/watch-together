@@ -91,6 +91,8 @@ data class CallUiState(
     val audioFocus: CallAudioFocus = CallAudioFocus.GAINED,
     val autoJoinWhenHostCalls: Boolean = false,
     val autoShutOffPoorCamera: Boolean = false,
+    val prioritizeVoice: Boolean = false,
+    val incomingCamerasPaused: Boolean = false,
     val participants: List<CallParticipantUi> = emptyList(),
     val videoTiles: List<CallVideoTile> = emptyList(),
     val remoteSpeakingActive: Boolean = false,
@@ -138,6 +140,7 @@ class LiveKitCallManager(
     private val cameraNetworkMonitor = CameraNetworkMonitor(appContext) { estimate ->
         cameraNetwork = estimate
         updateCameraCaptureProfile()
+        updateVoicePriority(estimate)
     }
     private var manuallyLeft = false
 
@@ -146,8 +149,21 @@ class LiveKitCallManager(
 
     private val _state = MutableStateFlow(CallUiState())
     val state: StateFlow<CallUiState> = _state.asStateFlow()
+    private val voicePriority = RemoteCameraVoicePriority(scope, { liveKitRoom }) { paused ->
+        _state.value = _state.value.copy(incomingCamerasPaused = paused)
+        rebuildParticipantSnapshot()
+    }
 
     val currentRoom: Room? get() = liveKitRoom
+
+    private fun updateVoicePriority(estimate: CameraNetworkEstimate?) {
+        voicePriority.update(_state.value.prioritizeVoice, estimate)
+    }
+
+    fun setPrioritizeVoice(enabled: Boolean) {
+        _state.value = _state.value.copy(prioritizeVoice = enabled)
+        updateVoicePriority(cameraNetwork)
+    }
 
     fun startMonitoringCallState() {
         if (pollJob != null) return
@@ -586,6 +602,7 @@ class LiveKitCallManager(
                     }
                     else -> Unit
                 }
+                voicePriority.roomChanged()
                 rebuildParticipantSnapshot()
             }
         }
@@ -694,6 +711,7 @@ class LiveKitCallManager(
     }
 
     private fun cleanupRoom() {
+        voicePriority.close()
         cameraNetworkMonitor.close()
         cameraQualityJob?.cancel()
         cameraQualityJob = null
