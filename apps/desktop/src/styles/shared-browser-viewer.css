@@ -1,0 +1,35 @@
+.desktop-shared-browser-viewer {
+  display: grid;
+  gap: 0.75rem;
+}
+
+.desktop-shared-browser-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.5rem;
+}
+
+.desktop-shared-browser-screen {
+  position: relative;
+  height: min(55vh, 36rem);
+  min-height: 18rem;
+  overflow: hidden;
+  background: #09090b;
+}
+
+.desktop-shared-browser-media,
+.desktop-shared-browser-input {
+  position: absolute;
+  inset: 0;
+}
+
+.desktop-shared-browser-input {
+  outline-offset: -3px;
+  touch-action: none;
+  user-select: none;
+}
+
+.desktop-shared-browser-input[data-readonly='false']:focus-visible {
+  outline: 2px solid currentColor;
+}

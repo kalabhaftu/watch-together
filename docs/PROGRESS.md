@@ -4,9 +4,9 @@
 
 Room calls can pause incoming camera subscriptions after 15 seconds of very poor reported link bandwidth and restore them after 30 seconds of recovery. Audio, screen shares and local cameras are unchanged. Offline debug assembly passed. Live call behavior remains unverified. See [ADR 0248](decisions/0248-web-voice-priority.md).
 
-**Desktop shared-browser session management**
+**Desktop shared-browser viewer**
 
-Desktop now manages shared-browser sessions through authenticated native commands, with owner start, stop and controller assignment. Desktop TypeScript and offline Cargo checks passed. Viewing and input remain unavailable. See [ADR 0251](decisions/0251-desktop-browser-session-management.md).
+Desktop now includes a Neko viewer, controller-gated input and navigation. A native loopback bridge keeps the gateway cookie out of the WebView and renews short-lived grants. Desktop and Web production builds, API build and offline Cargo check passed. Live WebView and WebRTC behavior remains unverified. See [ADR 0252](decisions/0252-desktop-shared-browser-viewer.md).
 
 **Android automatic audio fallback**
 

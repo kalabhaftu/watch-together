@@ -30,7 +30,7 @@ export function DesktopRoomStage({ roomId, role, accountId, ownerId, members, pl
           accountQualityLoading={playbackSettings.loading} />
       </Suspense>
       <DesktopSharedBrowserSession key={`${roomId}:${accountId}`} roomId={roomId} isOwner={role === 'owner'}
-        ownerId={ownerId} members={members} />
+        ownerId={ownerId} accountId={accountId} members={members} />
     </div>
   );
 }

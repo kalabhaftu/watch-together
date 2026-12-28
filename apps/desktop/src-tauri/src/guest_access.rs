@@ -12,6 +12,7 @@ pub(super) async fn desktop_start_guest(
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     state.private_playback.revoke();
+    state.shared_browser_bridge.revoke();
     request_json(&current_config(&state)?, Method::POST, "auth/guest", None).await
 }
 
@@ -22,6 +23,7 @@ pub(super) async fn desktop_upgrade_guest(
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     state.private_playback.revoke();
+    state.shared_browser_bridge.revoke();
     validate_text(
         &email,
         1,
@@ -69,6 +71,7 @@ pub(super) async fn desktop_clear_guest(
     state: State<'_, DesktopApiState>,
 ) -> Result<(), ApiError> {
     state.private_playback.revoke();
+    state.shared_browser_bridge.revoke();
     validate_room_id(&account_id)?;
     request_no_content_json(
         &current_config(&state)?,

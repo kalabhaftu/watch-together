@@ -4,9 +4,9 @@
 
 Verify camera subscription restoration, new publications, reconnects and voice continuity in a live call.
 
-**Desktop shared-browser session management**
+**Desktop shared-browser viewer**
 
-Design and implement the desktop shared-browser viewer transport without exposing privileged remote webviews or persisting credentials. See [ADR 0251](decisions/0251-desktop-browser-session-management.md).
+Verify the native viewer on Windows against authorized staging, including relay video, audio, control assignment, renewal and disconnect cleanup. Configure the API gateway public origin first. See [ADR 0252](decisions/0252-desktop-shared-browser-viewer.md).
 
 **Android automatic audio fallback**
 

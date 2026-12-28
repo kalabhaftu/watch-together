@@ -25,6 +25,7 @@ import {
 } from '../auth/session-http.js';
 import { roomId as parseRoomId } from '../rooms/room-route-input.js';
 import { SharedBrowserLifecycleService } from './shared-browser.lifecycle.service.js';
+import { sharedBrowserGatewayPublicOrigin } from './shared-browser-public-origin.js';
 
 type SharedBrowserRequest = SessionRequest & {
   hostname?: string;
@@ -107,6 +108,10 @@ export class SharedBrowserController {
     ].join('; ');
     reply.header('Set-Cookie', cookie);
     reply.header('Cache-Control', 'no-store');
+    // Native clients require this validated origin and refuse to connect when absent.
+    // Web clients continue using the same-origin gateway route.
+    const gatewayOrigin = sharedBrowserGatewayPublicOrigin();
+    if (gatewayOrigin) reply.header('X-Watch-Shared-Browser-Origin', gatewayOrigin);
     return { gatewayPath: credential.gatewayPath, expiresAt: credential.expiresAt };
   }
 

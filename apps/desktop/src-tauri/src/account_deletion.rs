@@ -10,6 +10,7 @@ pub(super) async fn desktop_delete_account(
     state: State<'_, DesktopApiState>,
 ) -> Result<(), ApiError> {
     state.private_playback.revoke();
+    state.shared_browser_bridge.revoke();
     validate_text(
         &current_password,
         1,

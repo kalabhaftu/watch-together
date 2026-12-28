@@ -13,6 +13,7 @@ pub(super) async fn desktop_login(
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     state.private_playback.revoke();
+    state.shared_browser_bridge.revoke();
     validate_text(
         &email,
         1,
@@ -43,6 +44,7 @@ pub(super) async fn desktop_register(
     state: State<'_, DesktopApiState>,
 ) -> Result<Value, ApiError> {
     state.private_playback.revoke();
+    state.shared_browser_bridge.revoke();
     validate_text(
         &email,
         1,
@@ -233,6 +235,7 @@ pub(super) async fn desktop_update_custom_status(
 #[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_logout(state: State<'_, DesktopApiState>) -> Result<Value, ApiError> {
     state.private_playback.revoke();
+    state.shared_browser_bridge.revoke();
     request_empty(&current_config(&state)?, Method::POST, "auth/logout").await?;
     Ok(Value::Null)
 }

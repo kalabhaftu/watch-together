@@ -4,6 +4,7 @@ import {
   loadDesktopSharedBrowser, setDesktopSharedBrowserController, startDesktopSharedBrowser, stopDesktopSharedBrowser,
 } from './desktop-shared-browser-client';
 import type { RoomMember } from './desktop-contracts';
+import { DesktopSharedBrowserViewer } from './DesktopSharedBrowserViewer';
 
 function errorMessage(error: unknown) {
   if (error instanceof Error) return error.message;
@@ -11,11 +12,11 @@ function errorMessage(error: unknown) {
   return 'The shared browser service could not be reached.';
 }
 
-/** Session management only. Viewing and remote input require a separate secure media bridge. */
-export function DesktopSharedBrowserSession({ roomId, isOwner, ownerId, members }: {
-  roomId: string; isOwner: boolean; ownerId: string; members: RoomMember[];
+export function DesktopSharedBrowserSession({ roomId, isOwner, ownerId, accountId, members }: {
+  roomId: string; isOwner: boolean; ownerId: string; accountId: string; members: RoomMember[];
 }) {
   const [open, setOpen] = useState(false);
+  const [viewerOpen, setViewerOpen] = useState(false);
   const [session, setSession] = useState<SharedBrowserSession | null>(null);
   const [screen, setScreen] = useState<'default' | '960x540@15'>('default');
   const [busy, setBusy] = useState(false);
@@ -36,6 +37,7 @@ export function DesktopSharedBrowserSession({ roomId, isOwner, ownerId, members 
     } catch (cause) {
       setError(errorMessage(cause));
       setLoaded(false);
+      setViewerOpen(false);
     } finally { inFlight.current = false; }
   }, [roomId]);
 
@@ -45,6 +47,8 @@ export function DesktopSharedBrowserSession({ roomId, isOwner, ownerId, members 
     const timer = window.setInterval(() => { if (!inFlight.current) void refresh(); }, 15_000);
     return () => window.clearInterval(timer);
   }, [open, refresh]);
+
+  useEffect(() => { setViewerOpen(false); }, [session?.id]);
 
   async function start() {
     if (!isOwner || busy || inFlight.current) return;
@@ -89,6 +93,7 @@ export function DesktopSharedBrowserSession({ roomId, isOwner, ownerId, members 
     } catch (cause) {
       setError(`${errorMessage(cause)} Refresh to confirm the controller.`);
       setLoaded(false);
+      setViewerOpen(false);
     } finally { inFlight.current = false; setBusy(false); }
   }
 
@@ -97,9 +102,12 @@ export function DesktopSharedBrowserSession({ roomId, isOwner, ownerId, members 
   const otherMembers = members.filter((member) => member.userId.toLowerCase() !== ownerId.toLowerCase());
   const unknownController = controller !== null && controller !== ownerId.toLowerCase() &&
     !otherMembers.some((member) => member.userId.toLowerCase() === controller);
-  return <details className="action-card" onToggle={(event) => setOpen(event.currentTarget.open)}>
+  return <details className="action-card" onToggle={(event) => {
+    setOpen(event.currentTarget.open);
+    if (!event.currentTarget.open) setViewerOpen(false);
+  }}>
     <summary>Shared browser session</summary>
-    <p className="field-hint">Desktop can manage sessions. Use the Web room to view or control the browser.</p>
+    <p className="field-hint">Shared browser sessions are available to current room members.</p>
     {open && <>
       <p role="status">{!loaded && !error ? 'Loading session status…' : loaded ? `Session: ${session?.status ?? 'none'}` : ''}</p>
       {error && <p role="alert">{error}</p>}
@@ -118,6 +126,10 @@ export function DesktopSharedBrowserSession({ roomId, isOwner, ownerId, members 
       </>}
       {isOwner && active && <button className="secondary-button" type="button" disabled={busy || session?.status === 'stopping'}
         onClick={() => void stop()}>Stop session</button>}
+      {loaded && session?.status === 'running' && (viewerOpen
+        ? <DesktopSharedBrowserViewer key={session.id} roomId={roomId} sessionId={session.id}
+            revision={session.revision} authorized={controller === accountId.toLowerCase()} onClose={() => setViewerOpen(false)} />
+        : <button className="secondary-button" type="button" onClick={() => setViewerOpen(true)}>Join browser</button>)}
       {isOwner && loaded && session?.status === 'running' && <label className="field-label">Browser controller
         <select value={controller ?? ''} disabled={busy} onChange={(event) => void changeController(event.currentTarget.value || null)}>
           <option value="">No one (view only)</option>

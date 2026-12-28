@@ -4,6 +4,12 @@ settings:
   autoInstallPeers: true
   excludeLinksFromLockfile: false
 
+overrides:
+  zustand: 5.1.0
+
+patchedDependencies:
+  '@m1k1o/neko@3.2.0': c9e50257d7211107a735eaf178319a95ddc7745d8f0cde0fa88340a39a5f6d02
+
 importers:
 
   .:
@@ -14,6 +20,9 @@ importers:
       '@hugeicons/react':
         specifier: 1.1.10
         version: 1.1.10(react@19.3.1)
+      '@m1k1o/neko':
+        specifier: 3.2.0
+        version: 3.2.0(patch_hash=c9e50257d7211107a735eaf178319a95ddc7745d8f0cde0fa88340a39a5f6d02)(@types/react@19.3.3)(react@19.3.1)
       '@tauri-apps/api':
         specifier: 2.13.0
         version: 2.13.0
@@ -70,6 +79,9 @@ packages:
 
   '@livekit/protocol@1.54.2':
     resolution: {integrity: sha512-wnzFSGpXhgkKWpzFNIvPkgdPh37L8y+2pyZAE3ohZDX9Z07pePdaKiYnhbpE0juNWyqx92O6wnYLH+W9PnooPA==}
+
+  '@m1k1o/neko@3.2.0':
+    resolution: {integrity: sha512-mm8HHvtmTregbpUh3Cs9A5p9gM4n0XFKETwg8p5vyUFocwbT2Gq1+g0pERE8JZ8VHkQpbEuh+86xJ16sAQu4wg==}
 
   '@oxc-project/types@0.160.0':
     resolution: {integrity: sha512-gw4k9syEmnckbOgw2A2FU1TBDdX9hfwV9jEn/uio65pguPzwWiXQS3OIJDMEhv9m06tj9XiEe6RoD0YA+LgreA==}
@@ -526,6 +538,24 @@ packages:
     resolution: {integrity: sha512-CHbl2ZQbxx164IgWRgzJno4hWtM4tFbRam1QfI3Yxhs3w/DvqluVxVWeXs3oL5/fbGkSNLKo0Ty5MgUWceNhog==}
     engines: {node: '>=6.0.0', npm: '>=3.10.0'}
 
+  zustand@5.1.0:
+    resolution: {integrity: sha512-ciJZlP48M1PTQbVQq81CGVFxHTLpZNrFjKqwjtCU34AWuXTZT/jrF3p9+fI84Cf1eSCMLapxqBy/SNTfwOBuqA==}
+    engines: {node: '>=12.20.0'}
+    peerDependencies:
+      '@types/react': '>=18.0.0'
+      immer: '>=9.0.6'
+      react: '>=18.0.0'
+      use-sync-external-store: '>=1.2.0'
+    peerDependenciesMeta:
+      '@types/react':
+        optional: true
+      immer:
+        optional: true
+      react:
+        optional: true
+      use-sync-external-store:
+        optional: true
+
 snapshots:
 
   '@bufbuild/protobuf@1.10.1': {}
@@ -541,6 +571,15 @@ snapshots:
   '@livekit/protocol@1.54.2':
     dependencies:
       '@bufbuild/protobuf': 1.10.1
+
+  '@m1k1o/neko@3.2.0(patch_hash=c9e50257d7211107a735eaf178319a95ddc7745d8f0cde0fa88340a39a5f6d02)(@types/react@19.3.3)(react@19.3.1)':
+    dependencies:
+      zustand: 5.1.0(@types/react@19.3.3)(react@19.3.1)
+    transitivePeerDependencies:
+      - '@types/react'
+      - immer
+      - react
+      - use-sync-external-store
 
   '@oxc-project/types@0.160.0': {}
 
@@ -838,3 +877,8 @@ snapshots:
   webrtc-adapter@9.0.6:
     dependencies:
       sdp: 3.2.3
+
+  zustand@5.1.0(@types/react@19.3.3)(react@19.3.1):
+    optionalDependencies:
+      '@types/react': 19.3.3
+      react: 19.3.1

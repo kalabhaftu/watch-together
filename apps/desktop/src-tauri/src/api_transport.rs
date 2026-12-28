@@ -2,6 +2,7 @@ mod account_deletion;
 mod attachments;
 mod events;
 mod media;
+mod shared_browser;
 mod versioned_url;
 
 pub(crate) use account_deletion::request_account_deletion;
@@ -10,6 +11,7 @@ pub(crate) use attachments::{
     request_message_attachment_upload, MessageAttachmentDownloadResponse,
 };
 pub(crate) use events::open_event_stream;
+pub(crate) use shared_browser::{request_shared_browser_grant, SharedBrowserGrant};
 pub(crate) use media::{
     request_bounded_bytes, request_media_download, request_media_upload_part,
     request_playback_range, request_room_playback_info, request_room_playback_range,
@@ -39,6 +41,7 @@ pub(crate) struct ApiConfig {
 pub(crate) struct DesktopApiState {
     config: Mutex<Option<ApiConfig>>,
     pub(crate) private_playback: crate::private_playback::PrivatePlaybackState,
+    pub(crate) shared_browser_bridge: crate::shared_browser_bridge::BridgeState,
 }
 
 #[derive(Debug, Serialize)]
@@ -208,6 +211,7 @@ pub(crate) fn configure_api(state: &DesktopApiState, base_url: Url) -> Result<St
         .map_err(|_| ApiError::internal())?;
 
     state.private_playback.revoke();
+    state.shared_browser_bridge.revoke();
     // Replacing the client also drops its in-memory cookie jar and any prior session.
     *config = Some(ApiConfig {
         base_url,

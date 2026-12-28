@@ -4,9 +4,9 @@
 
 Live call behavior and actual voice continuity remain unverified.
 
-**Desktop shared-browser session management**
+**Desktop shared-browser viewer**
 
-Desktop needs a secure gateway media and input transport before it can view or control shared browsers. Session management is in source. See [ADR 0251](decisions/0251-desktop-browser-session-management.md).
+The native bridge and viewer are in source. Live Windows WebView, WebRTC relay, audio, input and cleanup verification remain open. See [ADR 0252](decisions/0252-desktop-shared-browser-viewer.md).
 
 **Android automatic audio fallback**
 

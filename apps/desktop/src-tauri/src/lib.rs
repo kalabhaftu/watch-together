@@ -72,6 +72,7 @@ mod room_title_color;
 mod rooms;
 mod screening_response;
 mod shared_browser;
+mod shared_browser_bridge;
 mod shared_browser_response;
 mod social;
 mod sse;
@@ -207,6 +208,8 @@ pub fn run() {
             shared_browser::desktop_start_shared_browser,
             shared_browser::desktop_set_shared_browser_controller,
             shared_browser::desktop_stop_shared_browser,
+            shared_browser_bridge::desktop_open_shared_browser_viewer,
+            shared_browser_bridge::desktop_close_shared_browser_viewer,
             notifications::desktop_mark_notification_read,
             notifications::desktop_mark_all_notifications_read,
             notifications::desktop_get_notification_preferences,
