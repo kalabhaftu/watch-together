@@ -4,6 +4,10 @@
 
 The latest APK installed and basic navigation passed. Cross-account pins, live call recovery, processed playback, browser media and piano audio remain unverified.
 
+**Private playback and download controls**
+
+Browser audio selection and picture-in-picture, native download cancellation and partial-file removal, and gateway timeout/revocation cleanup remain unverified at runtime.
+
 **Android call recovery and shared previews**
 
 The latest APK installed successfully. The device notification shade was open during inspection. Live call media, shared-link framing and browser recovery still need runtime verification.

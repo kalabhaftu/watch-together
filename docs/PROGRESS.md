@@ -4,6 +4,12 @@
 
 Android now supports shared direct-message pins with access-revocation handling, conditional private notification pages and responsive piano keyboard controls. Offline assembly, unit checks and lint passed. The APK installed on the Tecno device. Home, room, chat, activity picker and notification navigation were inspected across the recent builds. Live pin synchronization and piano audio remain unverified.
 
+**Private playback, download cancellation and API descriptions**
+
+Web private-library playback exposes HLS audio selection and capability-gated picture-in-picture using the room controls. Desktop private-media downloads can be canceled with native partial-file cleanup and account-scoped cancellation. OpenAPI now describes targeted room invitations and email changes. The shared-browser gateway closes late upstream WebSocket upgrades after a timeout or revocation. See [ADR 0279](decisions/0279-desktop-download-cancellation.md).
+
+API, Web and gateway TypeScript checks, the desktop Vite build and offline locked Cargo check passed. Native and browser behavior remain unverified. Vite reported existing large-chunk warnings.
+
 **Android call recovery and shared previews**
 
 Calls now reflect LiveKit reconnection and cancel pending joins safely. Shared links have a sandboxed preview and external fallback, media processing refreshes while active, and browser owner controls sit below the viewport. Offline assembly, unit checks and lint passed. The APK installed on the Tecno device. The notification shade prevented inspection of the new screens.

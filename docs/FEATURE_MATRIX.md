@@ -4,6 +4,12 @@
 
 Android provides shared message pins, session-scoped notification revalidation and responsive piano controls. Offline build, unit checks and lint passed. Installation and basic navigation passed on the Tecno device. Live cross-client pin updates and audio remain unverified.
 
+**Private playback and download controls**
+
+Web private-library playback exposes alternate HLS audio and picture-in-picture where supported. Desktop private downloads support cancellation and partial-file cleanup in source. Native and browser runtime behavior remains unverified. The API describes targeted invitations and email changes. Gateway late-upgrade cleanup is implemented in source.
+
+API, Web and gateway TypeScript checks, desktop Vite build and offline locked Cargo check passed.
+
 **Android call recovery and shared previews**
 
 Android handles SDK reconnection events, previews shared links in a restricted WebView and polls active processing jobs. Offline build, unit checks and lint passed. Installation succeeded. Live call recovery and preview behavior remain unverified.

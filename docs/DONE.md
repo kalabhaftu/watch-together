@@ -2,6 +2,7 @@
 
 | ID | Work | Date | Files | Verification | Commit |
 | --- | --- | --- | --- | --- | --- |
+| WEB-PRIVATE-PLAYBACK / DESK-DOWNLOAD-CANCEL / API-INVITES | Add private playback controls, scoped download cancellation, invitation schemas and gateway cleanup | 2026-12-28 | Web, desktop, API, shared-browser gateway | API/Web/gateway TypeScript, desktop Vite build and offline locked Cargo check passed. Runtime behavior unverified | This milestone |
 | DM-PINS / WEB-NOTIFICATION-ETAG | Add shared direct-message pins and conditional Web notification pages | 2026-12-21 | API, Web, desktop, contracts, migration 0102 | API/Web/desktop TypeScript, desktop Vite build, offline locked Cargo and Drizzle consistency passed; live behavior unverified | This commit and preceding work |
 | DESK-MIC / BUILD-SIGN | Add desktop outgoing microphone level and optional Windows installer signing | 2026-12-21 | desktop, Windows packaging, scripts | Desktop TypeScript/Vite build and PowerShell static parsing passed; native audio and signing workflow unverified | This and preceding commits |
 | DESK-WINDOW-PTT / API-OPENAPI-ROOM | Add desktop window persistence, launch preferences and Windows push-to-talk; expand room and guest API descriptions | 2026-12-21 | desktop, API OpenAPI, docs | API TypeScript, desktop TypeScript/Vite build and offline locked Cargo check passed; native runtime unverified | This commit and preceding API commits |

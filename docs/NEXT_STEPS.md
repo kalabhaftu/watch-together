@@ -4,6 +4,10 @@
 
 Verify shared pins with two authorized accounts, notification revalidation against the updated API and piano audio on a device. Live call and processed playback checks remain open.
 
+**Private playback and download controls**
+
+When runtime verification is scheduled, check Web audio switching and picture-in-picture, desktop cancellation during streaming and account changes, and gateway cleanup after a late upgrade.
+
 **Android call recovery and shared previews**
 
 Check call reconnection, shared-link framing, browser controls and processing updates on the installed device when it is available for interaction.
