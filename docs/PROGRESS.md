@@ -1,5 +1,9 @@
 # Progress
 
+**Desktop private-media cache and YouTube buffering**
+
+Desktop offers an opt-in, account-scoped cache for verified private downloads, with bounded storage and explicit clearing. Web reports sustained YouTube buffering to the existing opt-in room pause policy. Web TypeScript, desktop Vite build and offline locked Cargo check passed. Native cache and live playback behavior remain unverified. See [ADR 0281](decisions/0281-desktop-private-media-cache.md).
+
 **Android private playback picture-in-picture**
 
 The private library player now supports native PiP with video geometry and lifecycle-aware eligibility. Offline debug assembly, unit checks and lint passed. The APK installed and launched on the Tecno device. Its library was empty, so live private PiP could not be exercised.

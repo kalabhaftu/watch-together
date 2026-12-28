@@ -1,5 +1,9 @@
 # Remaining work
 
+**Private download cache and buffering policy**
+
+Windows cache cleanup, eviction and reuse, and live YouTube buffering reports remain unverified.
+
 **Android private playback picture-in-picture**
 
 The installed account has no stored videos. Private playback PiP remains unverified on a live asset. Cross-account pins, live call recovery and browser media also need runtime checks.

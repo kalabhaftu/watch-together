@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Private download cache and buffering policy**
+
+Desktop supports optional verified private-download caching with account-scoped clearing and bounded disk use. Web includes YouTube stalls in opt-in room buffering reports. Source checks passed. Native cache behavior and live playback remain unverified.
+
 **Android private playback picture-in-picture**
 
 Private library playback exposes native PiP for ready video. Offline assembly, unit checks, lint and installation passed. Playback and PiP still require a stored video for runtime verification.

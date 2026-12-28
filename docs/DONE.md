@@ -2,6 +2,7 @@
 
 | ID | Work | Date | Files | Verification | Commit |
 | --- | --- | --- | --- | --- | --- |
+| DESK-PRIVATE-CACHE / WEB-YOUTUBE-BUFFER | Add opt-in private download caching and sustained YouTube buffering reports | 2026-12-28 | Desktop, Web, shared YouTube adapter | Web TypeScript, desktop Vite build and offline locked Cargo check passed. Runtime behavior unverified | This milestone |
 | API-DM-RETENTION | Add opt-in direct-message expiry with tombstones and an indexed scan | 2026-12-28 | API, migration 0103, docs | API TypeScript and Drizzle consistency passed. Migration and runtime behavior unverified | This milestone |
 | WEB-PRIVATE-PLAYBACK / DESK-DOWNLOAD-CANCEL / API-INVITES | Add private playback controls, scoped download cancellation, invitation schemas and gateway cleanup | 2026-12-28 | Web, desktop, API, shared-browser gateway | API/Web/gateway TypeScript, desktop Vite build and offline locked Cargo check passed. Runtime behavior unverified | This milestone |
 | DM-PINS / WEB-NOTIFICATION-ETAG | Add shared direct-message pins and conditional Web notification pages | 2026-12-21 | API, Web, desktop, contracts, migration 0102 | API/Web/desktop TypeScript, desktop Vite build, offline locked Cargo and Drizzle consistency passed; live behavior unverified | This commit and preceding work |

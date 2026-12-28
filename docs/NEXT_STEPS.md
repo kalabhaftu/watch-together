@@ -1,5 +1,9 @@
 # Next steps
 
+**Private download cache and buffering policy**
+
+When runtime verification is scheduled, check cache reuse, clearing, eviction and account changes on Windows, and sustained YouTube buffering in a room with the pause policy enabled.
+
 **Android private playback picture-in-picture**
 
 When a playable library asset is available, verify PiP entry, exit and aspect ratio on the device.
