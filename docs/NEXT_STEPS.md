@@ -1,5 +1,9 @@
 # Next steps
 
+**Android cached-session and chat focus**
+
+Verify automatic session recovery after a sustained outage and account changes. Live incoming-camera voice priority still needs a multi-participant call.
+
 **Android incoming camera voice priority**
 
 Verify camera subscription restoration, new publications, reconnects and voice continuity in a live call.

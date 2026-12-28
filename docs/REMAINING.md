@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android cached-session and chat focus**
+
+Live outage recovery and incoming-camera subscription behavior remain unverified. The native status bar and chat composer were inspected on the Tecno.
+
 **Android incoming camera voice priority**
 
 Live call behavior and actual voice continuity remain unverified.

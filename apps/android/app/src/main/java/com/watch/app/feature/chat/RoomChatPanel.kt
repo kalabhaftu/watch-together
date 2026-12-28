@@ -14,6 +14,8 @@ import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.horizontalScroll
+import androidx.compose.foundation.relocation.BringIntoViewRequester
+import androidx.compose.foundation.relocation.bringIntoViewRequester
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -135,6 +137,13 @@ internal fun RoomChatPanel(
     val draftEditor = rememberMessageDraftEditor(draft)
     var typingSent by remember(roomId) { mutableStateOf(false) }
     var composerFocused by remember(roomId) { mutableStateOf(false) }
+    val composerPosition = remember(roomId) { BringIntoViewRequester() }
+    LaunchedEffect(composerFocused) {
+        if (composerFocused) {
+            delay(300)
+            composerPosition.bringIntoView()
+        }
+    }
     var replyTarget by session.replyTarget
     var editingTarget by remember(roomId) { mutableStateOf<RoomMessage?>(null) }
     var editDraft by remember { mutableStateOf("") }
@@ -543,28 +552,30 @@ internal fun RoomChatPanel(
             if (composerFocused && !sending) {
                 RoomMentionSuggestions(draftEditor, mentionMembers) { draft = it }
             }
-            MessageComposerFrame { interactionSource ->
-                ComposerIconButton(WatchIcons.Paperclip, "Attach file", { attachLauncher.launch("*/*") })
-                MessageDraftField(
-                    editor = draftEditor,
-                    onChange = { draft = it },
-                    interactionSource = interactionSource,
-                    label = "Message or @mention",
-                    maxLines = 3,
-                    modifier = Modifier.weight(1f).onFocusChanged { composerFocused = it.isFocused },
-                )
-                if (playbackAvailable) {
-                    ComposerIconButton(WatchIcons.TimeQuarter, "Include room playback time",
-                        { includePlaybackTime = !includePlaybackTime }, highlighted = includePlaybackTime)
+            Box(Modifier.bringIntoViewRequester(composerPosition).padding(bottom = 8.dp)) {
+                MessageComposerFrame { interactionSource ->
+                    ComposerIconButton(WatchIcons.Paperclip, "Attach file", { attachLauncher.launch("*/*") })
+                    MessageDraftField(
+                        editor = draftEditor,
+                        onChange = { draft = it },
+                        interactionSource = interactionSource,
+                        label = "Message or @mention",
+                        maxLines = 3,
+                        modifier = Modifier.weight(1f).onFocusChanged { composerFocused = it.isFocused },
+                    )
+                    if (playbackAvailable) {
+                        ComposerIconButton(WatchIcons.TimeQuarter, "Include room playback time",
+                            { includePlaybackTime = !includePlaybackTime }, highlighted = includePlaybackTime)
+                    }
+                    ComposerEmojiButton { showEmojiBar = !showEmojiBar }
+                    ComposerIconButton(
+                        icon = WatchIcons.Sent,
+                        label = "Send message",
+                        onClick = ::sendCurrent,
+                        enabled = !sending && (draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty()),
+                        send = true,
+                    )
                 }
-                ComposerEmojiButton { showEmojiBar = !showEmojiBar }
-                ComposerIconButton(
-                    icon = WatchIcons.Sent,
-                    label = "Send message",
-                    onClick = ::sendCurrent,
-                    enabled = !sending && (draft.trim().isNotEmpty() || pendingAttachments.isNotEmpty()),
-                    send = true,
-                )
             }
         }
     }

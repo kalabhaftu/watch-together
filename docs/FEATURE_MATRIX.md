@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android cached-session and chat focus**
+
+Cached sessions retain the app layout during transient verification failures and retry with backoff. Room chat brings the composer into view on focus. Offline checks passed and the updated APK was installed on the Tecno.
+
 **Android incoming camera voice priority**
 
 Android offers an optional incoming-camera pause and recovery control. It tracks and restores only subscriptions it paused, including new camera publications. Offline assembly passed. Live behavior remains unverified. See [ADR 0248](decisions/0248-web-voice-priority.md).

@@ -91,6 +91,7 @@ fun ConnectionDiagnosticsScreen(
     authRepository: AuthRepository,
     apiOrigin: String,
     window: android.view.Window,
+    onRetrySession: () -> Unit,
     onBack: () -> Unit,
 ) {
     val scope = rememberCoroutineScope()
@@ -143,6 +144,7 @@ fun ConnectionDiagnosticsScreen(
                         busy = checking,
                         onClick = ::check,
                     )
+                    WatchSecondaryButton(text = "Refresh account session", onClick = onRetrySession)
                 }
             }
             WatchSurfaceCard {

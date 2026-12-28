@@ -1,5 +1,9 @@
 # Progress
 
+**Android cached-session and chat focus**
+
+Temporary session failures retry in the background. Manual refresh is available in Connection status without a banner shifting every screen. Room chat scrolls the full composer above the keyboard. The latest APK was installed on the Tecno; the system status bar, home without the banner, and keyboard composer were visually inspected. Offline assembly, unit checks and lint passed.
+
 **Android incoming camera voice priority**
 
 Room calls can pause incoming camera subscriptions after 15 seconds of very poor reported link bandwidth and restore them after 30 seconds of recovery. Audio, screen shares and local cameras are unchanged. Offline debug assembly passed. Live call behavior remains unverified. See [ADR 0248](decisions/0248-web-voice-priority.md).

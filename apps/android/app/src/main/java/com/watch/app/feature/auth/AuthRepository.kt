@@ -35,6 +35,7 @@ sealed interface ViewerState {
         val settings: AccountSettings? = null,
         val verified: Boolean = true,
         val sessionError: String? = null,
+        val sessionRetryable: Boolean = false,
     ) : ViewerState
     data class Unavailable(val message: String) : ViewerState
 }
@@ -82,7 +83,11 @@ class AuthRepository(
                 profiles.clear()
                 ViewerState.SignedOut
             } else if (current != null) {
-                current.copy(verified = false, sessionError = e.message)
+                current.copy(
+                    verified = false,
+                    sessionError = e.message,
+                    sessionRetryable = e.status == null || e.status in setOf(408, 425, 429) || e.status >= 500,
+                )
             } else ViewerState.Unavailable(e.message)
             _viewer.value = next
             return next

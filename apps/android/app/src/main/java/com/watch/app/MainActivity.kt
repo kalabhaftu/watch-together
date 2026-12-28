@@ -720,6 +720,7 @@ private fun WatchRootApp(
                             authRepository = graph.authRepository,
                             apiOrigin = apiOrigin,
                             window = activity.window,
+                            onRetrySession = { authViewModel.refreshSession() },
                             onBack = { popBack() },
                         )
                     }
@@ -787,15 +788,7 @@ private fun WatchRootApp(
                     else -> navigateTo(route)
                 }
             },
-            content = { modifier ->
-                if (signedIn.sessionError != null) {
-                    Column(modifier) {
-                        WatchBanner(message = "Your saved session could not be verified. ${signedIn.sessionError}", isError = true)
-                        WatchSecondaryButton("Retry connection", { authViewModel.refreshSession() })
-                        cachedNavContent(Modifier.weight(1f).fillMaxSize())
-                    }
-                } else cachedNavContent(modifier)
-            },
+            content = { modifier -> cachedNavContent(modifier) },
         )
     } else {
         cachedNavContent(Modifier.fillMaxSize())

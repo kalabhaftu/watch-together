@@ -6,6 +6,9 @@ import com.watch.app.core.network.ApiException
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.delay
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 
@@ -31,6 +34,23 @@ class AuthViewModel(
         viewModelScope.launch {
             authRepository.restoreCachedViewer()
             authRepository.refreshViewer()
+        }
+        viewModelScope.launch {
+            var retry: Job? = null
+            viewerState.collect { viewer ->
+                if (viewer is ViewerState.SignedIn && !viewer.verified && viewer.sessionRetryable && retry?.isActive != true) {
+                    retry = viewModelScope.launch {
+                        var delayMs = 5_000L
+                        while (isActive) {
+                            delay(delayMs)
+                            val current = viewerState.value as? ViewerState.SignedIn ?: break
+                            if (current.verified || !current.sessionRetryable) break
+                            authRepository.refreshViewer()
+                            delayMs = (delayMs * 2).coerceAtMost(60_000L)
+                        }
+                    }
+                }
+            }
         }
     }
 
