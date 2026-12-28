@@ -21,8 +21,8 @@ import { HugeiconsIcon } from '@hugeicons/react';
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import type { PlaybackSnapshot } from '../../playback-contracts';
-import { PlaybackPictureInPictureControl } from './playback-picture-in-picture-control';
-import { PlaybackAudioTrackControl } from './playback-audio-track-control';
+import { PlaybackPictureInPictureControl } from '../../media-playback/playback-picture-in-picture-control';
+import { PlaybackAudioTrackControl } from '../../media-playback/playback-audio-track-control';
 import { HlsQualityControl } from '../../media-playback/hls-quality-control';
 import { SubtitleControls } from './subtitle-controls';
 import { QueueSubtitleManager } from './queue-subtitle-manager';
@@ -685,7 +685,7 @@ export function PlaybackPlayerView({
                   onQualityModeChange={hlsQuality.setQualityMode}
                 />
                 <PlaybackAudioTrackControl
-                  roomId={roomId}
+                  id={roomId}
                   isHlsMediaSource={hlsMediaSource}
                   qualitySupport={hlsQuality.qualitySupport}
                   tracks={hlsQuality.audioTracks}

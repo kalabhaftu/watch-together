@@ -1,12 +1,12 @@
 'use client';
-import { ThemeSelect } from '../../ui/theme-select';
+import { ThemeSelect } from '../ui/theme-select';
 
 
-import type { HlsAudioTrack } from '../../../../../../packages/contracts/hls-playback';
-import type { HlsQualitySupport } from '../../media-playback/use-hls-media-source';
+import type { HlsAudioTrack } from '../../../../../packages/contracts/hls-playback';
+import type { HlsQualitySupport } from './use-hls-media-source';
 
 type PlaybackAudioTrackControlProps = {
-  roomId: string;
+  id: string;
   isHlsMediaSource: boolean;
   qualitySupport: HlsQualitySupport;
   tracks: HlsAudioTrack[];
@@ -15,7 +15,7 @@ type PlaybackAudioTrackControlProps = {
 };
 
 export function PlaybackAudioTrackControl({
-  roomId,
+  id,
   isHlsMediaSource,
   qualitySupport,
   tracks,
@@ -35,14 +35,14 @@ export function PlaybackAudioTrackControl({
 
   return (
     <div className="playback-audio-track-control">
-      <label htmlFor={`playback-audio-track-${roomId}`}>Audio language</label>
+      <label htmlFor={`playback-audio-track-${id}`}>Audio language</label>
       <ThemeSelect
-        id={`playback-audio-track-${roomId}`}
+        id={`playback-audio-track-${id}`}
         aria-label="Audio language"
-        value={selectedTrackId ?? -1}
+        value={selectedTrackId ?? ''}
         onChange={(event) => onTrackChange(Number(event.currentTarget.value))}
       >
-        <option value={-1}>Automatic</option>
+        {selectedTrackId === null && <option value="" disabled>Select audio language</option>}
         {tracks.map((track) => <option key={track.id} value={track.id}>{track.label}</option>)}
       </ThemeSelect>
     </div>

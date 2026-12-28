@@ -2,6 +2,7 @@
 
 import { useEffect, useRef, useState, type ReactNode, type RefObject } from 'react';
 import { ThemeSelect } from '../ui/theme-select';
+import { PlaybackPictureInPictureControl } from './playback-picture-in-picture-control';
 import styles from './local-video-stage.module.css';
 
 const rates = [0.5, 0.75, 1, 1.25, 1.5, 1.75, 2];
@@ -13,9 +14,10 @@ function clock(seconds: number): string {
   return `${hours ? `${hours}:${String(minutes).padStart(2, '0')}` : minutes}:${String(total % 60).padStart(2, '0')}`;
 }
 
-export function LocalVideoStage({ videoRef, children }: {
+export function LocalVideoStage({ videoRef, children, pictureInPictureEnabled = false }: {
   videoRef: RefObject<HTMLVideoElement | null>;
   children: ReactNode;
+  pictureInPictureEnabled?: boolean;
 }) {
   const stage = useRef<HTMLDivElement>(null);
   const [state, setState] = useState({ playing: false, time: 0, duration: 0, volume: 1, muted: false, rate: 1 });
@@ -84,6 +86,7 @@ export function LocalVideoStage({ videoRef, children }: {
         if (videoRef.current) videoRef.current.playbackRate = Number(event.currentTarget.value);
       }}>{rates.map(rate => <option key={rate} value={rate}>{rate}×</option>)}</ThemeSelect>
       <button type="button" onClick={() => void toggleFullscreen()}>{fullscreen ? 'Exit fullscreen' : 'Fullscreen'}</button>
+      <PlaybackPictureInPictureControl videoRef={videoRef} enabled={pictureInPictureEnabled} />
     </div>
     {error && <p className={styles.error} role="status">{error}</p>}
   </div>;

@@ -9,6 +9,7 @@ import { usePrivateLibraryPlaybackSource } from './use-private-library-playback-
 import { useHlsMediaSource } from '../media-playback/use-hls-media-source';
 import { useAccountDataSaverPreference } from '../media-playback/use-account-data-saver-preference';
 import { HlsQualityControl } from '../media-playback/hls-quality-control';
+import { PlaybackAudioTrackControl } from '../media-playback/playback-audio-track-control';
 import { LocalVideoStage } from '../media-playback/local-video-stage';
 import { usePrivateLibrarySubtitles } from './use-private-library-subtitles';
 import { activatePrivateSubtitleTrack, PrivateLibrarySubtitleControl } from './private-library-subtitle-control';
@@ -100,7 +101,7 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
           Retry adaptive playback
         </button>
       )}
-      <LocalVideoStage videoRef={videoRef}>
+      <LocalVideoStage videoRef={videoRef} pictureInPictureEnabled={isLoaded}>
       <video
         ref={videoRef}
         src={!useHls && source.originalPlayable ? originalSource : undefined}
@@ -166,6 +167,9 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
         networkCapApplied={quality.networkCapApplied}
         onQualityModeChange={quality.setQualityMode}
       />
+      <PlaybackAudioTrackControl id={assetId} isHlsMediaSource={useHls}
+        qualitySupport={quality.qualitySupport} tracks={quality.audioTracks}
+        selectedTrackId={quality.selectedAudioTrackId} onTrackChange={quality.setAudioTrack} />
     </section>
   );
 }

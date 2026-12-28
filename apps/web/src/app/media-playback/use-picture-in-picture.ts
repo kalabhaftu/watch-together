@@ -1,13 +1,16 @@
 'use client';
 
 import { useCallback, useEffect, useState, type RefObject } from 'react';
-import { useAutoDismiss } from './use-auto-dismiss';
 
 export function usePictureInPicture(videoRef: RefObject<HTMLVideoElement | null>, enabled: boolean) {
   const [supported, setSupported] = useState(false);
   const [active, setActive] = useState(false);
   const [error, setError] = useState('');
-  useAutoDismiss(error, () => setError(''), 8_000);
+  useEffect(() => {
+    if (!error) return;
+    const timer = window.setTimeout(() => setError(''), 8_000);
+    return () => window.clearTimeout(timer);
+  }, [error]);
 
   useEffect(() => {
     const video = videoRef.current;
