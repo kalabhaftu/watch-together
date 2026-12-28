@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web outbox identity recovery**
+
+Room and direct-message outboxes retry transient identity failures while online and visible. Web typecheck, build and asset budgets passed. Live recovery remains unverified. See [ADR 0243](decisions/0243-web-outbox-identity-recovery.md).
+
 **Shared-browser media recovery**
 
 The Web viewer detects stalled playback and recovers when connected media progresses. Web typecheck, build and asset budgets passed. Live recovery remains unverified. See [ADR 0242](decisions/0242-shared-browser-media-recovery.md).

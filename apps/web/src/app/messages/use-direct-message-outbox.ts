@@ -9,6 +9,7 @@ import {
 } from '../../../../../packages/contracts/direct-messages';
 import type { MessageAttachment } from '../../../../../packages/contracts/message-attachments';
 import { discardMessageAttachment } from '../message-attachments/message-attachment-client';
+import { isTransientIdentityError, useOutboxIdentityRetry } from '../use-outbox-identity-retry';
 import { DirectMessagesError, directMessagesRequest } from './messages-client';
 import {
   enqueueDirectMessage,
@@ -58,6 +59,8 @@ export function useDirectMessageOutbox({
   const flushingRef = useRef(false);
   const rerunFlushRef = useRef(false);
   const flushRef = useRef<() => Promise<void>>(async () => {});
+  const retryIdentityRef = useRef<() => void>(() => {});
+  const identityRetry = useOutboxIdentityRetry(conversationId, retryIdentityRef);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const callbacksRef = useRef({ onMessageCreated, refreshConversations });
   conversationIdRef.current = conversationId;
@@ -76,6 +79,7 @@ export function useDirectMessageOutbox({
       const user = readPublicUser(payload);
       if (!user || !isDirectMessageUserId(user.id)) throw new AuthRequestError('The account service returned an unexpected response.', 502);
       const accountId = user.id.toLowerCase();
+      identityRetry.reset();
       accountIdRef.current = accountId;
       if (activeRef.current) {
         setIdentityState('ready');
@@ -93,7 +97,9 @@ export function useDirectMessageOutbox({
       }
       return accountId;
     } catch (error) {
+      if (isTransientIdentityError(error)) identityRetry.schedule();
       if (error instanceof AuthRequestError && error.status === 401) {
+        identityRetry.reset();
         accountIdRef.current = null;
         if (activeRef.current) {
           setIdentityState('signed-out');
@@ -111,7 +117,10 @@ export function useDirectMessageOutbox({
       }
       return null;
     }
-  }, [conversationId, loadItems]);
+  }, [conversationId, loadItems, identityRetry.reset, identityRetry.schedule]);
+  retryIdentityRef.current = () => {
+    void verifyAccount().then((accountId) => { if (accountId) void flushRef.current(); });
+  };
 
   const flush = useCallback(async () => {
     if (disabled || !activeRef.current || !conversationId || !navigator.onLine || pageIsHidden()) return;

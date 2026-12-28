@@ -1,5 +1,9 @@
 # Remaining work
 
+**Web outbox identity recovery**
+
+Live outage and account-switch behavior remain unverified. See [ADR 0243](decisions/0243-web-outbox-identity-recovery.md).
+
 **Shared-browser media recovery**
 
 Live WebRTC recovery and background behavior remain unverified. See [ADR 0242](decisions/0242-shared-browser-media-recovery.md).

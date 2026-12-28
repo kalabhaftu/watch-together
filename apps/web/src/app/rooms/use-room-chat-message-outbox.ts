@@ -7,6 +7,7 @@ import { readCreatedMessage, type ChatMessage } from './[id]/room-chat-contracts
 import { useAutoDismiss } from './[id]/use-auto-dismiss';
 import type { MessageAttachment } from '../../../../../packages/contracts/message-attachments';
 import { discardMessageAttachment } from '../message-attachments/message-attachment-client';
+import { isTransientIdentityError, useOutboxIdentityRetry } from '../use-outbox-identity-retry';
 import {
   enqueueRoomMessage,
   listRoomOutboxItems,
@@ -59,6 +60,8 @@ export function useRoomChatMessageOutbox({
   const flushingRef = useRef(false);
   const rerunFlushRef = useRef(false);
   const flushRef = useRef<() => Promise<void>>(async () => {});
+  const retryIdentityRef = useRef<() => void>(() => {});
+  const identityRetry = useOutboxIdentityRetry(roomId, retryIdentityRef);
   const timerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   const callbacksRef = useRef({ onMessageCreated, refresh, onPermissionDenied });
   callbacksRef.current = { onMessageCreated, refresh, onPermissionDenied };
@@ -77,6 +80,7 @@ export function useRoomChatMessageOutbox({
       const user = readPublicUser(payload);
       if (!user || !UUID_PATTERN.test(user.id)) throw new AuthRequestError('The account service returned an unexpected response.', 502);
       const accountId = user.id.toLowerCase();
+      identityRetry.reset();
       accountIdRef.current = accountId;
       if (activeRef.current) {
         setAccountId(accountId);
@@ -91,7 +95,9 @@ export function useRoomChatMessageOutbox({
       }
       return accountId;
     } catch (error) {
+      if (isTransientIdentityError(error)) identityRetry.schedule();
       if (error instanceof AuthRequestError && error.status === 401) {
+        identityRetry.reset();
         accountIdRef.current = null;
         if (activeRef.current) {
           setAccountId(null);
@@ -110,7 +116,10 @@ export function useRoomChatMessageOutbox({
       }
       return null;
     }
-  }, [loadItems]);
+  }, [loadItems, identityRetry.reset, identityRetry.schedule]);
+  retryIdentityRef.current = () => {
+    void verifyAccount().then((accountId) => { if (accountId) void flushRef.current(); });
+  };
 
   const flush = useCallback(async () => {
     if (!activeRef.current || !navigator.onLine || pageIsHidden()) return;

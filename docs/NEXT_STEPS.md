@@ -1,5 +1,9 @@
 # Next steps
 
+**Web outbox identity recovery**
+
+Verify queued messages resume after an account-service outage without a browser connectivity change. See [ADR 0243](decisions/0243-web-outbox-identity-recovery.md).
+
 **Shared-browser media recovery**
 
 Verify transient WebRTC errors, frozen streams and recovery after tab visibility changes in a live room. See [ADR 0242](decisions/0242-shared-browser-media-recovery.md).

@@ -1,5 +1,9 @@
 # Progress
 
+**Web outbox identity recovery**
+
+Room chat and direct messages retry transient account verification failures with bounded backoff. Web typecheck, build and asset budgets passed. Live recovery remains unverified. See [ADR 0243](decisions/0243-web-outbox-identity-recovery.md).
+
 **Shared-browser media recovery**
 
 Web clears transient transport failures after playback resumes and detects visible-page streams that stop progressing. Web typecheck, build and asset budgets passed. Live WebRTC recovery remains unverified. See [ADR 0242](decisions/0242-shared-browser-media-recovery.md).
