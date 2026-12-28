@@ -28,7 +28,11 @@ internal fun applyPlaybackHeightLimit(player: Player, height: Int?) {
 }
 
 /** Observes the default network's reported link bandwidth without sending probe traffic. */
-internal class PlaybackNetworkQualityMonitor(context: Context, private val onCapChanged: (Int?) -> Unit) {
+internal class PlaybackNetworkQualityMonitor(
+    context: Context,
+    private val onBandwidthChanged: (Int?) -> Unit = {},
+    private val onCapChanged: (Int?) -> Unit,
+) {
     private val connectivity = context.getSystemService(ConnectivityManager::class.java)
     private var registered = false
     private var currentNetwork: Network? = null
@@ -41,6 +45,7 @@ internal class PlaybackNetworkQualityMonitor(context: Context, private val onCap
         override fun onLost(network: Network) {
             if (currentNetwork == network) {
                 currentNetwork = null
+                onBandwidthChanged(null)
                 onCapChanged(null)
             }
         }
@@ -54,12 +59,14 @@ internal class PlaybackNetworkQualityMonitor(context: Context, private val onCap
             connectivity.registerDefaultNetworkCallback(callback, Handler(Looper.getMainLooper()))
             registered = true
         } catch (_: SecurityException) {
+            onBandwidthChanged(null)
             onCapChanged(null)
         }
     }
 
     private fun update(capabilities: NetworkCapabilities?) {
         val kbps = capabilities?.linkDownstreamBandwidthKbps ?: 0
+        onBandwidthChanged(kbps.takeIf { it > 0 })
         onCapChanged(when {
             kbps in 1..500 -> 240
             kbps in 501..1499 -> 480

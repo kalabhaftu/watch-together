@@ -66,6 +66,8 @@ import com.watch.app.feature.player.playbackAudioTracks
 import com.watch.app.feature.player.selectPlaybackAudioTrack
 import com.watch.app.feature.player.PlaybackAudioOnly
 import com.watch.app.feature.player.PlaybackAudioOnlyTrackControl
+import com.watch.app.feature.player.PlaybackAutomaticAudioFallback
+import com.watch.app.feature.player.AutomaticAudioFallbackControl
 import com.watch.app.feature.player.PlaybackNetworkQualityMonitor
 import com.watch.app.feature.player.applyPlaybackHeightLimit
 import com.watch.app.feature.player.automaticPlaybackMaxHeight
@@ -133,6 +135,27 @@ fun PrivateMediaPlayerScreen(
     var savedRevision by remember(assetId) { mutableLongStateOf(0L) }
     var position by remember(assetId) { mutableLongStateOf(0L) }
     var reload by remember(assetId) { mutableLongStateOf(0L) }
+    val automaticAudio = remember(player, audioOnlyPlayback) {
+        PlaybackAutomaticAudioFallback(
+            selectAudio = {
+                qualityOverridden = true
+                quality = null
+                audioOnlyPlayback.enter()
+            },
+            restoreVideo = {
+                qualityOverridden = false
+                quality = null
+                audioOnlyPlayback.exit()
+            },
+        )
+    }
+    LaunchedEffect(automaticAudio, audioOnly, qualityOverridden, accountQualityMode) {
+        automaticAudio.update(
+            available = audioOnly.selectedId != null,
+            accountAudioOnly = accountQualityMode == "audio-only",
+            quality = if (!qualityOverridden) "account" else if (audioOnly.active) "audio-only" else "manual",
+        )
+    }
 
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) scope.launch {
@@ -173,12 +196,14 @@ fun PrivateMediaPlayerScreen(
     }
 
     fun setQuality(height: Int?) {
+        automaticAudio.cancelForManualSelection()
         qualityOverridden = true
         quality = height
         if (audioOnlyPlayback.state.value.active) audioOnlyPlayback.exit()
     }
 
     fun useAccountQuality() {
+        automaticAudio.cancelForManualSelection()
         if (!qualityOverridden) return
         qualityOverridden = false
         quality = null
@@ -186,7 +211,7 @@ fun PrivateMediaPlayerScreen(
     }
 
     DisposableEffect(context, player) {
-        val monitor = PlaybackNetworkQualityMonitor(context) { networkQualityCap = it }
+        val monitor = PlaybackNetworkQualityMonitor(context, automaticAudio::updateBandwidth) { networkQualityCap = it }
         monitor.start()
         onDispose { monitor.close() }
     }
@@ -199,6 +224,10 @@ fun PrivateMediaPlayerScreen(
 
     fun loadSource(hls: Boolean, start: Long, play: Boolean) {
         val base = baseUrl ?: return
+        if (automaticAudio.resetSource()) {
+            qualityOverridden = false
+            quality = null
+        }
         audioOnlyPlayback.reset()
         usingHls = hls
         selectPlaybackAudioTrack(player, null)
@@ -259,6 +288,7 @@ fun PrivateMediaPlayerScreen(
         RoomMediaSessionBinding.start(context, binding)
         onDispose {
             player.removeListener(listener)
+            automaticAudio.failed()
             audioOnlyPlayback.reset()
             history.record(player.currentPosition, player.duration, force = true, closing = true)
             RoomMediaSessionBinding.detach(context, binding)
@@ -331,11 +361,13 @@ fun PrivateMediaPlayerScreen(
                 }
                 if (audioOnly.selectedId != null) {
                     FilterChip(selected = audioOnly.active, onClick = {
+                        automaticAudio.cancelForManualSelection()
                         qualityOverridden = true
                         audioOnlyPlayback.enter()
                     }, label = { Text("Audio only") })
                 }
             }
+            if (audioOnly.selectedId != null) AutomaticAudioFallbackControl(automaticAudio)
         }
         if (audioOnly.active) PlaybackAudioOnlyTrackControl(audioOnly, audioOnlyPlayback::select)
         else PlaybackAudioTrackControl(audioTracks, manualAudioSelection) { option -> selectPlaybackAudioTrack(player, option) }

@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android automatic audio fallback**
+
+Live switching and bandwidth savings remain unverified on Android.
+
 **Watchlist OpenAPI**
 
 Verify the served watchlist schemas. Other operation coverage remains open. See [ADR 0250](decisions/0250-watchlist-openapi.md).

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android automatic audio fallback**
+
+Supported first-party HLS players offer session-local automatic audio fallback using Android link bandwidth estimates. Manual quality selection disables it. Offline assembly passed; live behavior remains unverified. See [ADR 0246](decisions/0246-web-automatic-audio-fallback.md).
+
 **Watchlist OpenAPI**
 
 OpenAPI describes personal and room watchlist operations with separate item shapes. API build passed; served delivery remains unverified. See [ADR 0250](decisions/0250-watchlist-openapi.md).

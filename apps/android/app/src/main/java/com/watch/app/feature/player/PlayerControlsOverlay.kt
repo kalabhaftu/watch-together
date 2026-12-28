@@ -191,7 +191,8 @@ fun PlayerSettingsSheet(
                     if (state.audioOnlyAvailable) listOf("audio-only" to "Audio only") else emptyList()
                 PlayerOptionSelector("Playback quality", state.videoQuality,
                     qualityOptions.firstOrNull { it.first == state.videoQuality }?.second ?: "Auto", qualityOptions,
-                    onSelect = controller::selectVideoQuality)
+                    onSelect = { controller.selectVideoQuality(it) })
+                if (state.audioOnlyAvailable) AutomaticAudioFallbackControl(controller.automaticAudio)
             }
 
             val audioOnly by controller.audioOnly.state.collectAsState()

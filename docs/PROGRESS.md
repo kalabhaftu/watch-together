@@ -1,5 +1,9 @@
 # Progress
 
+**Android automatic audio fallback**
+
+Room and private-library players can opt into audio on supported first-party HLS after 15 seconds of low reported link bandwidth. Video returns after 30 seconds of recovery. Manual selection disables fallback. Offline debug assembly passed. Live playback and bandwidth savings remain unverified. See [ADR 0246](decisions/0246-web-automatic-audio-fallback.md).
+
 **Watchlist OpenAPI**
 
 Personal and room watchlist list, add and remove operations now have OpenAPI schemas. API build passed. Served delivery remains unverified. See [ADR 0250](decisions/0250-watchlist-openapi.md).

@@ -135,7 +135,14 @@ class RoomPlaybackController(
     )
     private var accountQualityMode = "auto"
     private var networkQualityCap: Int? = null
-    private val networkQuality = PlaybackNetworkQualityMonitor(appContext) { cap ->
+    internal val automaticAudio = PlaybackAutomaticAudioFallback(
+        selectAudio = {
+            selectVideoQuality("audio-only", automatic = true)
+            audioOnly.state.value.active
+        },
+        restoreVideo = { selectVideoQuality("account", automatic = true) },
+    )
+    private val networkQuality = PlaybackNetworkQualityMonitor(appContext, automaticAudio::updateBandwidth) { cap ->
         networkQualityCap = cap
         if (_state.value.videoQuality in setOf("account", "auto")) applyVideoQuality(_state.value.videoQuality)
     }
@@ -577,15 +584,17 @@ class RoomPlaybackController(
 
     fun setAccountQualityMode(mode: String) {
         accountQualityMode = mode
+        updateAutomaticAudio()
         if (_state.value.videoQuality == "account") {
             applyVideoQuality("account")
             audioOnly.applyAccountPreference(mode == "audio-only")
         }
     }
 
-    fun selectVideoQuality(mode: String) {
+    fun selectVideoQuality(mode: String, automatic: Boolean = false) {
         if (mode !in setOf("account", "auto", "1080", "720", "480", "240", "audio-only")) return
         if (mode == "audio-only" && !_state.value.audioOnlyAvailable) return
+        if (!automatic) automaticAudio.cancelForManualSelection()
         val previous = _state.value.videoQuality
         _state.value = _state.value.copy(videoQuality = mode)
         if (mode == "audio-only") {
@@ -598,9 +607,16 @@ class RoomPlaybackController(
             audioOnly.applyAccountPreference(mode == "account" && accountQualityMode == "audio-only")
         }
         applyVideoQuality(mode)
+        updateAutomaticAudio()
+    }
+
+    private fun updateAutomaticAudio() {
+        val state = _state.value
+        automaticAudio.update(state.audioOnlyAvailable, accountQualityMode == "audio-only", state.videoQuality)
     }
 
     private fun resetAudioOnly() {
+        automaticAudio.resetSource()
         audioOnly.reset()
         if (_state.value.videoQuality == "audio-only") {
             _state.value = _state.value.copy(videoQuality = "account", audioOnlyAvailable = false)
@@ -609,6 +625,7 @@ class RoomPlaybackController(
 
     private fun recoverAudioOnly() {
         if (!audioOnly.state.value.active) return
+        automaticAudio.failed()
         audioOnly.suppressAccountPreference()
         _state.value = _state.value.copy(videoQuality = "account", error = "Audio-only playback failed. Switching back to video.")
         audioOnly.exit()
@@ -728,6 +745,7 @@ class RoomPlaybackController(
             manualAudioSelection = hasManualAudioSelection(exoPlayer),
             audioOnlyAvailable = audioOnly.state.value.selectedId != null,
         )
+        updateAutomaticAudio()
     }
 
     private suspend fun resolveMediaUrl(source: PlaybackSource): String? {
@@ -750,6 +768,7 @@ class RoomPlaybackController(
     }
 
     fun release() {
+        automaticAudio.failed()
         networkQuality.close()
         audioOnly.reset()
         localFiles.clear()

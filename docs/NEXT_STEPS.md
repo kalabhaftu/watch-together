@@ -1,5 +1,9 @@
 # Next steps
 
+**Android automatic audio fallback**
+
+Verify slow-link switching, recovery, position, pause state and manual overrides on a device. Android link estimates may differ from internet throughput.
+
 **Watchlist OpenAPI**
 
 Inspect the served watchlist schemas. See [ADR 0250](decisions/0250-watchlist-openapi.md). See [ADR 0250](decisions/0250-watchlist-openapi.md).
