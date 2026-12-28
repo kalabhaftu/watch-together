@@ -23,7 +23,6 @@ import {
 import { SharedBrowserInputSurface } from './shared-browser-input-surface';
 import { SharedBrowserNavigation } from './shared-browser-navigation';
 import { SharedBrowserAudioControl } from './shared-browser-audio-control';
-import { SharedBrowserAccessHelp } from './shared-browser-access-help';
 import { SharedBrowserScreenPicker, screenPresetForChoice, type SharedBrowserScreenChoice } from './shared-browser-screen-picker';
 import { useSharedBrowserStartRequest } from './use-shared-browser-start-request';
 import { useAutoDismiss } from './use-auto-dismiss';
@@ -73,6 +72,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
   const startRequest = useSharedBrowserStartRequest(roomId);
   const roomGenerationRef = useRef(0);
   const sessionRef = useRef<SharedBrowserSession | null>(null);
+  const attemptedJoin = useRef<string | null>(null);
 
   useSharedBrowserCredentialRenewal({
     roomId, session, userId: currentUserId, credential: joinCredential,
@@ -141,6 +141,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
     setIdentityUnavailable(false);
     setAvailabilityError('');
     setJoinCredential(null);
+    attemptedJoin.current = null;
   }, [roomId, requests, startRequest.clear]);
 
   useEffect(() => {
@@ -280,10 +281,17 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
     } catch (cause) {
       if (generation !== roomGenerationRef.current) return;
       setError(errorMessage(cause, 'Could not join the shared browser. Refresh and try again.'));
+      if (cause instanceof SharedBrowserRequestError && cause.status === 404) void refresh(true);
     } finally {
       if (generation === roomGenerationRef.current) setBusy(null);
     }
   };
+
+  useEffect(() => {
+    if (!session || session.status !== 'running' || attemptedJoin.current === session.id) return;
+    attemptedJoin.current = session.id;
+    void join();
+  }, [session?.id, session?.status]);
 
   const changeController = async (value: string) => {
     if (!session || !isOwner || busy) return;
@@ -373,16 +381,14 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
               {busy === 'start' ? 'Starting…' : 'Start virtual browser'}
             </button>
           </> : <p>Only the room owner can start a browser.</p>}
-          <SharedBrowserAccessHelp />
         </div>
       ) : !joinCredential ? (
         <div className={styles.setup}>
           <div className={styles.setupIcon}><HugeiconsIcon icon={BrowserIcon} size={24} aria-hidden /></div>
-          <h4>{session.status === 'running' ? 'Browser ready to join' : 'Browser ' + session.status}</h4>
-          <p>Join to view the shared browser. The assigned controller can navigate.</p>
+          <h4>{session.status === 'running' ? 'Connecting to browser…' : 'Browser ' + session.status}</h4>
           <div className={styles.setupActions}>
             {session.status === 'running' && <button className="button-primary" type="button" disabled={busy !== null} onClick={() => void join()}>
-              {busy === 'join' ? 'Joining…' : 'Join browser'}
+              {busy === 'join' ? 'Connecting…' : 'Retry connection'}
             </button>}
             {isOwner && <button className="button-secondary" type="button" disabled={busy !== null} onClick={() => void stop()}>
               {busy === 'stop' ? 'Stopping…' : 'Stop browser'}
@@ -397,7 +403,7 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
           <div className={styles.viewport} ref={videoContainerRef}>
             <SharedBrowserInputSurface handle={nekoHandle}
               controllerAuthorized={isAssignedController && !identityUnavailable && !navigationBusy && mediaStatus === 'playing'}
-              connectionStatus={connectionStatus} describedBy="shared-browser-input-help" />
+              connectionStatus={connectionStatus} describedBy={inputEnabled ? 'shared-browser-input-help' : undefined} />
             {mediaStatus !== 'playing' && <div className={styles.mediaNotice} role="status">
               {mediaStatus === 'failed' ? 'Browser video connection failed.' :
                 mediaStatus === 'stalled' ? 'Browser video has stopped.' : 'Connecting to browser video…'}
@@ -414,11 +420,8 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
                   if (!played) setNotice('Video could not start. Try reconnecting to the browser.');
                 })}>Retry video</button>}
             </div>
-            <p id="shared-browser-input-help" className={styles.help}>
-              {inputEnabled ? 'Focus the display to control the browser.' : 'Only the assigned controller can send input.'}
-              {identityUnavailable && ' Controller identity could not be checked.'}
-            </p>
-            <SharedBrowserAccessHelp />
+            {inputEnabled && <p id="shared-browser-input-help" className={styles.help}>Focus the display to control the browser.</p>}
+            {identityUnavailable && <p className={styles.help}>Controller identity could not be checked.</p>}
             {isOwner && <details className={styles.settings}>
               <summary>Browser permissions</summary>
               <div className={styles.controllerPicker}>

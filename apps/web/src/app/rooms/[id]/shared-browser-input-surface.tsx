@@ -8,7 +8,7 @@ type SharedBrowserInputSurfaceProps = {
   handle: SharedBrowserNekoHandle | null;
   controllerAuthorized: boolean;
   connectionStatus: 'disconnected' | 'connecting' | 'connected';
-  describedBy: string;
+  describedBy?: string;
 };
 
 const KEY_SYM: Readonly<Record<string, number>> = {
