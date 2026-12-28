@@ -1,5 +1,9 @@
 # Progress
 
+**Private media originals in object storage**
+
+The optional S3 driver now also stores newly assembled private media originals. The API supports authorized range reads and the worker verifies remote originals before staging them for processing. Existing local originals and HLS renditions remain filesystem-backed. See [ADR 0284](decisions/0284-private-media-original-object-storage.md). Live provider behavior remains unverified.
+
 **Private attachment storage and shared-browser text entry**
 
 The API supports optional private S3-compatible storage for new message attachments, with local staging and legacy local reads. Web can send bounded ASCII text through the shared-browser controller channel. Chromium's managed policy disables non-proxied WebRTC UDP. See [ADR 0282](decisions/0282-private-attachment-object-storage.md) and [ADR 0283](decisions/0283-shared-browser-text-entry.md). Live provider and browser behavior remain unverified.

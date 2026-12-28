@@ -1,5 +1,9 @@
 # Remaining work
 
+**Private media originals in object storage**
+
+S3-compatible storage for HLS renditions and thumbnails remains open. Verify original upload, byte ranges, processing recovery and deletion with an authorized provider when runtime verification is scheduled.
+
 **Object storage and shared-browser input**
 
 Verify attachment reads, conditional writes and cleanup with an authorized S3-compatible provider when runtime verification is scheduled. Private library originals and renditions still require filesystem storage. Shared-browser text entry and the changed Chromium policy require runtime verification on recreated workers.

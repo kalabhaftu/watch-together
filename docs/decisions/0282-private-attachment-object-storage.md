@@ -8,4 +8,4 @@ Uploads still stage on the API's private filesystem. The API verifies size and c
 
 ## Consequences
 
-The local staging directory still needs persistent storage. Keep the original local files until an explicit migration is completed. Switching back to local storage makes S3-only attachments unavailable until S3 is re-enabled. Private library originals and renditions remain filesystem-backed. Bucket versioning and lifecycle rules must account for retained object versions. S3 interoperability and recovery have not been verified against a live provider.
+The local staging directory still needs persistent storage. Keep the original local files until an explicit migration is completed. Switching back to local storage makes S3-only attachments unavailable until S3 is re-enabled. ADR 0284 extends the driver to private library originals. Renditions remain filesystem-backed. Bucket versioning and lifecycle rules must account for retained object versions. S3 interoperability and recovery have not been verified against a live provider.

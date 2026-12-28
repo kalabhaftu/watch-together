@@ -1,8 +1,12 @@
 # Feature matrix
 
+**Private media originals in object storage**
+
+The API supports optional S3-compatible storage for newly assembled private media originals. The worker verifies downloaded originals before processing. Upload staging, HLS renditions and thumbnails remain local. Runtime interoperability remains unverified.
+
 **Private attachment storage and shared-browser input**
 
-The API offers optional S3-compatible storage for newly published message attachments. Private library media remains local. Web offers bounded ASCII text entry through the shared-browser controller channel. The updated Chromium WebRTC policy is in source. Live S3 and browser behavior remain unverified.
+The API offers optional S3-compatible storage for newly published message attachments and media originals. Renditions remain local. Web offers bounded ASCII text entry through the shared-browser controller channel. The updated Chromium WebRTC policy is in source. Live S3 and browser behavior remain unverified.
 
 **Private download cache and buffering policy**
 

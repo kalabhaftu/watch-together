@@ -1,6 +1,6 @@
 import { randomUUID } from 'node:crypto';
 import { constants } from 'node:fs';
-import { link, lstat, mkdir, open, opendir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
+import { lstat, mkdir, open, opendir, readFile, readdir, rename, rm, writeFile } from 'node:fs/promises';
 import { join, resolve } from 'node:path';
 import type { Pool } from 'pg';
 import type { Job } from 'bullmq';
@@ -18,6 +18,7 @@ import { cleanupRenditionAttempt, cleanupRenditionPromotion } from './media-rend
 import { reserveProcessingAttempt } from './media-processing-quota.js';
 import { finalizeProbeResult } from './media-processing-finalizer.js';
 import { readMediaProcessingProgress } from './media-processing-progress.js';
+import { MediaOriginalUnavailableError, stageMediaOriginal } from './media-original-input.js';
 
 const RESULT_MAX_BYTES = 32 * 1024;
 const PROCESSING_TIMEOUT_MS = readMediaProbeTimeoutMs(process.env.MEDIA_PROBE_TIMEOUT_MS) +
@@ -55,6 +56,11 @@ export class MediaProbeDispatcher {
     try {
       await this.stageInput(inputDirectory, payload, attemptId, outputBudgetBytes);
     } catch (error) {
+      if (error instanceof MediaOriginalUnavailableError) {
+        await this.resetForRetry(payload, attemptId);
+        await this.cleanupAttempt(payload.jobId, attemptId);
+        throw error;
+      }
       const failed = await this.failAttempt(payload, attemptId, isStorageExhaustion(error) ? 'storage_limit' : 'invalid_media');
       if (failed) await this.cleanupAttempt(payload.jobId, attemptId);
       throw error;
@@ -179,33 +185,17 @@ export class MediaProbeDispatcher {
     } catch (error) {
       if (!hasCode(error, 'ENOENT')) throw error;
     }
-    await assertDirectory(this.storageRoot);
-    const ownerDirectory = join(this.storageRoot, payload.ownerId);
-    await assertDirectory(ownerDirectory);
-    const sourceDirectory = join(ownerDirectory, 'assets');
-    await assertDirectory(sourceDirectory);
-    const sourcePath = join(sourceDirectory, `${payload.assetId}.bin`);
-    const sourceStat = await lstat(sourcePath);
-    if (!sourceStat.isFile() || sourceStat.isSymbolicLink() || sourceStat.size < 1) {
-      throw new Error('MEDIA_SOURCE_INVALID');
-    }
     await mkdir(directory, { mode: 0o700 });
     const stagedSource = join(directory, 'source.bin');
-    // Fail closed on EXDEV: copying large source media would defeat the bounded storage reservation.
-    await link(sourcePath, stagedSource);
-    const stagedStat = await lstat(stagedSource);
-    if (!stagedStat.isFile() || stagedStat.isSymbolicLink() || stagedStat.dev !== sourceStat.dev ||
-      stagedStat.ino !== sourceStat.ino || stagedStat.size !== sourceStat.size) {
-      throw new Error('MEDIA_SOURCE_STAGE_INVALID');
-    }
     const temporaryPath = join(directory, `.job.${randomUUID()}.tmp`);
     const manifestPath = join(directory, 'job.json');
     const manifest: MediaProbeIpcPayload = { ...payload, attemptId, outputBudgetBytes };
     try {
+      await stageMediaOriginal(this.database, this.storageRoot, payload, stagedSource);
       await writeFile(temporaryPath, JSON.stringify(manifest), { flag: 'wx', mode: 0o600 });
       await rename(temporaryPath, manifestPath);
     } catch (error) {
-      await rm(temporaryPath, { force: true }).catch(() => undefined);
+      await rm(directory, { recursive: true, force: true }).catch(() => undefined);
       throw error;
     }
   }

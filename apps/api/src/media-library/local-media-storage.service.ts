@@ -1,5 +1,5 @@
 import { createReadStream, createWriteStream } from 'node:fs';
-import { open, readdir, rename, rm, stat } from 'node:fs/promises';
+import { lstat, open, readdir, rename, rm, stat } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { Injectable } from '@nestjs/common';
 import { pipeline } from 'node:stream/promises';
@@ -18,6 +18,7 @@ import {
   ensurePrivateMediaDirectory,
 } from './media-storage-paths.js';
 import { LocalMediaRenditionStorageService } from './media-rendition-storage.service.js';
+import { MediaOriginalObjectStorage } from './media-original-object-storage.js';
 
 export type StagedMediaPart = {
   temporaryPath: string;
@@ -46,6 +47,7 @@ export type AssembledMediaFile = {
 @Injectable()
 export class LocalMediaStorageService {
   private readonly root = getMediaStorageRoot();
+  private readonly originals = new MediaOriginalObjectStorage();
 
   constructor(private readonly renditionStorage: LocalMediaRenditionStorageService) {}
 
@@ -197,9 +199,20 @@ export class LocalMediaStorageService {
       if (totalBytes !== expectedSizeBytes) throw new Error('MEDIA_UPLOAD_SIZE_MISMATCH');
       await handle.sync();
       await handle.close();
+      const sha256 = wholeHash.digest('hex');
       await rm(destination, { force: true });
-      await rename(temporaryPath, destination);
-      return { storageKey, sizeBytes: totalBytes, sha256: wholeHash.digest('hex') };
+      if (this.originals.enabled) {
+        const stream = createReadStream(temporaryPath);
+        try {
+          await this.originals.publish(ownerId, assetId, stream, totalBytes, sha256);
+        } finally {
+          stream.destroy();
+        }
+        await rm(temporaryPath, { force: true });
+      } else {
+        await rename(temporaryPath, destination);
+      }
+      return { storageKey, sizeBytes: totalBytes, sha256 };
     } catch (error) {
       await handle.close().catch(() => undefined);
       await rm(temporaryPath, { force: true }).catch(() => undefined);
@@ -208,34 +221,58 @@ export class LocalMediaStorageService {
   }
 
   async openAsset(ownerId: string, assetId: string, range?: { start: number; end: number }) {
-    return createReadStream(getMediaStorageAssetPath(ownerId, assetId), range);
-  }
-
-  async assetSize(ownerId: string, assetId: string): Promise<number> {
-    const info = await stat(getMediaStorageAssetPath(ownerId, assetId));
-    if (!info.isFile()) throw new Error('MEDIA_ASSET_FILE_MISSING');
-    return info.size;
-  }
-
-  async readAssetHeader(ownerId: string, assetId: string, maximumBytes = 12): Promise<Buffer> {
-    const handle = await open(getMediaStorageAssetPath(ownerId, assetId), 'r');
+    const path = getMediaStorageAssetPath(ownerId, assetId);
     try {
-      const buffer = Buffer.alloc(maximumBytes);
-      const { bytesRead } = await handle.read(buffer, 0, maximumBytes, 0);
-      return buffer.subarray(0, bytesRead);
-    } finally {
-      await handle.close();
+      const info = await lstat(path);
+      if (!info.isFile() || info.isSymbolicLink()) throw new Error('MEDIA_ASSET_FILE_INVALID');
+      return createReadStream(path, range);
+    } catch (error) {
+      if (!this.originals.enabled || !isMissingMediaStorageError(error)) throw error;
+      return this.originals.open(ownerId, assetId, range);
     }
   }
 
+  async assetSize(ownerId: string, assetId: string): Promise<number> {
+    try {
+      const info = await lstat(getMediaStorageAssetPath(ownerId, assetId));
+      if (!info.isFile() || info.isSymbolicLink()) throw new Error('MEDIA_ASSET_FILE_INVALID');
+      return info.size;
+    } catch (error) {
+      if (!this.originals.enabled || !isMissingMediaStorageError(error)) throw error;
+      return this.originals.size(ownerId, assetId);
+    }
+  }
+
+  async readAssetHeader(ownerId: string, assetId: string, maximumBytes = 12): Promise<Buffer> {
+    if (!Number.isSafeInteger(maximumBytes) || maximumBytes < 1 || maximumBytes > 4096) {
+      throw new Error('MEDIA_ASSET_HEADER_SIZE_INVALID');
+    }
+    const size = await this.assetSize(ownerId, assetId);
+    if (size < 1) throw new Error('MEDIA_ASSET_FILE_INVALID');
+    const stream = await this.openAsset(ownerId, assetId, { start: 0, end: Math.min(size, maximumBytes) - 1 });
+    const chunks: Buffer[] = [];
+    let length = 0;
+    for await (const chunk of stream) {
+      const bytes = Buffer.isBuffer(chunk) ? chunk : Buffer.from(chunk);
+      length += bytes.length;
+      if (length > maximumBytes) throw new Error('MEDIA_ASSET_HEADER_SIZE_INVALID');
+      chunks.push(bytes);
+    }
+    return Buffer.concat(chunks);
+  }
+
   async deleteAsset(ownerId: string, assetId: string): Promise<void> {
+    await this.originals.remove(ownerId, assetId);
     await rm(getMediaStorageAssetPath(ownerId, assetId), { force: true });
     await this.renditionStorage.deleteRenditionAsset(ownerId, assetId);
   }
 
   async deleteUploadFiles(ownerId: string, uploadId: string, removePendingAssembly = false): Promise<void> {
     await rm(getMediaStorageUploadPath(ownerId, uploadId), { recursive: true, force: true });
-    if (removePendingAssembly) await rm(getMediaStorageAssetPath(ownerId, uploadId), { force: true });
+    if (removePendingAssembly) {
+      await this.originals.remove(ownerId, uploadId);
+      await rm(getMediaStorageAssetPath(ownerId, uploadId), { force: true });
+    }
   }
 
   async deletePart(ownerId: string, uploadId: string, partNumber: number): Promise<void> {
@@ -243,15 +280,17 @@ export class LocalMediaStorageService {
   }
 
   async deleteOwnerData(ownerId: string): Promise<void> {
+    await this.originals.removeOwner(ownerId);
     await rm(getMediaStorageOwnerPath(ownerId), { recursive: true, force: true });
   }
 
   async listOwnerDirectoryIds(): Promise<string[]> {
     await ensurePrivateMediaDirectory(this.root);
     const entries = await readdir(this.root, { withFileTypes: true });
-    return entries
+    const local = entries
       .filter((entry) => entry.isDirectory() && MEDIA_STORAGE_UUID_PATTERN.test(entry.name))
       .map((entry) => entry.name.toLowerCase());
+    return [...new Set([...local, ...await this.originals.listOwners()])];
   }
 
   async listUploadDirectoryIds(ownerId: string): Promise<string[]> {

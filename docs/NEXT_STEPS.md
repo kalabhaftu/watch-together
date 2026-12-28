@@ -1,5 +1,9 @@
 # Next steps
 
+**Private media originals in object storage**
+
+Continue the media storage port with attempt-fenced HLS rendition and thumbnail publication. Keep the processing volume until those paths support durable remote storage.
+
 **Object storage and shared-browser input**
 
 Continue the private media storage port while retaining the processing volume. Schedule S3 attachment and shared-browser input verification separately when runtime verification is authorized.

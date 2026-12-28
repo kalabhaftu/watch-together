@@ -17,7 +17,7 @@ export function s3ObjectStoreConfig(env: NodeJS.ProcessEnv): S3ObjectStoreConfig
   const secretAccessKey = env.S3_SECRET_ACCESS_KEY?.trim() ?? '';
   if (!/^[a-z0-9][a-z0-9.-]{1,61}[a-z0-9]$/.test(bucket) || bucket.includes('..') ||
     !/^[a-z0-9-]{1,64}$/.test(region) || !accessKeyId || !secretAccessKey) {
-    throw new Error('S3 storage requires a valid bucket, region and API-only credentials.');
+    throw new Error('S3 storage requires a valid bucket, region and server-only credentials.');
   }
   let endpoint: URL;
   try { endpoint = new URL(env.S3_ENDPOINT?.trim() || `https://s3.${region}.amazonaws.com`); }
