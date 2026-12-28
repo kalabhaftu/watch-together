@@ -1,5 +1,13 @@
 # Feature matrix
 
+**Desktop window and microphone controls**
+
+Desktop source implements window-state persistence and visible/tray launch preferences. Windows adds opt-in global push-to-talk for connected room voice. Other desktop platforms do not offer the global shortcut. Offline locked Cargo and desktop TypeScript/Vite build passed. Installed Windows behavior remains unverified. See [ADR 0276](decisions/0276-desktop-window-and-push-to-talk.md).
+
+**Room and guest API descriptions**
+
+OpenAPI describes room queues and suggestions, LiveKit room/stream tokens, viewer playheads, media picks, guest room access and direct-message reactions/typing. API TypeScript passed. Runtime validators remain authoritative.
+
 **Android room recovery and mobile controls**
 
 Android implements compact room controls, a responsive chat composer, queue reordering, notification preferences and private playback availability handling. Offline build, unit checks and lint passed. Room navigation was checked on a physical device. Live stream playback remains unverified after a network connection failure.

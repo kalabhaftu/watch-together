@@ -14,6 +14,7 @@ import type { DesktopDiscoveryPrivacy } from './useDesktopDiscoveryPrivacy';
 import { DesktopAccountDeletion } from './DesktopAccountDeletion';
 import { DesktopAccountEmailChange } from './DesktopAccountEmailChange';
 import { DesktopAccountExport } from './DesktopAccountExport';
+import { DesktopLaunchBehaviorSettings } from './DesktopLaunchBehaviorSettings';
 import { DesktopGuestAccountPanel } from './DesktopGuestAccountPanel';
 import { DesktopConnectionDiagnostics } from './DesktopConnectionDiagnostics';
 import { DesktopHelpTopics } from './DesktopHelpTopics';
@@ -116,6 +117,7 @@ export function DesktopAccountSettings(props: DesktopAccountSettingsProps) {
       />
       {!props.user.isGuest && <DesktopDiscoveryPrivacySettings privacy={props.discoveryPrivacy} />}
       {!props.user.isGuest && <DesktopAccountSessionsPanel onSessionExpired={props.onSessionExpired} />}
+      <DesktopLaunchBehaviorSettings />
       <DesktopAccountExport
         onExportStarted={props.onAccountExportStarted}
         onSessionExpired={props.onSessionExpired}

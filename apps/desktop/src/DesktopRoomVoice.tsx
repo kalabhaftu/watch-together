@@ -3,6 +3,8 @@ import { DesktopRoomMediaPanel } from './DesktopRoomMediaPanel';
 import { DesktopRoomNetworkQualityStatus } from './DesktopRoomNetworkQualityStatus';
 import type { useDesktopRoomAudio } from './useDesktopRoomAudio';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
+import { DesktopPushToTalkControl } from './DesktopPushToTalkControl';
+import { useDesktopPushToTalk } from './useDesktopPushToTalk';
 import type { DataSaverMode } from '../../../packages/contracts/account-settings';
 import { CallEnd01Icon, Mic01Icon, MicOff01Icon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
@@ -22,6 +24,7 @@ export function DesktopRoomVoice({ voice, accountId, accountQualityMode, account
   accountQualityMode: DataSaverMode;
   accountQualityLoading: boolean;
 }) {
+  const pushToTalk = useDesktopPushToTalk(voice);
   const canControlMicrophone = voice.state === 'connected' || voice.state === 'reconnecting';
   const canJoin = voice.state === 'idle' || voice.state === 'disconnected' || voice.state === 'error';
   const localIdentity = voice.room?.localParticipant.identity;
@@ -42,16 +45,16 @@ export function DesktopRoomVoice({ voice, accountId, accountQualityMode, account
 
       <div className="desktop-room-voice-actions">
         {canJoin ? (
-          <button className="primary-button" type="button" onClick={() => void voice.join()}>
+          <button className="primary-button" type="button" onClick={() => void voice.join(pushToTalk.enabled)}>
             <HugeiconsIcon icon={Mic01Icon} size={18} aria-hidden /> Join voice
           </button>
         ) : null}
         {canControlMicrophone ? (
           <>
-            <button className="secondary-button" type="button" onClick={voice.toggleMute}>
+            {!pushToTalk.enabled && <button className="secondary-button" type="button" onClick={voice.toggleMute}>
               <HugeiconsIcon icon={voice.muted ? MicOff01Icon : Mic01Icon} size={18} aria-hidden />
               {voice.muted ? 'Unmute' : 'Mute'}
-            </button>
+            </button>}
             <button className="quiet-danger-button" type="button" onClick={voice.leave}>
               <HugeiconsIcon icon={CallEnd01Icon} size={18} aria-hidden /> Leave call
             </button>
@@ -63,6 +66,9 @@ export function DesktopRoomVoice({ voice, accountId, accountQualityMode, account
           </button>
         ) : null}
       </div>
+
+      <DesktopPushToTalkControl control={pushToTalk} connected={voice.state === 'connected'}
+        busy={voice.state === 'joining' || voice.state === 'reconnecting'} />
 
       {canControlMicrophone ? (
         <DesktopRoomMediaPanel

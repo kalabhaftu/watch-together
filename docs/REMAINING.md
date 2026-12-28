@@ -1,5 +1,13 @@
 # Remaining work
 
+**Desktop window and push-to-talk**
+
+Verify window restoration across monitor/DPI changes, tray launch and recovery, shortcut conflicts, permission denial, quick press/release, and microphone cleanup on disconnect or exit in an installed Windows build. Global push-to-talk is Windows-only. Signed automatic updates remain open.
+
+**API descriptions**
+
+Continue filling partial OpenAPI operations as their domains change. Schema compilation does not verify runtime responses.
+
 **Android room recovery and mobile controls**
 
 Physical room navigation was checked. France 24 could not connect on the device, leaving decoded live playback unverified. Multi-account synchronization, private media and call media still need runtime verification.

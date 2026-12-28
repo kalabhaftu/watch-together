@@ -8,8 +8,10 @@ import {
   type RemoteTrack,
   type RemoteTrackPublication,
   type Participant,
+  type LocalAudioTrack,
 } from 'livekit-client';
 import { desktopRoomAudioErrorMessage } from './desktop-room-audio-errors';
+import { prepareDesktopPttMicrophone, silenceDesktopMicrophone } from './desktop-ptt-microphone';
 import { requestDesktopRoomLiveKitSession } from './desktop-room-livekit-client';
 
 export type DesktopRoomAudioState = 'idle' | 'joining' | 'connected' | 'reconnecting' | 'disconnected' | 'error';
@@ -53,6 +55,7 @@ export function useDesktopRoomAudio(roomId: string) {
   const stateRef = useRef<DesktopRoomAudioState>('idle');
   const muteIntentRef = useRef(true);
   const muteCommandRef = useRef<Promise<boolean>>(Promise.resolve(true));
+  const pttTrackRef = useRef<{ room: Room; track: LocalAudioTrack } | null>(null);
   const roomRef = useRef<Room | null>(null);
   const teardownRef = useRef<(() => void) | null>(null);
   const attemptRef = useRef(0);
@@ -72,6 +75,7 @@ export function useDesktopRoomAudio(roomId: string) {
   const releaseRoom = useCallback(() => {
     const room = roomRef.current;
     if (room) stopRoom(room);
+    pttTrackRef.current = null;
     muteIntentRef.current = true;
     setMuted(true);
     setParticipants([]);
@@ -88,7 +92,7 @@ export function useDesktopRoomAudio(roomId: string) {
     setState('idle');
   }, [releaseRoom]);
 
-  const join = useCallback(async () => {
+  const join = useCallback(async (startMuted = false) => {
     const attempt = ++attemptRef.current;
     releaseRoom();
     setError('');
@@ -200,13 +204,13 @@ export function useDesktopRoomAudio(roomId: string) {
         stopRoom(room);
         return;
       }
-      muteIntentRef.current = false;
-      await room.localParticipant.setMicrophoneEnabled(true);
+      muteIntentRef.current = startMuted;
+      await room.localParticipant.setMicrophoneEnabled(!startMuted);
       if (attempt !== attemptRef.current) {
         stopRoom(room);
         return;
       }
-      setMuted(false);
+      setMuted(startMuted);
       setParticipants(readParticipants(room));
       setActiveSpeakerIdentities(readActiveSpeakerIdentities(room));
       setAudioPlaybackBlocked(!room.canPlaybackAudio);
@@ -232,6 +236,7 @@ export function useDesktopRoomAudio(roomId: string) {
     if (!room || (stateRef.current !== 'connected' && stateRef.current !== 'reconnecting')) {
       return Promise.resolve(false);
     }
+    if (nextMuted) silenceDesktopMicrophone(room);
 
     const command = muteCommandRef.current.catch(() => false).then(async () => {
       if (roomRef.current !== room) return false;
@@ -240,12 +245,21 @@ export function useDesktopRoomAudio(roomId: string) {
         const targetMuted = muteIntentRef.current;
         try {
           await room.localParticipant.setMicrophoneEnabled(!targetMuted);
+          if (muteIntentRef.current) silenceDesktopMicrophone(room);
+          else if (!targetMuted) {
+            const track = room.localParticipant.getTrackPublication(Track.Source.Microphone)?.audioTrack;
+            if (!track || track.isMuted || track.mediaStreamTrack.readyState !== 'live') {
+              throw new Error('Microphone access ended.');
+            }
+            // An earlier release may have closed the media gate before SDK mute completed.
+            track.mediaStreamTrack.enabled = true;
+          }
         } catch (cause) {
           if (roomRef.current !== room) return false;
           if (muteIntentRef.current !== targetMuted) continue;
-          const actualMuted = !room.localParticipant.isMicrophoneEnabled;
-          muteIntentRef.current = actualMuted;
-          setMuted(actualMuted);
+          silenceDesktopMicrophone(room);
+          muteIntentRef.current = true;
+          setMuted(true);
           setError(desktopRoomAudioErrorMessage(cause));
           return false;
         }
@@ -263,6 +277,48 @@ export function useDesktopRoomAudio(roomId: string) {
   }, []);
 
   const toggleMute = useCallback(() => setMicrophoneMuted(!muteIntentRef.current), [setMicrophoneMuted]);
+
+  const ensureMicrophoneMuted = useCallback(async (): Promise<boolean> => {
+    const room = roomRef.current;
+    const muted = await setMicrophoneMuted(true);
+    // A failed mute must never leave a push-to-talk microphone transmitting.
+    if (!muted && room && roomRef.current === room && room.localParticipant.isMicrophoneEnabled) {
+      leave();
+    }
+    return muted;
+  }, [leave, setMicrophoneMuted]);
+
+  const preparePushToTalkMicrophone = useCallback((isCurrent: () => boolean): Promise<boolean> => {
+    const room = roomRef.current;
+    if (!room || stateRef.current !== 'connected') return Promise.resolve(false);
+    const command = muteCommandRef.current.catch(() => false).then(async () => {
+      const current = () => roomRef.current === room && stateRef.current === 'connected' && isCurrent();
+      if (!current()) return false;
+      try {
+        const track = await prepareDesktopPttMicrophone(room, current);
+        if (track) pttTrackRef.current = { room, track };
+        return current();
+      } catch (cause) {
+        if (current()) setError(desktopRoomAudioErrorMessage(cause));
+        return false;
+      }
+    });
+    muteCommandRef.current = command;
+    return command;
+  }, []);
+
+  const releasePushToTalkMicrophone = useCallback(() => {
+    const command = muteCommandRef.current.catch(() => false).then(async () => {
+      const owned = pttTrackRef.current;
+      pttTrackRef.current = null;
+      if (!owned || roomRef.current !== owned.room || !muteIntentRef.current) return true;
+      try { await owned.room.localParticipant.unpublishTrack(owned.track, true); }
+      catch { owned.track.stop(); }
+      return true;
+    });
+    muteCommandRef.current = command;
+    return command;
+  }, []);
 
   const startAudio = useCallback(async () => {
     const room = roomRef.current;
@@ -299,6 +355,10 @@ export function useDesktopRoomAudio(roomId: string) {
     join,
     leave,
     toggleMute,
+    setMicrophoneMuted,
+    ensureMicrophoneMuted,
+    preparePushToTalkMicrophone,
+    releasePushToTalkMicrophone,
     startAudio,
   };
 }

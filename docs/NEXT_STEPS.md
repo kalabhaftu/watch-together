@@ -1,5 +1,13 @@
 # Next steps
 
+**Desktop window and push-to-talk**
+
+When native verification is scheduled, check window restoration, tray launch, shortcut conflicts, microphone permissions and release/cleanup in an installed Windows build.
+
+**API descriptions**
+
+Fill remaining partial operation schemas from the corresponding runtime contracts as feature work proceeds.
+
 **Android room recovery and mobile controls**
 
 Verify playback with an accessible supported stream and a private asset, then check room recovery with multiple accounts and native call media on devices.

@@ -10,6 +10,11 @@
 .desktop-room-network-estimate span { overflow-wrap: anywhere; }
 .desktop-room-network-estimate small { color: var(--watch-color-text-muted); font-size: var(--watch-font-caption); line-height: 1.5; }
 .desktop-room-voice-actions { display: flex; flex-wrap: wrap; gap: 7px; }
+.desktop-room-push-to-talk { display: grid; justify-items: start; gap: 4px; }
+.desktop-room-push-to-talk label { display: inline-flex; align-items: center; gap: 8px; color: var(--watch-color-text-primary); font-size: var(--watch-font-caption); }
+.desktop-room-push-to-talk input { accent-color: var(--watch-color-focus); }
+.desktop-room-push-to-talk p { margin: 0; }
+.desktop-room-push-to-talk [role="status"] { color: var(--watch-color-success); font-size: var(--watch-font-caption); }
 .desktop-room-voice-error { margin: 0; color: var(--watch-color-error); font-size: var(--watch-font-small); line-height: 1.5; }
 .desktop-room-voice-participants { display: flex; flex-wrap: wrap; gap: 6px 12px; margin: 0; padding: 8px 0 0; border-top: 1px solid var(--watch-color-border); color: var(--watch-color-text-primary); font-size: var(--watch-font-caption); list-style: none; }
 .desktop-room-voice-participants span { color: var(--watch-color-text-muted); }

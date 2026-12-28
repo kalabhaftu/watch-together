@@ -11,7 +11,9 @@ mod discovery;
 mod discovery_genres;
 mod discovery_privacy;
 mod external_url;
+mod global_push_to_talk;
 mod guest_access;
+mod launch_behavior;
 mod media_library;
 mod media_library_download;
 mod media_library_response;
@@ -84,6 +86,7 @@ mod system_tray;
 mod validation;
 mod watch_history;
 mod watchlist;
+mod window_state;
 mod webview_media_permissions;
 mod youtube_playback;
 mod youtube_playback_response;
@@ -123,15 +126,20 @@ pub fn run() {
         })
         .on_permission_request(|_, kind| webview_media_permissions::permission_response(kind))
         .manage(DesktopApiState::default())
+        .manage(global_push_to_talk::GlobalPushToTalk::default())
+        .manage(window_state::WindowStateRuntime::default())
         .manage(media_upload_file::MediaUploadDropState::default())
         .manage(social::direct_message_events::DirectMessageEventsRuntime::default())
         .manage(social::direct_message_typing::DirectMessageTypingRuntime::default())
         .manage(room_chat_events::RoomChatEventsRuntime::default())
         .setup(|app| {
             system_tray::install(app)?;
+            window_state::restore(app.handle());
+            launch_behavior::apply_on_launch(app.handle());
             Ok(())
         })
         .on_window_event(|window, event| {
+            window_state::on_window_event(window, event);
             if window.label() == "main" {
                 match event {
                     tauri::WindowEvent::DragDrop(tauri::DragDropEvent::Drop { paths, .. }) => {
@@ -149,6 +157,10 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             desktop_runtime_info,
+            global_push_to_talk::desktop_start_global_ptt,
+            global_push_to_talk::desktop_stop_global_ptt,
+            launch_behavior::desktop_get_launch_behavior,
+            launch_behavior::desktop_set_launch_behavior,
             api_config::desktop_set_api_url,
             api_config::desktop_check_api,
             account::desktop_login,
@@ -348,6 +360,11 @@ pub fn run() {
             room_members::desktop_remove_room_member,
             room_presence::desktop_room_presence,
         ])
-        .run(tauri::generate_context!())
-        .expect("failed to run the Watch desktop client");
+        .build(tauri::generate_context!())
+        .expect("failed to build the Watch desktop client")
+        .run(|app, event| {
+            if matches!(event, tauri::RunEvent::Exit) {
+                app.state::<global_push_to_talk::GlobalPushToTalk>().stop();
+            }
+        });
 }

@@ -1,5 +1,9 @@
 # Progress
 
+**Desktop launch, window state and push-to-talk**
+
+The desktop app persists normal window bounds and maximized state, restores them against available monitors, and offers a device-local choice to open visibly or in the tray. Windows room voice now has opt-in global Ctrl+Shift+Space push-to-talk with session-fenced events and a muted microphone preparation path. The API OpenAPI descriptions now cover room queues, realtime media, viewer playheads, media picks, guest access and direct reactions/typing. API TypeScript, desktop TypeScript/Vite production build and offline locked Cargo check passed. Native Windows behavior remains unverified. See [ADR 0276](decisions/0276-desktop-window-and-push-to-talk.md).
+
 **Android room recovery and mobile controls**
 
 Android now uses unified notification preferences, recovers private playback according to available formats, handles room access loss and resync, and improves compact room, queue and chat controls. Live streams avoid unbounded room-clock seeks. Offline debug assembly, unit checks and lint passed. The APK was installed on the Tecno device and room/chat navigation was exercised. The France 24 stream reported a connection failure, so decoded playback remains unverified.
