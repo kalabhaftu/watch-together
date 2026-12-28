@@ -1,5 +1,9 @@
 # Blockers
 
+**Notification release activation**
+
+The execution policy rejected the service-activation commands. The new release is built and its additive migrations are applied, but the previous API and Web remain active. See [ADR 0204](decisions/0204-notification-staging-release.md).
+
 **Shared-browser audio and filtering**
 
 The current staging release passed Chromium video, navigation, two-account permissions and cleanup. Audible output and effective extension filtering remain unverified. Earlier staging revision and route failures below are historical. See [ADR 0199](decisions/0199-staging-port-and-browser-navigation.md).

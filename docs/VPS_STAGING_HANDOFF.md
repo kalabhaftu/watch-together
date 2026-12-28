@@ -1,5 +1,9 @@
 # VPS staging handoff
 
+**Notification release staged**
+
+The release at `/opt/watch-release-staging.SkLzZNtD/release` contains built API and Web from d412fff. Migrations 0092 and 0093 are applied. The private backup is `/opt/watch-release-staging.SkLzZNtD/pre-notifications.dump` with mode 0600. Activation was rejected by the execution policy. The previous API and Web remain active and readiness returned 200 and 204. See [ADR 0204](decisions/0204-notification-staging-release.md).
+
 **Web room calls**
 
 LiveKit Cloud room calls passed with two disposable Chromium profiles and synthetic media. Bidirectional audio, camera rendering and stop, and owner-leave disconnection passed. No active LiveKit rooms remained after cleanup. Physical devices and screen sharing remain unverified. See [ADR 0201](decisions/0201-staging-room-call-verification.md).

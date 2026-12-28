@@ -1,5 +1,9 @@
 # Next steps
 
+**Notification staging release**
+
+The new API and Web builds are staged and migrations are applied. Activation remains pending after execution-policy rejection. Preserve previous overrides for rollback and verify readiness and notification behavior after activation. See [ADR 0204](decisions/0204-notification-staging-release.md).
+
 **Android account-security notifications and export**
 
 Verify password and email change alerts, preference updates and version 9 export against an updated API. See [ADR 0203](decisions/0203-account-security-notifications.md).

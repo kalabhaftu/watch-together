@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Notification staging release:** API and Web builds exist on the VPS and migrations 0092 and 0093 are applied. The previous services remain active. New notification delivery is unverified. See [ADR 0204](decisions/0204-notification-staging-release.md).
+
 **Account security notifications:** API and Web source support password-reset and confirmed-email-change alerts, an account preference, generic push and export v9. Older export versions omit security alerts. API and Web builds, typechecks and Drizzle consistency passed. Runtime delivery remains unverified. See [ADR 0203](decisions/0203-account-security-notifications.md).
 
 **Media processing notifications:** API, worker and Web source support an owner-scoped completion alert, a preference, generic push delivery and account export v8. Builds and Drizzle consistency passed. Migration 0092, real transcoding and push delivery remain unverified. Older export versions omit the new notification kind. See [ADR 0202](decisions/0202-media-processing-notifications.md).

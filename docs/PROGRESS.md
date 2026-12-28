@@ -1,5 +1,9 @@
 # Progress
 
+**Notification staging release**
+
+API and Web from d412fff built on the VPS. A private database backup was validated and migrations 0092 and 0093 were applied. Activation was rejected by the execution policy, so the prior API and Web remain active with readiness 200 and 204. See [ADR 0204](decisions/0204-notification-staging-release.md).
+
 **Android account-security notifications and export**
 
 The native feed and background alerts now include password and email changes, with account navigation and a separate preference. Export requests and validates version 9. Offline assembly, unit checks and lint passed, and the APK installed on the Tecno. Live delivery and export remain unverified. See [ADR 0203](decisions/0203-account-security-notifications.md).
