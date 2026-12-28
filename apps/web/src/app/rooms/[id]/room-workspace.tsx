@@ -373,8 +373,8 @@ function RoomWorkspaceLayout({
               <HugeiconsIcon icon={cinemaMode ? Minimize01Icon : Maximize01Icon} size={18} aria-hidden />
               {cinemaMode && <span>Exit fullscreen</span>}
             </button>
+            {stageView === 'activity' && <div className="room-toolbar-activity" ref={setActivityControlsTarget} />}
           </div>
-          {stageView === 'activity' && <div className="room-toolbar-activity" ref={setActivityControlsTarget} />}
         </div>
         <div className="room-stage">
           <div className="room-stage-view" hidden={stageView !== 'player'}>
@@ -403,7 +403,6 @@ function RoomWorkspaceLayout({
                 initialKind={activitySelection === 'current' ? undefined : activitySelection}
                 visible={stageView === 'activity'}
                 onClose={() => { setActivitySelection(null); selectStage('player'); }}
-                onBrowse={() => setActivitySelection(null)}
                 controlsTarget={activityControlsTarget}
                 roomOwner={isOwner}
               />

@@ -18,3 +18,6 @@
 .deck { display: grid; place-items: center; width: clamp(48px, 7vw, 76px); height: clamp(70px, 10vw, 108px); border: 2px solid #a0b9c9; border-radius: 7px; background: #263e55; }
 .actions label { display: flex; gap: 6px; align-items: center; }
 .actions input { width: 85px; }
+
+.actions button, .actions input { color:inherit; background:var(--watch-color-elevated, #252525); border:1px solid var(--watch-color-border, #484848); border-radius:8px; padding:8px 12px; min-height:38px; }
+.center { padding:clamp(10px, 2vw, 20px); }

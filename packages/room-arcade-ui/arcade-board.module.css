@@ -1,0 +1,11 @@
+.board { display:block; width:min(100%, 1000px, 85dvh); height:auto; margin-inline:auto; border-radius:10px; background:#111a2b; }
+.controls { display:flex; align-items:center; flex-wrap:wrap; gap:8px 16px; }
+.directions { display:flex; gap:5px; }
+.directions button { display:grid; place-items:center; width:42px; height:42px; border:1px solid var(--watch-color-border, #484848); border-radius:8px; color:inherit; background:var(--watch-color-elevated, #252525); font-size:22px; cursor:pointer; }
+.directions button:disabled { opacity:.5; cursor:default; }
+.toggle { display:inline-flex; align-items:center; gap:6px; }
+.rules { color:var(--watch-color-text-secondary, #aaa); font-size:14px; }
+.rules summary { cursor:pointer; }
+.rules p, .lastAction { margin:0; }
+.rules p { margin-top:6px; }
+.lastAction { color:var(--watch-color-text-secondary, #aaa); font-size:14px; }

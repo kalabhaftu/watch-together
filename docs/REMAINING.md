@@ -1,5 +1,9 @@
 # Remaining work
 
+**Activity stage controls and piano**
+
+Activity stage layout and piano audio still need manual device checks. Older clients that validate the previous MIDI range need updating before using the expanded piano range.
+
 **Windows system notifications**
 
 Installed Windows toast delivery and shortcut lookup remain unverified. Other desktop operating systems have no native notification implementation. Desktop typechecking is currently blocked by errors in separately edited piano UI source.

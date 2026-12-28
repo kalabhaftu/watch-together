@@ -1,5 +1,9 @@
 # Next steps
 
+**Activity stage controls and piano**
+
+Check the activity toolbar at narrow and wide widths, play low and high piano notes across clients, and verify keyboard, touch and arcade controls in a room.
+
 **Windows system notifications**
 
 When runtime verification is scheduled, check notification permission, shortcut identity, account switching and toast delivery on an installed Windows build.

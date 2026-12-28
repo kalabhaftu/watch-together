@@ -8,3 +8,6 @@
 .options button { display: flex; align-items: center; gap: 8px; min-height: 52px; text-align: start; flex-wrap: wrap; }
 .options i { width: 24px; height: 24px; border-radius: 50%; border: 1px solid #888; }
 .options button span { width: 100%; }
+
+.options button { color:inherit; background:var(--watch-color-elevated, #252525); border:1px solid var(--watch-color-border, #484848); border-radius:9px; padding:10px 12px; }
+.prompt { padding:clamp(12px, 2vw, 20px); }

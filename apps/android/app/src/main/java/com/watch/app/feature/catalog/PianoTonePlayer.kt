@@ -20,7 +20,7 @@ private val voices = Semaphore(12)
 
 /** Plays a bounded, locally synthesized piano note without microphone access. */
 internal suspend fun playPianoTone(pitch: Int) {
-    if (pitch !in 48..84 || !voices.tryAcquire()) return
+    if (pitch !in 21..108 || !voices.tryAcquire()) return
     try {
         val samples = withContext(Dispatchers.Default) {
             synchronized(toneCache) { toneCache.get(pitch) } ?: synthesizePianoTone(pitch).also {
@@ -62,6 +62,7 @@ private fun synthesizePianoTone(pitch: Int): ShortArray {
         Triple(4.014, .012, .19), Triple(6.04, .008, .07),
     )
     partials.forEach { (ratio, level, duration) ->
+        if (frequency * ratio >= PIANO_SAMPLE_RATE / 2.0) return@forEach
         val count = (duration * PIANO_SAMPLE_RATE).toInt().coerceAtMost(samples.size)
         val angularStep = 2.0 * PI * frequency * ratio / PIANO_SAMPLE_RATE
         val envelopeStep = exp(-9.0 / count)

@@ -41,17 +41,19 @@
 .desktop-catalog-library li { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 8px; padding: 8px 0; border-bottom: 1px solid var(--watch-color-border); }
 .desktop-catalog-library li span { flex: 1 1 140px; min-width: 0; overflow-wrap: anywhere; }
 .desktop-play-panel { display: grid; gap: 12px; }
-.desktop-activity-stage { padding: clamp(14px, 3vw, 30px); border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); min-height: min(55vw, 540px); }
+.desktop-activity-stage { padding: clamp(14px, 3vw, 30px); border: 1px solid var(--watch-color-border); border-radius: var(--watch-radius-medium); min-height: 0; }
 .desktop-activity-toolbar { display: flex; align-items: center; gap: 10px; margin-bottom: 10px; }
-.desktop-activity-options { position: relative; font-size: 13px; }
-.desktop-activity-options summary { cursor: pointer; padding: 8px 10px; }
-.desktop-activity-options > div { position: absolute; z-index: 5; top: 100%; min-width: 145px; display: grid; padding: 5px; border: 1px solid var(--watch-color-border); border-radius: 8px; background: var(--watch-color-surface); }
-.desktop-activity-options button { color: inherit; background: transparent; border: 0; padding: 8px; text-align: start; cursor: pointer; }
+.desktop-activity-options { display:flex; align-items:center; gap:6px; }
+.desktop-activity-options button { display:inline-flex; align-items:center; justify-content:center; gap:6px; min-width:42px; min-height:42px; padding:0 10px; border:1px solid var(--watch-color-border); border-radius:var(--watch-radius-medium); color:inherit; background:var(--watch-color-surface); cursor:pointer; }
+.desktop-activity-options .desktop-activity-end { color:var(--watch-color-danger, #ff8989); }
+@container (max-width:700px) {
+  .desktop-activity-options button span { display:none; }
+}
 .desktop-activity-stage .desktop-play-chess { width: min(100%, 70vh, 740px); max-width: none; margin-inline: auto; }
 .desktop-activity-stage .desktop-play-board, .desktop-activity-stage .desktop-play-canvas { display: block; max-width: 1100px; margin-inline: auto; }
 .desktop-play-panel p, .desktop-play-panel h3 { margin: 0; }
 .desktop-play-panel form { display: flex; flex-wrap: wrap; gap: 8px; }
-.desktop-play-panel button:not(.text-button) {
+.desktop-play-panel button:not(.text-button):not([data-pitch]) {
   min-height: 34px; padding: 5px 10px; border: 1px solid var(--watch-color-border);
   border-radius: var(--watch-radius-medium); color: var(--watch-color-text-primary);
   background: var(--watch-color-elevated); cursor: pointer;

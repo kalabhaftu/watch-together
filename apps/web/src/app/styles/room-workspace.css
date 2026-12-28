@@ -554,8 +554,8 @@ body:has(.room-tools-dialog[open]) { overflow:hidden; }
   gap:8px;
   min-width:0;
 }
-.room-toolbar-actions { display:flex; align-items:center; gap:8px; }
-.room-toolbar-activity { grid-column:1 / -1; min-width:0; }
+.room-toolbar-actions { display:flex; align-items:center; gap:6px; min-width:0; }
+.room-toolbar-activity { display:flex; align-items:center; min-width:0; }
 .room-toolbar-activity:empty { display:none; }
 /* Keep labels on desktop and shorten only the longer names as space tightens. */
 .stage-compact-indicator, .stage-compact-count, .stage-label-short { display:none; }
@@ -588,4 +588,9 @@ body:has(.room-tools-dialog[open]) { overflow:hidden; }
 @container (max-width:520px) {
   .room-toolbar-main { justify-content:flex-start; }
   .room-toolbar .room-stage-switch { margin-inline-start:0; }
+}
+
+@container (max-width:700px) {
+  .room-toolbar .room-fullscreen-toggle.has-label { width:46px; padding-inline:0; justify-content:center; }
+  .room-toolbar .room-fullscreen-toggle.has-label span { display:none; }
 }

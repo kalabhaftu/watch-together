@@ -2,7 +2,7 @@
 
 import { ThemeColorInput } from '../../ui/theme-color-input';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { PaintBrush01Icon, EraserIcon, ArrowTurnBackwardIcon, Delete02Icon, GameController01Icon } from '@hugeicons/core-free-icons';
+import { PaintBrush01Icon, EraserIcon, ArrowTurnBackwardIcon, Delete02Icon } from '@hugeicons/core-free-icons';
 
 import { useEffect, useRef, useState, type PointerEvent } from 'react';
 import { RoomActivityControls } from './room-activity-controls';
@@ -22,9 +22,8 @@ import { SharedLinkStage } from '../../../../../../packages/room-activities-ui/s
 import styles from './room-play-activity-panel.module.css';
 import { RoomActivityLobby } from './room-activity-lobby';
 
-export function RoomPlayActivityPanel({ roomId, initialKind, initialSession, visible, onClose, onBrowse, onSessionOpened, controlsTarget, roomOwner }: {
+export function RoomPlayActivityPanel({ roomId, initialKind, initialSession, visible, onClose, onSessionOpened, controlsTarget, roomOwner }: {
   roomId: string; initialKind?: RoomActivityKind; visible: boolean; onClose: () => void;
-  onBrowse: () => void;
   controlsTarget: HTMLElement | null; roomOwner: boolean; initialSession: RoomActivitySession | null;
   onSessionOpened(id: string): void;
 }) {
@@ -179,14 +178,14 @@ export function RoomPlayActivityPanel({ roomId, initialKind, initialSession, vis
   return <section className={styles.panel} aria-label="Room activity stage">
     {session && visible && <RoomActivityControls target={controlsTarget} session={session} busy={busy}
       roomOwner={roomOwner} onCommand={command} />}
-    {!loaded && <p role="status">Loading activity…</p>}
+    {!loaded && <p role="status">Loading activityâ€¦</p>}
     {loadError && <div role="alert"><p>{loadError}</p><button type="button" onClick={() => { setLoadError(''); setLoaded(false); setLoadAttempt(n => n + 1); }}>Retry</button></div>}
     {error && <div role="alert"><p>{error}</p><button type="button" onClick={() => {
       entry.current = false; joinAttempts.current.clear(); setError(''); setLoaded(false); setLoadAttempt(n => n + 1);
     }}>Retry</button></div>}
-    {loaded && !loadError && !session && <p role="status">{busy || initialKind ? 'Opening activity…' : 'No activity is currently open.'}</p>}
+    {loaded && !loadError && !session && <p role="status">{busy || initialKind ? 'Opening activityâ€¦' : 'No activity is currently open.'}</p>}
     {session && <>
-      {initialKind && initialKind !== session.kind && <p role="status">Another activity is already open. Use Activity options to end it if you have permission.</p>}
+      {initialKind && initialKind !== session.kind && <p role="status">Another activity is already open. End it before starting a different activity.</p>}
       {session.status === 'lobby' && <RoomActivityLobby session={session} />}
       {state?.type === 'chess' && <RoomChessBoard state={state} session={session} disabled={busy} onCommand={command} />}
       {state?.type === 'table' && <RoomTableGame state={state} kind={session.kind}
@@ -196,7 +195,7 @@ export function RoomPlayActivityPanel({ roomId, initialKind, initialSession, vis
         names={Object.fromEntries(session.players.map(p => [p.id, p.name]))}
         disabled={busy || state.turnId !== session.viewerId} onCommand={c => command(c)} />}
       {(state?.type === 'whiteboard' || state?.type === 'drawing') && <>
-        {state.type === 'drawing' && <p>Round {state.round} · {state.prompt ? 'Draw: '+state.prompt : 'Artist: '+name(state.turnId)}</p>}
+        {state.type === 'drawing' && <p>Round {state.round} Â· {state.prompt ? 'Draw: '+state.prompt : 'Artist: '+name(state.turnId)}</p>}
         <div className={styles.inkTools} aria-label="Drawing tools">
           <button type="button" aria-label="Brush" title="Brush" aria-pressed={tool === 'brush'} onClick={() => setTool('brush')}><HugeiconsIcon icon={PaintBrush01Icon} size={18} /></button>
           <button type="button" aria-label="Stroke eraser" title="Stroke eraser" aria-pressed={tool === 'eraser'} onClick={() => setTool('eraser')}><HugeiconsIcon icon={EraserIcon} size={18} /></button>
@@ -216,17 +215,14 @@ export function RoomPlayActivityPanel({ roomId, initialKind, initialSession, vis
       {state?.type === 'drawing' && <form onSubmit={e => { e.preventDefault(); command({type:'guess',text}); }}>
         <input value={text} onChange={e => setText(e.target.value)} placeholder="Guess the drawing" aria-label="Drawing guess" maxLength={80} />
         <button disabled={busy || !text.trim() || state.turnId === session.viewerId}>Submit guess</button>
-        {state.guesses.map((g,i) => <p key={i}>{name(g.playerId)} · {g.text}</p>)}
+        {state.guesses.map((g,i) => <p key={i}>{name(g.playerId)} Â· {g.text}</p>)}
       </form>}
       {state?.type === 'party' && <RoomPartyBoard state={state} session={session} disabled={busy} onCommand={command} />}
       {state?.type === 'piano' && <RoomPiano disabled={!session.players.some(p => p.id === session.viewerId)}
         onNote={sendPianoNote} />}
-      {state?.type === 'web-view' && <><p>Share an HTTPS link in the player. Everyone opens their own copy of the page. Scrolling and sign-ins stay separate, and some sites block embedding.</p><form onSubmit={e => {e.preventDefault(); command({type:'navigate',url:text});}}>
-        <input aria-label="Shared page URL" type="url" value={text} onChange={e => setText(e.target.value)} placeholder="https://…" required /><button>Share link</button>
-      </form><SharedLinkStage url={state.url} /></>}
+      {state?.type === 'web-view' && <><form onSubmit={e => {e.preventDefault(); command({type:'navigate',url:text});}}>
+        <input aria-label="Shared page URL" type="url" value={text} onChange={e => setText(e.target.value)} placeholder="https://â€¦" required /><button>Share link</button>
+      </form><SharedLinkStage url={state.url} /><details><summary>About shared pages</summary><p>Each viewer opens their own copy. Sign-ins and scrolling stay separate. Some sites block embedding.</p></details></>}
     </>}
-    <div className={styles.actions}>
-      <button type="button" onClick={onBrowse}><HugeiconsIcon icon={GameController01Icon} size={18} aria-hidden /> Activities</button>
-    </div>
   </section>;
 }

@@ -2,6 +2,7 @@
 
 import { useState, type CSSProperties } from 'react';
 import type { ArcadeCommand, ArcadeDirection, ArcadeState } from '../contracts/room-arcade';
+import styles from './arcade-board.module.css';
 
 const COLORS = ['#58c7ff', '#ffb454', '#dc87ff', '#6fe1a1', '#ff7194', '#e8dd70'];
 const CELL = 50;
@@ -48,7 +49,7 @@ export function ArcadeBoard({ state, playerId, disabled = false, names, onComman
         }}>
       <svg viewBox={`0 0 ${state.width * CELL} ${state.height * CELL}`} role="img"
         aria-label={`${state.game === 'kart' ? 'Race track' : 'Arena'} board. ${state.lastAction}`}
-        style={{ display: 'block', width: '100%', height: 'auto', borderRadius: 10, background: '#111a2b' }}>
+        className={styles.board}>
         <defs>
           <pattern id={`arcade-grid-${state.game}`} width={CELL} height={CELL} patternUnits="userSpaceOnUse">
             <path d={`M ${CELL} 0 L 0 0 0 ${CELL}`} fill="none" stroke="#34445c" strokeWidth="1" />
@@ -81,35 +82,38 @@ export function ArcadeBoard({ state, playerId, disabled = false, names, onComman
         ))}
       </svg>
       </div>
-      <p style={{ margin: 0 }} role="status">{state.lastAction}</p>
+      <p className={styles.lastAction} role="status">{state.lastAction}</p>
       <div style={controls} aria-label="Player standings">
         {state.players.map((player, index) => (
           <span key={player.id} style={{ display: 'inline-flex', gap: 6, alignItems: 'center' }}>
             <span aria-hidden style={{ width: 12, height: 12, borderRadius: '50%', background: COLORS[index % COLORS.length] }} />
-            {name(player.id)} · {state.game === 'kart' ? `${player.score}/8 checkpoints` : `${player.score} pts · ${player.energy} energy`}
+            {name(player.id)} Â· {state.game === 'kart' ? `${player.score}/8 checkpoints` : `${player.score} pts Â· ${player.energy} energy`}
             {player.id === playerId ? ' (you)' : ''}
           </span>
         ))}
       </div>
       {me && !state.winnerId && (
-        <div style={panel}>
-          <p style={{ margin: 0 }}>
-            {state.game === 'kart'
-              ? `Follow checkpoints 1–4 twice. Boost moves up to two squares. Energy: ${me.energy}/3.`
-              : 'Move or turn and fire along your heading up to three squares. Move without firing to recover energy.'}
-          </p>
-          <small>Focus the board and use the arrow keys, or use the buttons below.</small>
-          <label style={controls}>
-            <input type="checkbox" checked={fire && canFire} disabled={!canMove || !canFire}
-              onChange={(event) => setFire(event.currentTarget.checked)} />
-            {state.game === 'kart' ? 'Use boost' : 'Fire after moving'}
-          </label>
-          <div style={controls} aria-label="Move direction">
+        <div className={styles.controls}>
+          <div className={styles.directions} role="group" aria-label="Move direction">
             {directions.map(([direction, label]) => (
-              <button key={direction} type="button" className="button-secondary" disabled={!canMove}
-                onClick={() => send(direction)}>{label}</button>
+              <button key={direction} type="button" aria-label={label} title={label} disabled={!canMove}
+                onClick={() => send(direction)}>
+                <span aria-hidden>{({ left: '←', forward: '↑', right: '→', back: '↓' })[direction]}</span>
+              </button>
             ))}
           </div>
+          <label className={styles.toggle}>
+            <input type="checkbox" checked={fire && canFire} disabled={!canMove || !canFire}
+              onChange={(event) => setFire(event.currentTarget.checked)} />
+            {state.game === 'kart' ? 'Boost' : 'Fire after move'}
+          </label>
+          <details className={styles.rules}>
+            <summary>How to play</summary>
+            <p>{state.game === 'kart'
+              ? 'Follow checkpoints 1–4 twice. Boost moves up to two squares.'
+              : 'Move or turn and fire along your heading up to three squares. Move without firing to recover energy.'}</p>
+            <p>Focus the board and use the arrow keys, or use the direction buttons.</p>
+          </details>
         </div>
       )}
     </section>

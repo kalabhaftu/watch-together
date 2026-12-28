@@ -86,7 +86,7 @@ export function playSocial(game: SocialGame, kind: RoomActivityKind, players: st
     if (actor !== host && !(kind === 'draw-battle' && actor === turnId)) return null;
     next.strokes = [];
   } else if (kind === 'piano' && action.type === 'note') {
-    if (!Number.isInteger(action.pitch) || action.pitch < 48 || action.pitch > 84) return null;
+    if (!Number.isInteger(action.pitch) || action.pitch < 21 || action.pitch > 108) return null;
     next.note = { pitch: action.pitch, playerId: actor, at: Date.now(), sequence: (next.note?.sequence ?? 0) + 1 };
     next.notes = [...next.notes.slice(-31), next.note];
   } else if (kind === 'web-view' && action.type === 'navigate') {

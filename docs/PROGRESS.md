@@ -1,5 +1,9 @@
 # Progress
 
+**Activity stage controls and piano**
+
+Web and desktop activity controls now sit in the toolbar. The stage no longer repeats the Activities button or reserves a large minimum height. Piano navigation covers MIDI 21–108 on Web, desktop and Android. Shared arcade controls and Web game styles were simplified. Web, desktop and API TypeScript checks and the desktop Vite production build passed. Native audio and visual behavior remain unverified.
+
 **Windows system notifications and media compatibility**
 
 The desktop app offers opt-in Windows toasts for new activity while running. It checks the installed Start menu identity and Windows notification settings, respects account preferences, and keeps notification text generic. Other desktop platforms do not offer this option. Offline locked Cargo check passed. Desktop TypeScript currently reports errors in the separately edited piano keyboard component. See [media compatibility](MEDIA_COMPATIBILITY.md) for source-based format and subtitle limits.

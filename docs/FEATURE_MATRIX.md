@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Activity stage controls and piano**
+
+Activity stages use compact toolbar actions on Web and desktop. Piano supports octave navigation across 88 notes on Web, desktop and Android. Web and desktop share the arcade board. Runtime layout and audio verification remain open.
+
 **Desktop system notifications**
 
 Windows has an opt-in native toast path for installed builds with a matching Start menu shortcut. It respects notification preferences and uses generic text. Delivery on an installed system remains unverified. See [media compatibility](MEDIA_COMPATIBILITY.md) for playback limits by platform.

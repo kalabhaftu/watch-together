@@ -55,7 +55,7 @@ export function readRoomActivityCommand(value: unknown): RoomActivityCommand | n
       value.strokeIds.length > 0 && list(value.strokeIds, 250, id); break;
     case 'guess': case 'answer': valid = keys(value, ['type', 'text']) && text(value.text, 80) && value.text.trim().length > 0; break;
     case 'vote': valid = keys(value, ['type', 'playerId']) && id(value.playerId); break;
-    case 'note': valid = keys(value, ['type', 'pitch']) && integer(value.pitch, 48, 84); break;
+    case 'note': valid = keys(value, ['type', 'pitch']) && integer(value.pitch, 21, 108); break;
     case 'navigate': valid = keys(value, ['type', 'url']) && safeUrl(value.url); break;
   }
   return valid ? value as RoomActivityCommand : null;
@@ -67,7 +67,7 @@ function dictionary(v: unknown, check: (item: unknown) => boolean): boolean {
 const score = (v: unknown) => integer(v, 0, 1000000);
 const card = (v: unknown) => record(v) && id(v.id) && text(v.value, 20) &&
   (v.suit === undefined || text(v.suit, 20)) && (v.color === undefined || text(v.color, 20));
-const note = (v: unknown) => record(v) && integer(v.pitch, 48, 84) && id(v.playerId) &&
+const note = (v: unknown) => record(v) && integer(v.pitch, 21, 108) && id(v.playerId) &&
   number(v.at, 0, Number.MAX_SAFE_INTEGER) && integer(v.sequence, 1, Number.MAX_SAFE_INTEGER);
 function stateValid(v: unknown): boolean {
   if (!record(v)) return false;
