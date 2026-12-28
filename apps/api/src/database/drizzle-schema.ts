@@ -1,3 +1,4 @@
+import { notificationFcmDevices, notificationFcmOutbox } from './notification-fcm.schema.js';
 import { authChallenges, authEmailOutbox, sessions } from './auth.schema.js';
 import { directMessageReactions } from './direct-message-reactions.schema.js';
 import { directCalls } from './direct-calls.schema.js';
@@ -44,6 +45,8 @@ import { roomSlugs } from './room-slugs.schema.js';
 import { roomMediaPickStates, roomMediaPicks } from './room-media-picks.schema.js';
 
 export const schema = {
+  notificationFcmDevices,
+  notificationFcmOutbox,
   users,
   profiles,
   profilePhotos,

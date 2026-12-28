@@ -5,6 +5,7 @@ export * from './direct-calls.schema.js';
 export * from './direct-message-reactions.schema.js';
 export * from './notifications.schema.js';
 export * from './notification-push.schema.js';
+export * from './notification-fcm.schema.js';
 export * from './room-targeted-invitations.schema.js';
 export * from './room-bans.schema.js';
 export * from './room-reactions.schema.js';

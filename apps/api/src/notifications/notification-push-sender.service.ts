@@ -1,3 +1,4 @@
+import { notificationPreferenceEnabled } from './notification-preference-policy.js';
 import { Injectable } from '@nestjs/common';
 import { sendNotification } from 'web-push';
 import { and, eq, gt, isNull, lte, or, sql } from 'drizzle-orm';
@@ -65,7 +66,7 @@ export class NotificationPushSenderService {
           visibleNotificationKinds(true, true, true, true),
       ))
       .limit(1);
-    if (!unread || !preferenceEnabled(job.kind, preferences)) {
+    if (!unread || !notificationPreferenceEnabled(job.kind, preferences)) {
       return { retry: false, lastStatusCode: null };
     }
 
@@ -165,20 +166,6 @@ export class NotificationPushSenderService {
       eq(notificationPushSubscriptions.endpoint, endpoint),
     ));
   }
-}
-
-function preferenceEnabled(
-  kind: (typeof userNotifications.$inferSelect)['kind'],
-  preferences: typeof userNotificationPreferences.$inferSelect | undefined,
-): boolean {
-  if (!preferences) return true;
-  if (kind === 'friend_request') return preferences.friendRequestsEnabled;
-  if (kind === 'direct_message' || kind === 'missed_call') return preferences.directMessagesEnabled;
-  if (kind === 'room_mention') return preferences.roomMentionsEnabled;
-  if (kind === 'screening_reminder') return true;
-  if (kind === 'media_processing_complete') return preferences.mediaProcessingEnabled;
-  if (kind === 'account_password_changed' || kind === 'account_email_changed') return preferences.accountSecurityEnabled;
-  return preferences.roomInvitationsEnabled;
 }
 
 function safeStatusCode(value: unknown): number | null {

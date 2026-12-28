@@ -1,5 +1,9 @@
 # Progress
 
+**Android push backend**
+
+The API supports optional FCM HTTP v1 delivery with encrypted device tokens and a transactional outbox. Account deletion removes registrations. API build, typecheck and Drizzle consistency passed. Android registration and live delivery remain unverified. See [ADR 0207](decisions/0207-android-push-backend.md).
+
 **Operational retention settings**
 
 The API accepts separate retention periods for terminal email and push outbox records. Cleanup uses bounded batches and continues when delivery is unconfigured. API typecheck and build passed. Runtime cleanup remains unverified. See [ADR 0205](decisions/0205-operational-outbox-retention.md).

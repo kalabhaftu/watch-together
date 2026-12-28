@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android push delivery**
+
+Wire native token registration and account-scoped receipt handling when the Android client is ready. Configure Firebase and verify live delivery and account switching. See [ADR 0207](decisions/0207-android-push-backend.md).
+
 **Operational retention**
 
 Verify bounded cleanup and pending-job preservation against a database. Retention of user content remains governed by separate deletion workflows. See [ADR 0205](decisions/0205-operational-outbox-retention.md).

@@ -1,5 +1,13 @@
 # API setup
 
+## Optional Android push
+
+Apply migration 0094. Set `FCM_SERVICE_ACCOUNT_FILE` to an absolute path to a protected Firebase service-account JSON file. Set `FCM_TOKEN_ENCRYPTION_KEY` to 32 random bytes encoded as unpadded base64url. Keep both on the API host. The service account needs permission to send FCM messages. Missing or invalid configuration disables Android push while other features remain available.
+
+Authenticated clients can check `GET /notifications/fcm/status` and register or remove a token with `POST` or `DELETE /notifications/fcm/devices`, using exactly `{"token":"..."}`. Tokens are encrypted at rest and are never included in exports. After rotating the encryption key, remove old device registrations and have clients register again.
+
+The payload is a generic data message. The Android client must check its current account and fetch its unread feed before presenting an alert. Backend delivery requires a configured Firebase project and a registered Android client. See [Firebase HTTP v1 authorization](https://firebase.google.com/docs/cloud-messaging/send/v1-api).
+
 ## Operational outbox retention
 
 Set `AUTH_EMAIL_OUTBOX_RETENTION_DAYS` and `PUSH_OUTBOX_RETENTION_DAYS` to integers from 1 to 365. Both default to 30 days. Invalid values stop API initialization. Restart the API after changing them.

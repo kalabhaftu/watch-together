@@ -4,9 +4,10 @@ import { NotificationsController } from './notifications.controller.js';
 import { NotificationEventPreferenceService } from './notification-event-preference.service.js';
 import { NotificationsService } from './notifications.service.js';
 import { NotificationPushModule } from './notification-push.module.js';
+import { FcmModule } from './fcm/fcm.module.js';
 
 @Module({
-  imports: [AuthModule, NotificationPushModule],
+  imports: [AuthModule, NotificationPushModule, FcmModule],
   controllers: [NotificationsController],
   providers: [NotificationsService, NotificationEventPreferenceService],
 })

@@ -1,5 +1,9 @@
 # Next steps
 
+**Android push delivery**
+
+After migration 0094 and Firebase configuration, connect the Android client to the device registration endpoints and verify delivery and sign-out cleanup. See [ADR 0207](decisions/0207-android-push-backend.md).
+
 **Operational retention**
 
 Verify outbox cleanup with configured retention periods and terminal and pending rows in an isolated database. See [ADR 0205](decisions/0205-operational-outbox-retention.md).
