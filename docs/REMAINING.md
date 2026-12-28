@@ -6,7 +6,7 @@ Verify runtime log collection and retention. External alerting is not configured
 
 **Android API version**
 
-Web and desktop target `/v1`. Android still uses the supported legacy routes. Migrate its API and media transports after the active Android work is integrated. Release the API first and verify proxy forwarding. See [ADR 0216](decisions/0216-versioned-client-transports.md).
+Android selects `/v1` when its public liveness endpoint is available and uses the healthy legacy boundary on older servers. Verify authenticated requests, streams, uploads and private playback against a released versioned API.
 
 **Android camera capture quality**
 

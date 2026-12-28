@@ -52,12 +52,13 @@ class WatchHttpClient(
 
     val mediaOkHttp: OkHttpClient = createMediaHttpClient(okHttp, serverConfig, cookieJar)
 
+    private val apiRoutes = ApiVersionRoutes(okHttp, json)
+
     suspend fun baseOrigin(): String = serverConfig.currentOrigin()
 
     suspend fun url(path: String): String {
-        val origin = baseOrigin()
-        val normalized = if (path.startsWith("/")) path else "/$path"
-        return "$origin$normalized"
+        val normalized = ApiVersionRoutes.publicPath(path)
+        return apiRoutes.baseUrl(baseOrigin()) + normalized
     }
 
     suspend inline fun <reified Res> get(path: String): Res = request("GET", path, null)

@@ -486,6 +486,7 @@ API and shared contract support audio and video call lifecycle and capability-ga
 
 | Area | Source status | Verification and limitations |
 | --- | --- | --- |
+| API version | Public requests and private media select `/v1` after a liveness probe, with a healthy legacy fallback on 404. The browser gateway stays unversioned. | Offline assembly, unit checks and lint passed. APK installed on Tecno. The live API currently exposes only legacy routes. |
 | Camera capture quality | Account defaults, automatic network estimates and per-room overrides select 180p, 360p, 540p or 720p targets. A device picker lists available cameras. | Offline assembly, unit checks and lint passed. Live capture and network changes remain unverified. |
 | Room mentions | The composer suggests room members for the mention at the caret and inserts the selected username. | Offline assembly, unit checks and lint passed. Device keyboard interaction remains unverified. |
 | Account-security notifications | Password and email changes appear in the feed and device alerts, with account navigation and a separate preference. Export validates version 9. | Offline assembly, unit checks and lint passed. Live delivery and export remain unverified. See ADR 0203. |

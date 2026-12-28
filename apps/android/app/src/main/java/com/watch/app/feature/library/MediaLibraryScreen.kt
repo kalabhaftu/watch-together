@@ -99,7 +99,7 @@ fun MediaLibraryScreen(
             try {
                 val freshAssets = repository.listAssets()
                 val freshUploads = repository.listUploads()
-                val freshOrigin = repository.assetThumbnailUrl("").substringBefore("/media-library")
+                val freshOrigin = repository.mediaLibraryUrl().removeSuffix("/media-library")
                 assets = freshAssets
                 uploads = freshUploads
                 baseApiOrigin = freshOrigin

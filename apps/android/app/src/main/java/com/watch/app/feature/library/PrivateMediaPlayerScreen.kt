@@ -49,7 +49,6 @@ import androidx.media3.common.Tracks
 import androidx.media3.common.TrackSelectionParameters
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.ui.PlayerView
-import com.watch.app.BuildConfig
 import com.watch.app.core.contracts.AccountSettingsResponse
 import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.network.WatchHttpClient
@@ -112,7 +111,7 @@ fun PrivateMediaPlayerScreen(
     } }
     val audioOnly by audioOnlyPlayback.state.collectAsState()
     val history = remember(assetId, accountId, repository) { PrivatePlaybackHistoryRecorder(repository, accountId, assetId, title) }
-    val baseUrl = "${BuildConfig.DEFAULT_API_ORIGIN}/media-library/${assetId.lowercase()}"
+    var baseUrl by remember(assetId) { mutableStateOf<String?>(null) }
     var usingHls by remember(assetId) { mutableStateOf(false) }
     var renditions by remember(assetId) { mutableStateOf<List<Int>>(emptyList()) }
     var quality by remember(assetId) { mutableStateOf<Int?>(null) }
@@ -187,13 +186,14 @@ fun PrivateMediaPlayerScreen(
     }
 
     fun loadSource(hls: Boolean, start: Long, play: Boolean) {
+        val base = baseUrl ?: return
         audioOnlyPlayback.reset()
         usingHls = hls
         selectPlaybackAudioTrack(player, null)
         audioTracks = emptyList()
         manualAudioSelection = false
         val item = MediaItem.Builder()
-            .setUri(if (hls) "$baseUrl/hls/master.m3u8" else "$baseUrl/playback")
+            .setUri(if (hls) "$base/hls/master.m3u8" else "$base/playback")
             .apply { if (hls) setMimeType(MimeTypes.APPLICATION_M3U8) }
             .build()
         player.setMediaItem(item, start.coerceIn(0L, 604_800_000L))
@@ -253,6 +253,12 @@ fun PrivateMediaPlayerScreen(
 
     LaunchedEffect(player, reload) {
         error = null
+        try {
+            baseUrl = http.url("/media-library/${assetId.lowercase()}")
+        } catch (e: com.watch.app.core.network.ApiException) {
+            error = e.message
+            return@LaunchedEffect
+        }
         val status = withTimeoutOrNull(4_000L) { runCatching { repository.getProcessing(assetId) }.getOrNull() }
         renditions = if (status?.job?.state == "ready") status.renditions.map { it.height }.filter { it > 0 }.distinct().sortedDescending() else emptyList()
         val settings = withTimeoutOrNull(4_000L) { runCatching { http.get<AccountSettingsResponse>("/auth/settings") }.getOrNull() }

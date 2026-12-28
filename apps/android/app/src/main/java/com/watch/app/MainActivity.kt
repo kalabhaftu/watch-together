@@ -343,8 +343,14 @@ private fun WatchRootApp(
         directCalls?.monitor()
         onDispose { directCalls?.release() }
     }
-    val avatarUrl = remember(signedInUser?.id, apiOrigin) {
-        signedInUser?.let { "${apiOrigin.trimEnd('/')}/profile-photos/${it.id}" }
+    var avatarUrl by remember(signedInUser?.id) { mutableStateOf<String?>(null) }
+    LaunchedEffect(signedInUser?.id, graph.httpClient) {
+        val id = signedInUser?.id ?: return@LaunchedEffect
+        try {
+            avatarUrl = graph.httpClient.url("/profile-photos/$id")
+        } catch (_: com.watch.app.core.network.ApiException) {
+            // The next session refresh can resolve the photo when the API is available.
+        }
     }
 
     fun openNotification(item: ApiNotificationItem) {
@@ -566,7 +572,6 @@ private fun WatchRootApp(
                                 roomQueueRepository = graph.roomQueueRepository,
                                 queueSuggestionsRepository = graph.queueSuggestionsRepository,
                                 roomChatRepository = graph.roomChatRepository,
-                                serverConfig = graph.serverConfig,
                                 onPipEligibleChanged = onPipEligibleChanged,
                                 onEnterPip = { PipHelper.enterPip(activity) },
                                 onBackToRooms = { popBack() },

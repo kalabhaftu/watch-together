@@ -213,6 +213,8 @@ class MediaLibraryRepository(private val http: WatchHttpClient) {
     suspend fun assetPlaybackUrl(assetId: String): String =
         http.url("/media-library/$assetId/playback")
 
+    suspend fun mediaLibraryUrl(): String = http.url("/media-library")
+
     suspend fun assetThumbnailUrl(assetId: String): String =
         http.url("/media-library/$assetId/thumbnail")
 

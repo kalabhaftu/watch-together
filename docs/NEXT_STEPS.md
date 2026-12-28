@@ -6,7 +6,7 @@ Confirm structured error events reach the restricted service logs and retention 
 
 **Android API version**
 
-Web and desktop target `/v1`. Android still uses the supported legacy routes. Migrate its API and media transports after the active Android work is integrated. Release the API first and verify proxy forwarding. See [ADR 0216](decisions/0216-versioned-client-transports.md).
+Verify Android requests and private media against the released `/v1` API. The deployed server currently returns 404 for the versioned liveness route and 200 for the legacy route. See [ADR 0216](decisions/0216-versioned-client-transports.md).
 
 **Android camera capture quality**
 

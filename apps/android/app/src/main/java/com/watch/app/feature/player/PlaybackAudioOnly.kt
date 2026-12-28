@@ -10,12 +10,13 @@ import androidx.media3.common.Player
 import androidx.media3.common.util.UnstableApi
 import androidx.media3.exoplayer.hls.HlsManifest
 import com.watch.app.BuildConfig
+import com.watch.app.core.network.ApiVersionRoutes
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import java.net.URI
 
 private const val UUID_PATTERN = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
-private val masterPath = Regex("^/(?:media-library/$UUID_PATTERN|room-media/$UUID_PATTERN/$UUID_PATTERN)/hls/master\\.m3u8$", RegexOption.IGNORE_CASE)
+private val masterPath = Regex("^(?:${ApiVersionRoutes.API_VERSION_PREFIX})?/(?:media-library/$UUID_PATTERN|room-media/$UUID_PATTERN/$UUID_PATTERN)/hls/master\\.m3u8$", RegexOption.IGNORE_CASE)
 private val audioPath = Regex("^(?:240p|480p|720p|1080p)/audio_([0-3])\\.m3u8$")
 
 internal data class AudioOnlyTrack(val id: Int, val label: String, val uri: String, val formatId: String?, val formatLabel: String?)

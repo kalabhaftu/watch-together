@@ -76,7 +76,8 @@ internal class SharedBrowserGateway(private val http: WatchHttpClient, private v
         require(expiresAt > System.currentTimeMillis()) {
             "The browser connection has expired."
         }
-        val url = http.url(expected)
+        // The browser gateway is a separate, unversioned service with a path-scoped cookie.
+        val url = http.baseOrigin().trimEnd('/') + expected
         val parsed = requireNotNull(url.toHttpUrlOrNull()) { "The browser gateway is invalid." }
         val grant = http.cookieJar.loadForRequest(parsed).singleOrNull {
             it.name == "watch_shared_browser" && it.path == expected && it.httpOnly

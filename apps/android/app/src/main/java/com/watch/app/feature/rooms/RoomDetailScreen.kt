@@ -67,7 +67,6 @@ import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
-import com.watch.app.core.network.ServerConfigStore
 import com.watch.app.core.network.SseConnectionState
 import com.watch.app.core.network.WatchHttpClient
 import com.watch.app.core.network.WatchSseClient
@@ -98,7 +97,6 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -126,7 +124,6 @@ fun RoomDetailScreen(
     roomQueueRepository: RoomQueueRepository,
     queueSuggestionsRepository: QueueSuggestionsRepository,
     roomChatRepository: RoomChatRepository,
-    serverConfig: ServerConfigStore,
     onPipEligibleChanged: (Boolean) -> Unit,
     onEnterPip: () -> Unit,
     onBackToRooms: () -> Unit,
@@ -280,8 +277,11 @@ fun RoomDetailScreen(
     }
 
     LaunchedEffect(roomId) {
-        val origin = serverConfig.apiOriginFlow.first()
-        photoBaseUrl = "${origin.trimEnd('/')}/profile-photos"
+        try {
+            photoBaseUrl = httpClient.url("/profile-photos")
+        } catch (_: ApiException) {
+            photoBaseUrl = null
+        }
         refreshRoomData()
         playbackController.loadInitialPlayback()
     }
