@@ -1,5 +1,9 @@
 # Progress
 
+**Windows system notifications and media compatibility**
+
+The desktop app offers opt-in Windows toasts for new activity while running. It checks the installed Start menu identity and Windows notification settings, respects account preferences, and keeps notification text generic. Other desktop platforms do not offer this option. Offline locked Cargo check passed. Desktop TypeScript currently reports errors in the separately edited piano keyboard component. See [media compatibility](MEDIA_COMPATIBILITY.md) for source-based format and subtitle limits.
+
 **Administrative processing diagnostics**
 
 Restricted service health now reports current failed processing jobs by sanitized error category, with the latest failure time. It exposes no owner IDs, filenames or raw worker errors. API and Web TypeScript checks passed. Database and browser behavior remain unverified.

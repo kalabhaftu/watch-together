@@ -1,5 +1,9 @@
 # Remaining work
 
+**Windows system notifications**
+
+Installed Windows toast delivery and shortcut lookup remain unverified. Other desktop operating systems have no native notification implementation. Desktop typechecking is currently blocked by errors in separately edited piano UI source.
+
 **Processing failure diagnostics**
 
 The breakdown covers current failed jobs, and can shrink when jobs are retried or removed. Database aggregation and Web rendering remain unverified at runtime.

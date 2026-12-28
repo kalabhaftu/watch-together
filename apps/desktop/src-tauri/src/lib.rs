@@ -23,6 +23,7 @@ mod media_uploads;
 mod message_attachments;
 mod message_reaction_contract;
 mod notification_event_preferences;
+mod native_notifications;
 mod notifications;
 mod unified_notification_preferences;
 mod password_recovery;
@@ -209,6 +210,8 @@ pub fn run() {
             guest_access::desktop_check_guest_youtube,
             guest_access::desktop_promote_guest_room,
             notifications::desktop_list_notifications,
+            native_notifications::desktop_native_notification_available,
+            native_notifications::desktop_show_native_notification,
             shared_browser::desktop_get_shared_browser,
             shared_browser::desktop_start_shared_browser,
             shared_browser::desktop_set_shared_browser_controller,

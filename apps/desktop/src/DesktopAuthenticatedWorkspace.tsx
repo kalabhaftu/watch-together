@@ -6,6 +6,7 @@ import type { DesktopAccountSettings as DesktopAccountSettingsComponent } from '
 import { DesktopCommandPalette } from './DesktopCommandPalette';
 import { DesktopNavigation } from './DesktopNavigation';
 import { useDesktopPlaybackSettings } from './useDesktopPlaybackSettings';
+import { useDesktopNativeNotifications } from './useDesktopNativeNotifications';
 import { DesktopRooms } from './DesktopRooms';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
 import { DesktopHome } from './DesktopHome';
@@ -81,6 +82,7 @@ export function DesktopAuthenticatedWorkspace({
   onSignOut,
 }: DesktopAuthenticatedWorkspaceProps) {
   const playbackSettings = useDesktopPlaybackSettings({ apiOrigin: apiConnection.origin, userId: user.id });
+  const nativeNotifications = useDesktopNativeNotifications(apiConnection.origin, user.isGuest ? null : user.id);
   const [catalogRoomName, setCatalogRoomName] = useState<string | null>(null);
 
   const [collapsed, setCollapsed] = useState(() => window.matchMedia('(max-width: 1050px)').matches);
@@ -169,6 +171,7 @@ export function DesktopAuthenticatedWorkspace({
               </div>
               <Suspense fallback={<p className="section-description" role="status">Loading notifications…</p>}>
                 <DesktopNotifications
+                  nativeNotifications={nativeNotifications}
                   onOpenFriends={() => onNavigate('friends')}
                   onOpenMessages={() => onNavigate('messages')}
                   onOpenRoom={(roomId) => rooms.onOpenRoom(roomId)}

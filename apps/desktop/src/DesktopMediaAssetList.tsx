@@ -101,8 +101,8 @@ export function DesktopMediaAssetList({
               >
                 {busyActionId === `asset:${item.id}` ? 'Deleting…' : 'Delete'}
               </button>
-              <DesktopLibrarySubtitleManager key={`${accountId}:${item.id}`} assetId={item.id}
-                accountId={accountId} onChanged={onLibraryChanged} />
+              {/\.(mp4|webm)$/iu.test(item.fileName) && <DesktopLibrarySubtitleManager
+                key={`${accountId}:${item.id}`} assetId={item.id} accountId={accountId} onChanged={onLibraryChanged} />}
             </li>
           ))}
         </ul>

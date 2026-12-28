@@ -201,7 +201,7 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
                               >
                                 <HugeiconsIcon icon={PlayListIcon} size={17} aria-hidden /> Add to room queue
                               </button>
-                              <MediaAssetSubtitleManager asset={item} onLibraryChanged={onLibraryChanged} />
+                              {playable && <MediaAssetSubtitleManager asset={item} onLibraryChanged={onLibraryChanged} />}
                             </>
                           ) : null}
                           {!playable && !shareable && shareMenuAssetId === item.id ? (

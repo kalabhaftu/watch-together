@@ -1,5 +1,9 @@
 # Next steps
 
+**Windows system notifications**
+
+When runtime verification is scheduled, check notification permission, shortcut identity, account switching and toast delivery on an installed Windows build.
+
 **Processing failure diagnostics**
 
 When runtime verification is scheduled, check the admin-only breakdown against current failed jobs and confirm access is denied to non-admin accounts.

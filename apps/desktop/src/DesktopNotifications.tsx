@@ -3,8 +3,11 @@ import { DesktopNotificationPreferences } from './DesktopNotificationPreferences
 import type { DesktopNotificationItem } from './desktop-notification-contracts';
 import { useDesktopNotificationFeed } from './useDesktopNotificationFeed';
 import { useDesktopNotificationPreferences } from './useDesktopNotificationPreferences';
+import { DesktopNativeNotificationSettings } from './DesktopNativeNotificationSettings';
+import type { NativeNotificationSetting } from './desktop-native-notifications';
 
-export function DesktopNotifications({ onOpenFriends, onOpenMessages, onOpenRoom, onOpenRoomInvitations, onOpenMediaLibrary, onOpenAccount }: {
+export function DesktopNotifications({ nativeNotifications, onOpenFriends, onOpenMessages, onOpenRoom, onOpenRoomInvitations, onOpenMediaLibrary, onOpenAccount }: {
+  nativeNotifications: NativeNotificationSetting;
   onOpenFriends(): void;
   onOpenMessages(): void;
   onOpenRoom(roomId: string): void;
@@ -71,6 +74,7 @@ export function DesktopNotifications({ onOpenFriends, onOpenMessages, onOpenRoom
         onChange={(key, value) => void preferences.update(key, value)}
         onRetry={() => void preferences.load(true)}
       />
+      <DesktopNativeNotificationSettings setting={nativeNotifications} />
     </div>
   );
 }

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Desktop system notifications**
+
+Windows has an opt-in native toast path for installed builds with a matching Start menu shortcut. It respects notification preferences and uses generic text. Delivery on an installed system remains unverified. See [media compatibility](MEDIA_COMPATIBILITY.md) for playback limits by platform.
+
 **Processing failure diagnostics**
 
 Web admin service health displays bounded failure categories and timestamps from the authorized API. The contract accepts older responses without the breakdown. API and Web typechecks passed; runtime behavior remains unverified.
