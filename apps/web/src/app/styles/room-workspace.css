@@ -524,3 +524,15 @@ body:has(.room-tools-dialog[open]) { overflow:hidden; }
     flex:1 1 0;
   }
 }
+
+
+/* A hidden conversation releases both the column and the stacked mobile row. */
+.room-workspace:is(:fullscreen, :-webkit-full-screen, .is-theater).is-chat-hidden {
+  grid-template-columns:minmax(0,1fr);
+  grid-template-rows:minmax(0,1fr);
+  gap:0;
+}
+.room-workspace:is(:fullscreen, :-webkit-full-screen, .is-theater) .room-stage-view > [aria-label='Virtual browser'] {
+  overflow:hidden;
+  min-height:0;
+}

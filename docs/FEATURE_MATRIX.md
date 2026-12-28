@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared browser viewport and startup**
+
+Web provides a fitted shared-browser display and a per-device search choice. Managed extension startup behavior requires live worker verification. See [ADR 0263](decisions/0263-shared-browser-viewport-and-startup.md).
+
 **Android microphone level**
 
 Native call settings expose microphone attenuation from 0–100%. The input callback preserves the separate device-audio mix. Offline debug assembly and installation passed. Audible output and screen-share mixing require a live call.

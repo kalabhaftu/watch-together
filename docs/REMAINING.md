@@ -1,5 +1,9 @@
 # Remaining work
 
+**Shared browser viewport and startup**
+
+Live verification of managed extension installation, startup tab dismissal, remote display fit and site access remains outstanding. The pinned Neko image was unavailable locally. See [ADR 0263](decisions/0263-shared-browser-viewport-and-startup.md).
+
 **Android microphone level**
 
 Live microphone attenuation and device-audio mixing remain unverified.

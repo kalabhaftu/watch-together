@@ -112,7 +112,7 @@ export async function mountNekoViewer(
     transportFailed = true;
   });
   const frame = document.createElement('div');
-  frame.style.cssText = 'position:relative;width:100%;height:100%;min-height:18rem;overflow:hidden;background:#09090b';
+  frame.style.cssText = 'position:relative;width:100%;height:100%;min-height:0;overflow:hidden;background:#09090b';
   options.container.append(frame);
 
   let detachStream: (() => void) | undefined;

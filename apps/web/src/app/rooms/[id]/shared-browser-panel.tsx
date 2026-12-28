@@ -4,7 +4,7 @@ import { ThemeSelect } from '../../ui/theme-select';
 
 import { BrowserIcon } from '@hugeicons/core-free-icons';
 import { HugeiconsIcon } from '@hugeicons/react';
-import { useCallback, useEffect, useRef, useState, type CSSProperties } from 'react';
+import { useCallback, useEffect, useRef, useState } from 'react';
 import { authRequest, readPublicUser } from '../../auth-client';
 import type { RoomMember } from '../../room-contracts';
 import {
@@ -23,6 +23,7 @@ import {
 import { SharedBrowserInputSurface } from './shared-browser-input-surface';
 import { SharedBrowserNavigation } from './shared-browser-navigation';
 import { SharedBrowserAudioControl } from './shared-browser-audio-control';
+import { SharedBrowserAccessHelp } from './shared-browser-access-help';
 import { SharedBrowserScreenPicker, screenPresetForChoice, type SharedBrowserScreenChoice } from './shared-browser-screen-picker';
 import { useSharedBrowserStartRequest } from './use-shared-browser-start-request';
 import { useAutoDismiss } from './use-auto-dismiss';
@@ -42,15 +43,6 @@ type SharedBrowserPanelProps = {
   ownerId: string;
   isOwner: boolean;
   members: RoomMember[];
-};
-
-const videoFrameStyle: CSSProperties = {
-  position: 'relative',
-  width: '100%',
-  aspectRatio: '16 / 9',
-  minHeight: '18rem',
-  overflow: 'hidden',
-  background: '#09090b',
 };
 
 function errorMessage(error: unknown, fallback: string): string {
@@ -357,183 +349,96 @@ export function SharedBrowserPanel({ roomId, ownerId, isOwner, members }: Shared
       <header className={styles.header}>
         <HugeiconsIcon icon={BrowserIcon} size={19} aria-hidden />
         <h3>Virtual browser</h3>
-        <span className={styles.status} role="status">
-          {status}
-        </span>
+        <span className={styles.status} role="status">{status}</span>
       </header>
-      <div className={styles.panel}>
-        {availability === 'loading' ? (
-          <p>Checking availability…</p>
-        ) : availability !== 'ready' ? (
-          <div className={styles.availability}>
-            {availability === 'disabled' ? (
-              <p>Virtual browsing isn’t available in this room.</p>
-            ) : (
-              <p className={styles.error} role="alert">
-                {availabilityError || 'Could not reach the virtual browser.'}
-              </p>
-            )}
-            <button className="button-secondary" type="button" disabled={checking} onClick={() => void refresh()}>
-              {checking ? 'Checking…' : 'Check again'}
+      {availability === 'loading' ? (
+        <div className={styles.setup}><p>Checking availability…</p></div>
+      ) : availability !== 'ready' ? (
+        <div className={styles.setup}>
+          <p role={availability === 'unavailable' ? 'alert' : undefined}>
+            {availability === 'disabled' ? 'Virtual browsing isn’t available in this room.' : availabilityError || 'Could not reach the virtual browser.'}
+          </p>
+          <button className="button-secondary" type="button" disabled={checking} onClick={() => void refresh()}>
+            {checking ? 'Checking…' : 'Check again'}
+          </button>
+        </div>
+      ) : !session ? (
+        <div className={styles.setup}>
+          <div className={styles.setupIcon}><HugeiconsIcon icon={BrowserIcon} size={24} aria-hidden /></div>
+          <h4>Start a shared browser</h4>
+          <p>Browse together in a separate window shared with this room.</p>
+          {isOwner ? <>
+            <SharedBrowserScreenPicker value={screenChoice} onChange={setScreenChoice} disabled={checking || busy !== null} />
+            <button className="button-primary" type="button" disabled={checking || busy !== null} onClick={() => void start()}>
+              {busy === 'start' ? 'Starting…' : 'Start virtual browser'}
             </button>
-          </div>
-        ) : (
-          <>
-            {session ? (
-              <>
-                <p role="status" aria-live="polite">
-                  Session status: {session.status}
-                  {session.controllerUserId
-                    ? ` · Controller: ${controllerMembers.find((member) => member.userId.toLowerCase() === session.controllerUserId?.toLowerCase())?.displayName ?? (session.controllerUserId.toLowerCase() === ownerId.toLowerCase() ? 'room owner' : 'assigned member')}`
-                    : ' · View only'}
-                </p>
-                {isOwner ? (
-                  <div className={styles.controllerPicker}>
-                    <label htmlFor="shared-browser-controller">Who can control this browser?</label>
-                    <ThemeSelect
-                      id="shared-browser-controller"
-                      value={selectedController}
-                      onChange={(event) => void changeController(event.currentTarget.value)}
-                      disabled={session.status !== 'running' || busy !== null}
-                    >
-                      <option value="none">No one (view only)</option>
-                      <option value={ownerId.toLowerCase()}>Room owner</option>
-                      {controllerMembers.map((member) => (
-                        <option key={member.userId} value={member.userId.toLowerCase()}>
-                          {member.displayName} (@{member.username})
-                        </option>
-                      ))}
-                    </ThemeSelect>
-                  </div>
-                ) : null}
-
-                {session.status === 'running' ? (
-                  <div className="room-actions">
-                    <button
-                      className="button-primary"
-                      type="button"
-                      onClick={() => void join()}
-                      disabled={busy !== null}
-                    >
-                      {busy === 'join' ? 'Joining…' : joinCredential ? 'Reconnect' : 'Join browser'}
-                    </button>
-                    {isOwner ? (
-                      <button
-                        className="button-secondary"
-                        type="button"
-                        onClick={() => void stop()}
-                        disabled={busy !== null}
-                      >
-                        {busy === 'stop' ? 'Stopping…' : 'Stop browser'}
-                      </button>
-                    ) : null}
-                  </div>
-                ) : isOwner ? (
-                  <button
-                    className="button-secondary"
-                    type="button"
-                    onClick={() => void stop()}
-                    disabled={busy !== null}
-                  >
-                    {busy === 'stop' ? 'Stopping…' : session.status === 'stopping' ? 'Retry stop' : 'Stop browser'}
-                  </button>
-                ) : null}
-
-                {joinCredential ? (
-                  <div className={styles.stage}>
-                    {inputEnabled && nekoHandle?.input ? (
-                      <SharedBrowserNavigation input={nekoHandle.input} onBusyChange={setNavigationBusy} />
-                    ) : null}
-                    <p id="shared-browser-input-help" className="fine-print">
-                      {navigationBusy
-                        ? 'Sending navigation input…'
-                        : inputEnabled
-                        ? 'Click the display to focus. Use pointer, wheel, and keyboard input to control the remote browser.'
-                        : 'You can view the shared browser. Only the assigned controller can send input.'}
-                      {identityUnavailable ? ' Controller identity could not be checked, so input is disabled.' : ''}
-                    </p>
-                    <div ref={videoContainerRef} style={videoFrameStyle}>
-                      <SharedBrowserInputSurface
-                        handle={nekoHandle}
-                        controllerAuthorized={isAssignedController && !identityUnavailable && !navigationBusy && mediaStatus === 'playing'}
-                        connectionStatus={connectionStatus}
-                        describedBy="shared-browser-input-help"
-                      />
-                    </div>
-                    {nekoHandle && connectionStatus === 'connected' ? <SharedBrowserAudioControl handle={nekoHandle} /> : null}
-                    <p className="fine-print" role="status" aria-live="polite">
-                      {mediaStatus === 'failed'
-                        ? 'The WebRTC video connection failed. Check your network or try a WebRTC-enabled browser, then reconnect.'
-                        : connectionStatus === 'connected' && mediaStatus === 'stalled'
-                        ? 'The connection is open, but no video is playing.'
-                        : connectionStatus === 'connected' && mediaStatus === 'playing'
-                        ? 'Shared browser video is playing.'
-                        : connectionStatus === 'connected'
-                        ? 'Connected. Waiting for browser video…'
-                        : connectionStatus === 'connecting'
-                          ? 'Connecting to the shared browser…'
-                          : 'Shared browser connection is closed. Try reconnecting.'}
-                    </p>
-                    {nekoHandle && connectionStatus === 'connected' && mediaStatus === 'stalled' ? (
-                      <button
-                        className="button-secondary"
-                        type="button"
-                        onClick={() => {
-                          void nekoHandle.retryPlayback().then((played) => {
-                            if (!played) setNotice('Video could not start. Try reconnecting to the browser.');
-                          });
-                        }}
-                      >
-                        Retry video playback
-                      </button>
-                    ) : null}
-                  </div>
-                ) : null}
-              </>
-            ) : (
-              <div className={styles.availability}>
-                {isOwner ? (
-                  <SharedBrowserScreenPicker
-                    value={screenChoice}
-                    onChange={setScreenChoice}
-                    disabled={checking || busy !== null}
-                  />
-                ) : null}
-                {isOwner ? (
-                  <button
-                    className="button-primary"
-                    type="button"
-                    onClick={() => void start()}
-                    disabled={checking || busy !== null}
-                  >
-                    {busy === 'start' ? 'Starting…' : 'Start virtual browser'}
-                  </button>
-                ) : (
-                  <p>Only the room owner can start a browser.</p>
-                )}
-              </div>
-            )}
-            <button
-              className={styles.refresh}
-              type="button"
-              disabled={checking || busy !== null}
-              onClick={() => void refresh()}
-            >
+          </> : <p>Only the room owner can start a browser.</p>}
+          <SharedBrowserAccessHelp />
+        </div>
+      ) : !joinCredential ? (
+        <div className={styles.setup}>
+          <div className={styles.setupIcon}><HugeiconsIcon icon={BrowserIcon} size={24} aria-hidden /></div>
+          <h4>{session.status === 'running' ? 'Browser ready to join' : 'Browser ' + session.status}</h4>
+          <p>Join to view the shared browser. The assigned controller can navigate.</p>
+          <div className={styles.setupActions}>
+            {session.status === 'running' && <button className="button-primary" type="button" disabled={busy !== null} onClick={() => void join()}>
+              {busy === 'join' ? 'Joining…' : 'Join browser'}
+            </button>}
+            {isOwner && <button className="button-secondary" type="button" disabled={busy !== null} onClick={() => void stop()}>
+              {busy === 'stop' ? 'Stopping…' : 'Stop browser'}
+            </button>}
+            <button className={styles.refresh} type="button" disabled={checking || busy !== null} onClick={() => void refresh()}>
               {checking ? 'Checking…' : 'Refresh status'}
             </button>
-            {error ? (
-              <p className={styles.error} role="alert">
-                {error}
-              </p>
-            ) : null}
-            {notice ? (
-              <p className="form-message" role="status">
-                {notice}
-              </p>
-            ) : null}
-          </>
-        )}
-      </div>
+          </div>
+        </div>
+      ) : (
+        <div className={styles.stage}>
+          <div className={styles.viewport} ref={videoContainerRef}>
+            <SharedBrowserInputSurface handle={nekoHandle}
+              controllerAuthorized={isAssignedController && !identityUnavailable && !navigationBusy && mediaStatus === 'playing'}
+              connectionStatus={connectionStatus} describedBy="shared-browser-input-help" />
+            {mediaStatus !== 'playing' && <div className={styles.mediaNotice} role="status">
+              {mediaStatus === 'failed' ? 'Browser video connection failed.' :
+                mediaStatus === 'stalled' ? 'Browser video has stopped.' : 'Connecting to browser video…'}
+            </div>}
+          </div>
+          <div className={styles.controls}>
+            {inputEnabled && nekoHandle?.input && <SharedBrowserNavigation input={nekoHandle.input} onBusyChange={setNavigationBusy} />}
+            <div className={styles.controlActions}>
+              {nekoHandle && connectionStatus === 'connected' && <SharedBrowserAudioControl handle={nekoHandle} />}
+              <button className="button-secondary" type="button" disabled={busy !== null} onClick={() => void join()}>Reconnect</button>
+              {isOwner && <button className="button-secondary" type="button" disabled={busy !== null} onClick={() => void stop()}>Stop browser</button>}
+              {nekoHandle && connectionStatus === 'connected' && (mediaStatus === 'stalled' || mediaStatus === 'failed') &&
+                <button className="button-secondary" type="button" onClick={() => void nekoHandle.retryPlayback().then(played => {
+                  if (!played) setNotice('Video could not start. Try reconnecting to the browser.');
+                })}>Retry video</button>}
+            </div>
+            <p id="shared-browser-input-help" className={styles.help}>
+              {inputEnabled ? 'Focus the display to control the browser.' : 'Only the assigned controller can send input.'}
+              {identityUnavailable && ' Controller identity could not be checked.'}
+            </p>
+            <SharedBrowserAccessHelp />
+            {isOwner && <details className={styles.settings}>
+              <summary>Browser permissions</summary>
+              <div className={styles.controllerPicker}>
+                <label htmlFor="shared-browser-controller">Who can control this browser?</label>
+                <ThemeSelect id="shared-browser-controller" value={selectedController}
+                  onChange={event => void changeController(event.currentTarget.value)}
+                  disabled={session.status !== 'running' || busy !== null}>
+                  <option value="none">No one (view only)</option>
+                  <option value={ownerId.toLowerCase()}>Room owner</option>
+                  {controllerMembers.map(member => <option key={member.userId} value={member.userId.toLowerCase()}>
+                    {member.displayName} (@{member.username})
+                  </option>)}
+                </ThemeSelect>
+              </div>
+            </details>}
+          </div>
+        </div>
+      )}
+      {error && <p className={styles.error} role="alert">{error}</p>}
+      {notice && <p className={styles.help} role="status">{notice}</p>}
     </section>
   );
 }
