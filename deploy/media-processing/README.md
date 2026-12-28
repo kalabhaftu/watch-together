@@ -8,6 +8,14 @@ Use a Linux host with rootful Docker Compose. The coordinator uses host networki
 
 Set `WATCH_MEDIA_UID` and `WATCH_MEDIA_GID` to the API storage owner's numeric IDs. Set `WATCH_MEDIA_RELEASE` to a unique release tag. Set `MEDIA_PROCESSING_IPC_PATH` to an absolute private directory. Create that directory and its `cancel` and `outbox` children with the same owner and mode 0700. The media path must already exist. The API environment file must contain valid `DATABASE_URL`, `REDIS_URL`, `MEDIA_STORAGE_PATH` and `MEDIA_STORAGE_LIMIT_BYTES`. Do not print the resolved Compose configuration, which contains credentials.
 
+On the Linux host, run the read-only preflight from the release checkout after exporting the release and UID/GID values. Use the absolute path of the protected API environment file.
+
+```sh
+node scripts/media-processing-preflight.mjs --env-file /opt/watch/.env
+```
+
+The preflight checks configuration, directory ownership and permissions, path separation, available space and the input filesystem when it exists. It does not connect to PostgreSQL or Redis, create directories, build images, or prove hard-link support. Inspect the reported space and verify container health after activation.
+
 The Compose file can be checked without starting services using `docker compose --env-file /opt/watch/.env -f deploy/media-processing/compose.yml config --quiet` after exporting the three `WATCH_MEDIA_*` values and the IPC path. Build the images only when the required image and package downloads are authorized. The processor image installs FFmpeg and can exceed a small download allowance.
 
 ## Activation and recovery

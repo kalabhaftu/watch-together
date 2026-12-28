@@ -1,5 +1,9 @@
 # Remaining work
 
+**Media processing host preflight**
+
+Staging processing remains idle. Host configuration, container health and actual transcode playback need verification. See [ADR 0263](decisions/0263-media-processing-host-preflight.md).
+
 **Adaptive room toolbar labels**
 
 The live room toolbar can be reviewed at the current browser zoom. Source checks and representative layout review passed. See [ADR 0265](decisions/0265-adaptive-room-toolbar-labels.md).

@@ -1,5 +1,9 @@
 # Progress
 
+**Media processing host preflight**
+
+A read-only Linux preflight checks the Compose host configuration, private directory ownership and permissions, path separation and available space. It does not start services or verify connectivity. See [ADR 0263](decisions/0263-media-processing-host-preflight.md).
+
 **Adaptive room toolbar labels**
 
 Desktop room stage buttons retain their names, with shorter labels during space-constrained calls and icons on narrow phones. Fullscreen retains its reserved space. See [ADR 0265](decisions/0265-adaptive-room-toolbar-labels.md).

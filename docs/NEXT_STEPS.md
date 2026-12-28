@@ -1,5 +1,9 @@
 # Next steps
 
+**Media processing host preflight**
+
+Run the read-only preflight on the Compose host, then follow the authorized activation and upload verification procedure in [the media processing runbook](../deploy/media-processing/README.md).
+
 **Adaptive room toolbar labels**
 
 Review the room toolbar during a call at the browser zoom in use. See [ADR 0265](decisions/0265-adaptive-room-toolbar-labels.md).

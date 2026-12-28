@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Media processing host preflight**
+
+The Linux preflight checks configuration and filesystem metadata. Container health and end-to-end processing remain unverified on staging. See [ADR 0263](decisions/0263-media-processing-host-preflight.md).
+
 **Adaptive room toolbar labels**
 
 Web room stage controls use responsive full, short and phone icon labels. See [ADR 0265](decisions/0265-adaptive-room-toolbar-labels.md).
