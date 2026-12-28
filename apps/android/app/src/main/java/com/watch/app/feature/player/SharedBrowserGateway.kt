@@ -4,13 +4,10 @@ import com.watch.app.core.contracts.SharedBrowserSession
 import com.watch.app.core.contracts.SharedBrowserSessionResponse
 import com.watch.app.core.contracts.SharedBrowserStartRequest
 import com.watch.app.core.contracts.SharedBrowserScreenPreset
-import com.watch.app.core.contracts.SharedBrowserJoinResponse
 import com.watch.app.core.network.WatchHttpClient
 import kotlinx.serialization.json.JsonNull
 import kotlinx.serialization.json.buildJsonObject
 import kotlinx.serialization.json.put
-import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
-import java.time.Instant
 import java.util.UUID
 import kotlinx.serialization.encodeToString
 import okhttp3.MediaType.Companion.toMediaType
@@ -64,25 +61,13 @@ internal class SharedBrowserGateway(private val http: WatchHttpClient, private v
     }
 
     suspend fun join(session: SharedBrowserSession, userId: String): BrowserConnection = joinMutex.withLock {
-        val response = http.executeRaw(
+        val expected = "/shared-browser/rooms/${roomId.lowercase()}/sessions/${session.id.lowercase()}"
+        http.executeRaw(
             "POST", "$path/${session.id}/join-credential", ByteArray(0).toRequestBody(null), readTimeoutSeconds = 45,
         ) { result ->
             if (!result.isSuccessful) throw http.toApiException(result)
-            http.json.decodeFromString<SharedBrowserJoinResponse>(result.body?.string() ?: error("Empty browser credential."))
+            readBrowserConnection(result, http.json, expected, session.controllerUserId.equals(userId, ignoreCase = true))
         }
-        val expected = "/shared-browser/rooms/${roomId.lowercase()}/sessions/${session.id.lowercase()}"
-        require(response.gatewayPath == expected) { "The server returned an invalid browser gateway." }
-        val expiresAt = runCatching { Instant.parse(response.expiresAt).toEpochMilli() }.getOrNull() ?: 0L
-        require(expiresAt > System.currentTimeMillis()) {
-            "The browser connection has expired."
-        }
-        // The browser gateway is a separate, unversioned service with a path-scoped cookie.
-        val url = http.baseOrigin().trimEnd('/') + expected
-        val parsed = requireNotNull(url.toHttpUrlOrNull()) { "The browser gateway is invalid." }
-        val grant = http.cookieJar.loadForRequest(parsed).singleOrNull {
-            it.name == "watch_shared_browser" && it.path == expected && it.httpOnly
-        } ?: error("The browser gateway credential was not received.")
-        BrowserConnection(url, grant, expiresAt, session.controllerUserId.equals(userId, ignoreCase = true))
     }
 
     private fun validateSession(session: SharedBrowserSession) {

@@ -11,16 +11,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.viewinterop.AndroidView
-import okhttp3.Cookie
 import org.json.JSONObject
-
-/** A validated gateway connection. Only the scoped gateway grant enters WebView. */
-internal class BrowserConnection(
-    val url: String,
-    val grant: Cookie,
-    val expiresAtMillis: Long,
-    val controller: Boolean,
-)
 
 private class NekoWebView(context: Context) : WebView(context) {
     var lastTextRequest = 0

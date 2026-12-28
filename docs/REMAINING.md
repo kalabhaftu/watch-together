@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android public browser gateway**
+
+Live gateway playback and renewal remain unverified. The API must announce its configured public gateway origin.
+
 **Recent participants**
 
 Apply migration 0098 and verify co-presence, privacy changes, blocking and cleanup with two accounts. See [ADR 0254](decisions/0254-recent-participants.md).

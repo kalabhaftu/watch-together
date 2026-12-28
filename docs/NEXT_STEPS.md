@@ -1,5 +1,9 @@
 # Next steps
 
+**Android public browser gateway**
+
+Configure the API public gateway origin and verify join, renewal, control and media against the deployed gateway on Android. See [ADR 0252](decisions/0252-desktop-shared-browser-viewer.md).
+
 **Recent participants**
 
 Apply migration 0098 and verify co-presence, privacy changes, blocking and cleanup with two accounts. See [ADR 0254](decisions/0254-recent-participants.md).

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android public browser gateway**
+
+The native viewer accepts only a validated HTTPS gateway origin and a short-lived, path-scoped HttpOnly grant. A debug build also permits loopback HTTP. Offline checks passed; live gateway behavior remains unverified.
+
 **Recent participants**
 
 Friends now lists recent visible co-participants without exposing room identifiers. API filters guests, hidden presence and blocked accounts, retains records for 30 days and cleans up on block or deletion. Migration 0098 is required. See [ADR 0254](decisions/0254-recent-participants.md).
