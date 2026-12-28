@@ -9,10 +9,14 @@ import { formatMediaBytes } from './desktop-media-library-format';
 import { MAX_MEDIA_LIBRARY_BYTES } from './desktop-media-library-contracts';
 import { useDesktopMediaLibrary } from './useDesktopMediaLibrary';
 import { useDesktopMediaDownload } from './useDesktopMediaDownload';
+import { DesktopMediaDownloadCacheSettings } from './DesktopMediaDownloadCacheSettings';
+import { useDesktopMediaCachePreference } from './useDesktopMediaCachePreference';
 
 export function DesktopMediaLibrary({ accountId, accountQualityMode }: { accountId: string; accountQualityMode: DataSaverMode }) {
   const [playing, setPlaying] = useState<{ accountId: string; asset: MediaAsset } | null>(null);
   const [subtitleRevision, setSubtitleRevision] = useState(0);
+  const cachePreference = useDesktopMediaCachePreference(accountId);
+  const keepLocalCopy = cachePreference.enabled;
   const library = useDesktopMediaLibrary(accountId);
   const download = useDesktopMediaDownload(accountId);
   const storedBytes = library.items.reduce((total, item) => total + item.fileSizeBytes + item.subtitleBytes, 0);
@@ -48,6 +52,9 @@ export function DesktopMediaLibrary({ accountId, accountQualityMode }: { account
       {library.notice ? <p className="desktop-media-library-notice" role="status">{library.notice}</p> : null}
       {download.error ? <p className="desktop-media-library-error" role="alert">{download.error}</p> : null}
       {download.notice ? <p className="desktop-media-library-notice" role="status">{download.notice}</p> : null}
+      {library.state === 'ready' && <DesktopMediaDownloadCacheSettings key={accountId} accountId={accountId}
+        enabled={keepLocalCopy} busy={download.progress !== null || library.busyActionId !== null}
+        onChange={cachePreference.update} />}
       {library.state === 'ready' ? (
         <DesktopMediaLibraryDropZone
           disabled={library.busyActionId !== null || download.progress !== null}
@@ -82,7 +89,7 @@ export function DesktopMediaLibrary({ accountId, accountQualityMode }: { account
           items={library.items}
           busyActionId={library.busyActionId}
           onDelete={library.remove}
-          onDownload={(item) => void download.download(item)}
+          onDownload={(item) => void download.download(item, keepLocalCopy)}
           onCancelDownload={() => void download.cancel()}
           canCancelDownload={download.canCancel}
           cancellingDownload={download.cancelling}

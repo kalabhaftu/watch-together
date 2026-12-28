@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { loadDesktopMediaLibrary } from './desktop-media-library-client';
 import type { MediaAsset } from './desktop-media-library-contracts';
 import { useDesktopMediaDownload } from './useDesktopMediaDownload';
+import { useDesktopMediaCachePreference } from './useDesktopMediaCachePreference';
 
 type Props = {
   accountId: string; busy: boolean; onShare(assetId: string): Promise<boolean>; onChooseFile(): void;
@@ -15,6 +16,7 @@ function RoomCatalogLibraryForAccount({ accountId, busy, onShare, onChooseFile }
   const [items, setItems] = useState<MediaAsset[] | null>(null);
   const [error, setError] = useState('');
   const download = useDesktopMediaDownload(accountId);
+  const cachePreference = useDesktopMediaCachePreference(accountId);
   const downloading = download.progress?.assetId ?? null;
   const [sharing, setSharing] = useState<string | null>(null);
   const [shareMessage, setShareMessage] = useState('');
@@ -55,13 +57,13 @@ function RoomCatalogLibraryForAccount({ accountId, busy, onShare, onChooseFile }
         disabled={busy || sharing !== null || downloading !== null} onClick={() => void share(item)}>
         {sharing === item.id ? 'Adding…' : 'Add to room queue'}
       </button>
-      <button className="secondary-button" type="button" disabled={downloading !== null || sharing !== null} onClick={() => void download.download(item)}>
+      <button className="secondary-button" type="button" disabled={downloading !== null || sharing !== null} onClick={() => void download.download(item, cachePreference.enabled)}>
         {downloading === item.id && download.progress ? `Downloading ${Math.floor(download.progress.downloadedBytes / download.progress.totalBytes * 100)}%` : 'Download'}
       </button>
       {downloading === item.id && download.canCancel && <button className="text-button" type="button" disabled={download.cancelling} onClick={() => void download.cancel()}>
         {download.cancelling ? 'Cancelling…' : 'Cancel download'}
       </button>}
     </li>)}</ul>}
-    {download.notice && <p role="status">{download.notice}{download.notice.endsWith('was saved to Downloads.') && <>{' '}<button className="text-button" type="button" onClick={onChooseFile}>Choose downloaded file</button></>}</p>}
+    {download.notice && <p role="status">{download.notice}{download.notice.includes('was saved to Downloads.') && <>{' '}<button className="text-button" type="button" onClick={onChooseFile}>Choose downloaded file</button></>}</p>}
   </section>;
 }

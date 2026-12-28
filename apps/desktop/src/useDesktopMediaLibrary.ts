@@ -9,6 +9,7 @@ import {
   loadDesktopMediaUploads,
   transferDesktopMediaFile,
 } from './desktop-media-library-client';
+import { clearDesktopMediaDownloadCache } from './desktop-media-download-cache-client';
 import type { MediaAsset, MediaUploadSession } from './desktop-media-library-contracts';
 import { isSupportedMediaFileName, MAX_MEDIA_ASSET_BYTES, type DesktopMediaUploadProgress } from './desktop-media-upload-contracts';
 
@@ -137,9 +138,15 @@ export function useDesktopMediaLibrary(accountId: string) {
     setNotice('');
     try {
       await deleteDesktopMediaAsset(item.id, requestedAccountId);
+      let cacheCleared = true;
+      try {
+        await clearDesktopMediaDownloadCache(requestedAccountId, item.id);
+      } catch {
+        cacheCleared = false;
+      }
       if (accountIdRef.current !== requestedAccountId || requestVersion !== requestVersionRef.current) return;
       setItems((current) => current.filter((entry) => entry.id !== item.id));
-      setNotice(`${item.fileName} was deleted from your private library.`);
+      setNotice(`${item.fileName} was deleted from your private library.${cacheCleared ? '' : ' Its local cache could not be cleared.'}`);
     } catch (cause) {
       if (accountIdRef.current !== requestedAccountId || requestVersion !== requestVersionRef.current) return;
       if (isUnauthorized(cause)) {

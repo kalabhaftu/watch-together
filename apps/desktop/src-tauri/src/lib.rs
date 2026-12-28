@@ -17,6 +17,7 @@ mod launch_behavior;
 mod media_library;
 mod media_library_download;
 mod media_download_cancellation;
+mod media_download_cache;
 mod media_library_response;
 mod media_library_subtitles;
 mod room_queue_subtitles;
@@ -256,6 +257,7 @@ pub fn run() {
             media_library::desktop_cancel_media_upload,
             media_library_download::desktop_download_media_asset,
             media_download_cancellation::desktop_cancel_media_download,
+            media_download_cache::desktop_clear_media_download_cache,
             media_uploads::desktop_media_file_info,
             media_uploads::desktop_create_media_upload,
             media_uploads::desktop_get_media_upload,

@@ -17,6 +17,7 @@ export type DesktopMediaDownloadResult = {
   fileName: string;
   fileSizeBytes: number;
   sha256: string;
+  cacheStatus: 'reused' | 'stored' | 'none' | 'unavailable';
 };
 
 function isRecord(value: unknown): value is Record<string, unknown> {
@@ -54,14 +55,15 @@ export function readDesktopMediaDownloadResult(
   expectedAssetId: string,
 ): DesktopMediaDownloadResult | null {
   if (
-    !isRecord(value) || !hasExactKeys(value, ['assetId', 'fileName', 'fileSizeBytes', 'sha256']) ||
+    !isRecord(value) || !hasExactKeys(value, ['assetId', 'fileName', 'fileSizeBytes', 'sha256', 'cacheStatus']) ||
     typeof value.assetId !== 'string' || !UUID_PATTERN.test(value.assetId) ||
     value.assetId.toLowerCase() !== expectedAssetId.toLowerCase() ||
     typeof value.fileName !== 'string' || !isSupportedMediaFileName(value.fileName) ||
     !Number.isSafeInteger(value.fileSizeBytes) ||
     (value.fileSizeBytes as number) < 1 ||
     (value.fileSizeBytes as number) > MAX_MEDIA_ASSET_BYTES ||
-    !isMediaSha256(value.sha256)
+    !isMediaSha256(value.sha256) ||
+    (value.cacheStatus !== 'reused' && value.cacheStatus !== 'stored' && value.cacheStatus !== 'none' && value.cacheStatus !== 'unavailable')
   ) return null;
 
   return {
@@ -69,5 +71,6 @@ export function readDesktopMediaDownloadResult(
     fileName: value.fileName,
     fileSizeBytes: value.fileSizeBytes as number,
     sha256: value.sha256,
+    cacheStatus: value.cacheStatus,
   };
 }

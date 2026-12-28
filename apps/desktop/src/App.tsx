@@ -229,8 +229,8 @@ export default function App() {
           setUser(null);
           setView('home');
           setError('');
-          setNotice(localDataCleared ? 'Your guest account and this device’s pending queues were cleared.'
-            : 'Your guest account was cleared. Some local pending data could not be removed.');
+          setNotice(localDataCleared ? 'Your guest account and its local drafts and cached media were cleared.'
+            : 'Your guest account was cleared. Some local drafts or cached media could not be removed.');
         },
         initials: getInitials(user.profile.displayName),
         runtime,
@@ -268,8 +268,8 @@ export default function App() {
           setView('rooms');
           setError('');
           setNotice(localDataCleared
-            ? 'Your account was deleted. Shared room and message history remains, and this device’s pending queues were cleared.'
-            : 'Your account was deleted and shared history remains. Some pending data could not be cleared on this device; it cannot send because the account was deleted.');
+            ? 'Your account was deleted. Shared room and message history remains, and local drafts and cached media were cleared.'
+            : 'Your account was deleted and shared history remains. Some local drafts or cached media could not be cleared on this device.');
         },
       }}
       apiConnection={{

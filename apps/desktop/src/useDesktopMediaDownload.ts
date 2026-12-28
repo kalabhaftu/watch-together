@@ -54,7 +54,7 @@ export function useDesktopMediaDownload(accountId: string) {
     setNoticeState(null);
   }, [accountId]);
 
-  const download = useCallback(async (item: MediaAsset) => {
+  const download = useCallback(async (item: MediaAsset, keepLocalCopy: boolean) => {
     if (activeDownloadRef.current?.accountId === accountId) return;
     const requestedAccountId = accountId;
     const requestVersion = ++requestVersionRef.current;
@@ -75,7 +75,7 @@ export function useDesktopMediaDownload(accountId: string) {
     });
 
     try {
-      const result = await downloadDesktopMediaAsset(item.id, requestedAccountId, activeDownload.downloadId, (progress) => {
+      const result = await downloadDesktopMediaAsset(item.id, requestedAccountId, activeDownload.downloadId, keepLocalCopy, (progress) => {
         if (!isCurrent() || progress.totalBytes !== item.fileSizeBytes) return;
         if (!activeDownload.ready) {
           activeDownload.ready = true;
@@ -94,7 +94,10 @@ export function useDesktopMediaDownload(accountId: string) {
       ) {
         throw new Error('The downloaded file no longer matches your library. Refresh and try again.');
       }
-      setNoticeState({ accountId: requestedAccountId, message: `${result.fileName} was saved to Downloads.` });
+      const cacheNotice = result.cacheStatus === 'stored' ? ' A local cache copy was saved.'
+        : result.cacheStatus === 'reused' ? ' A verified local cache copy was used.'
+          : result.cacheStatus === 'unavailable' ? ' The optional cache copy could not be saved.' : '';
+      setNoticeState({ accountId: requestedAccountId, message: `${result.fileName} was saved to Downloads.${cacheNotice}` });
     } catch (cause) {
       if (isCurrent()) {
         if (typeof cause === 'object' && cause !== null && (cause as Record<string, unknown>).code === 'media_download_cancelled') {

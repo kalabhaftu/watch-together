@@ -1,5 +1,5 @@
 import { useCallback, useRef, useState } from 'react';
-import { clearDesktopAccountOutboxesOnThisDevice } from './desktop-account-deletion-local-data';
+import { clearDesktopAccountLocalDataOnThisDevice } from './desktop-account-deletion-local-data';
 import { deleteDesktopAccount } from './desktop-account-deletion-client';
 
 type DesktopAccountDeletionOptions = {
@@ -54,7 +54,7 @@ export function useDesktopAccountDeletion({ accountId, onDeleted }: DesktopAccou
       await deleteDesktopAccount(currentPassword);
       let localDataCleared = false;
       try {
-        localDataCleared = await clearDesktopAccountOutboxesOnThisDevice(accountId);
+        localDataCleared = await clearDesktopAccountLocalDataOnThisDevice(accountId);
       } catch {
         localDataCleared = false;
       }

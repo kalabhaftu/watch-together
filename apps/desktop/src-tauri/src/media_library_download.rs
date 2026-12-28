@@ -10,8 +10,9 @@ use serde_json::Value;
 use sha2::{Digest, Sha256};
 use tauri::{ipc::Channel, AppHandle, Manager, State};
 
-use crate::media_library_response::read_media_asset_by_id;
+use crate::media_download_cache;
 use crate::media_download_cancellation::DownloadGuard;
+use crate::media_library_response::read_media_asset_by_id;
 use crate::{
     current_config, request_json, request_media_download, validate_room_id, ApiError,
     DesktopApiState,
@@ -34,6 +35,7 @@ pub(crate) struct MediaDownloadResult {
     file_name: String,
     file_size_bytes: u64,
     sha256: String,
+    cache_status: &'static str,
 }
 
 struct PartialDownload {
@@ -93,6 +95,7 @@ pub(super) async fn desktop_download_media_asset(
     download_id: String,
     asset_id: String,
     expected_account_id: String,
+    keep_local_copy: bool,
     on_progress: Channel<MediaDownloadProgress>,
     state: State<'_, DesktopApiState>,
 ) -> Result<MediaDownloadResult, ApiError> {
@@ -103,6 +106,7 @@ pub(super) async fn desktop_download_media_asset(
     let asset_id = asset_id.to_ascii_lowercase();
     let expected_account_id = expected_account_id.to_ascii_lowercase();
     let mut download = DownloadGuard::register(&download_id, &expected_account_id, &asset_id)?;
+    let cache_generation = media_download_cache::current_generation();
     let config = current_config(&state)?;
     ensure_current_account(&state, &config, &expected_account_id).await?;
 
@@ -116,50 +120,103 @@ pub(super) async fn desktop_download_media_asset(
         .map_err(|_| ApiError::media_download_failed())?;
     fs::create_dir_all(&download_dir).map_err(|_| ApiError::media_download_failed())?;
     let mut partial = PartialDownload::create(&download_dir, &asset.id)?;
-    let mut response =
-        request_media_download(&config, &format!("media-library/{}/content", asset.id)).await?;
-    if response
-        .content_length()
-        .is_some_and(|content_length| content_length != asset.file_size_bytes)
-    {
-        return Err(ApiError::response());
-    }
-
     let _ = on_progress.send(MediaDownloadProgress {
         asset_id: asset.id.clone(),
         downloaded_bytes: 0,
         total_bytes: asset.file_size_bytes,
     });
-    let mut hasher = Sha256::new();
-    let mut downloaded_bytes = 0_u64;
-    let mut last_progress_at = Instant::now();
-    loop {
-        let chunk = tokio::select! {
-            biased;
-            _ = download.cancellation().changed() => return Err(ApiError::media_download_cancelled()),
-            result = response.chunk() => result.map_err(|_| ApiError::media_download_failed())?,
-        };
-        let Some(chunk) = chunk else { break };
-        let next_downloaded_bytes = downloaded_bytes
-            .checked_add(chunk.len() as u64)
-            .filter(|size| *size <= asset.file_size_bytes)
-            .ok_or_else(ApiError::response)?;
-        partial.write_chunk(&chunk)?;
-        hasher.update(&chunk);
-        downloaded_bytes = next_downloaded_bytes;
-        if downloaded_bytes == asset.file_size_bytes
-            || last_progress_at.elapsed() >= PROGRESS_INTERVAL
+    let output = partial
+        .file
+        .as_ref()
+        .ok_or_else(ApiError::media_download_failed)?
+        .try_clone()
+        .map_err(|_| ApiError::media_download_failed())?;
+    let cache_app = app.clone();
+    let cache_account = expected_account_id.clone();
+    let cache_asset = asset.id.clone();
+    let cache_hash = asset.sha256.clone();
+    let cache_size = asset.file_size_bytes;
+    let cancellation = download.cancellation().clone();
+    let cache_hit = if keep_local_copy {
+        tokio::task::spawn_blocking(move || {
+            let mut output = output;
+            media_download_cache::copy_cached(
+                &cache_app,
+                &cache_account,
+                &cache_asset,
+                &cache_hash,
+                cache_size,
+                &mut output,
+                || *cancellation.borrow(),
+            )
+        })
+        .await
+        .map_err(|_| ApiError::media_download_failed())??
+    } else {
+        false
+    };
+    if *download.cancellation().borrow() {
+        return Err(ApiError::media_download_cancelled());
+    }
+    let mut downloaded_bytes = asset.file_size_bytes;
+    if !cache_hit {
+        let mut response =
+            request_media_download(&config, &format!("media-library/{}/content", asset.id)).await?;
+        if response
+            .content_length()
+            .is_some_and(|content_length| content_length != asset.file_size_bytes)
         {
-            let _ = on_progress.send(MediaDownloadProgress {
-                asset_id: asset.id.clone(),
-                downloaded_bytes,
-                total_bytes: asset.file_size_bytes,
-            });
-            last_progress_at = Instant::now();
+            return Err(ApiError::response());
+        }
+
+        let mut hasher = Sha256::new();
+        downloaded_bytes = 0;
+        let mut last_progress_at = Instant::now();
+        loop {
+            let chunk = tokio::select! {
+                biased;
+                _ = download.cancellation().changed() => return Err(ApiError::media_download_cancelled()),
+                result = response.chunk() => result.map_err(|_| ApiError::media_download_failed())?,
+            };
+            let Some(chunk) = chunk else { break };
+            let next_downloaded_bytes = downloaded_bytes
+                .checked_add(chunk.len() as u64)
+                .filter(|size| *size <= asset.file_size_bytes)
+                .ok_or_else(ApiError::response)?;
+            partial.write_chunk(&chunk)?;
+            hasher.update(&chunk);
+            downloaded_bytes = next_downloaded_bytes;
+            if downloaded_bytes == asset.file_size_bytes
+                || last_progress_at.elapsed() >= PROGRESS_INTERVAL
+            {
+                let _ = on_progress.send(MediaDownloadProgress {
+                    asset_id: asset.id.clone(),
+                    downloaded_bytes,
+                    total_bytes: asset.file_size_bytes,
+                });
+                last_progress_at = Instant::now();
+            }
+        }
+        if downloaded_bytes != asset.file_size_bytes
+            || digest_hex(hasher.finalize()) != asset.sha256
+        {
+            return Err(ApiError::response());
         }
     }
-    if downloaded_bytes != asset.file_size_bytes || digest_hex(hasher.finalize()) != asset.sha256 {
-        return Err(ApiError::response());
+    if cache_hit {
+        let current_library =
+            request_json(&config, reqwest::Method::GET, "media-library", None).await?;
+        let current_asset = read_media_asset_by_id(&current_library, &asset.id)?;
+        if current_asset.file_size_bytes != asset.file_size_bytes
+            || current_asset.sha256 != asset.sha256
+        {
+            return Err(ApiError::response());
+        }
+        let _ = on_progress.send(MediaDownloadProgress {
+            asset_id: asset.id.clone(),
+            downloaded_bytes: asset.file_size_bytes,
+            total_bytes: asset.file_size_bytes,
+        });
     }
     partial.sync_and_close()?;
     ensure_current_account(&state, &config, &expected_account_id).await?;
@@ -167,11 +224,41 @@ pub(super) async fn desktop_download_media_asset(
     let suggested_file_name = safe_download_file_name(&asset.file_name);
     download.begin_publish()?;
     let file_name = publish_download(&partial.path, &download_dir, &suggested_file_name)?;
+    let cache_status = if cache_hit {
+        "reused"
+    } else if !keep_local_copy {
+        "none"
+    } else {
+        let cache_app = app.clone();
+        let cache_account = expected_account_id.clone();
+        let cache_asset = asset.id.clone();
+        let cache_hash = asset.sha256.clone();
+        let source = partial.path.clone();
+        let stored = tokio::task::spawn_blocking(move || {
+            media_download_cache::store_cached(
+                &cache_app,
+                &cache_account,
+                &cache_asset,
+                &cache_hash,
+                cache_size,
+                &source,
+                cache_generation,
+            )
+        })
+        .await
+        .unwrap_or(false);
+        if stored {
+            "stored"
+        } else {
+            "unavailable"
+        }
+    };
     Ok(MediaDownloadResult {
         asset_id: asset.id,
         file_name,
         file_size_bytes: downloaded_bytes,
         sha256: asset.sha256,
+        cache_status,
     })
 }
 

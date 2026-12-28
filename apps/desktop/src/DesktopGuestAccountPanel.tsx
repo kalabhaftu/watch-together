@@ -1,6 +1,6 @@
 import { useRef, useState, type FormEvent } from 'react';
 import type { DesktopUser } from './desktop-contracts';
-import { clearDesktopAccountOutboxesOnThisDevice } from './desktop-account-deletion-local-data';
+import { clearDesktopAccountLocalDataOnThisDevice } from './desktop-account-deletion-local-data';
 import { clearDesktopGuest, refreshDesktopGuestAccount, resendDesktopGuestVerification, upgradeDesktopGuest } from './desktop-guest-access-client';
 
 type Props = {
@@ -45,7 +45,7 @@ export function DesktopGuestAccountPanel({ user, onUserChange, onCleared }: Prop
     setError('');
     try {
       await clearDesktopGuest(user.id);
-      const cleaned = await clearDesktopAccountOutboxesOnThisDevice(user.id).catch(() => false);
+      const cleaned = await clearDesktopAccountLocalDataOnThisDevice(user.id).catch(() => false);
       onCleared(cleaned);
     } catch {
       setError('Could not clear this guest account. Refresh your account status before retrying.');
