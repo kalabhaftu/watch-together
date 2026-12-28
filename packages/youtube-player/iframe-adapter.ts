@@ -70,6 +70,7 @@ export async function mountYouTubeIframePlayer(
 
     try {
       player = new api.Player(iframe, {
+        host: embedUrl.origin,
         events: {
           onReady: (event) => {
             if (signal.aborted) return;

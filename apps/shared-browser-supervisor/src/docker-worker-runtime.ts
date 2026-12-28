@@ -34,7 +34,7 @@ import type {
 } from './model.js';
 import { atWorkerStartStage, WorkerCapacityError, WorkerStartError } from './worker-start-error.js';
 import { atWorkerStopStage, logWorkerStopFailure, WorkerStopError } from './worker-stop-error.js';
-import { atWorkerHealthStage, requireWorkerHealth } from './worker-health-error.js';
+import { atWorkerHealthStage, logWorkerHealthFailure, requireWorkerHealth, WorkerHealthError } from './worker-health-error.js';
 
 const API = '/v1.45';
 const DOCKER_RUNTIME = 'runsc';
@@ -329,20 +329,28 @@ export class NekoDockerWorkerRuntime implements SupervisorWorkerRuntime {
 
   private async waitUntilHealthy(id: string, input: SupervisorWorkerStart, network: SessionNetwork): Promise<void> {
     const deadline = Date.now() + HEALTH_TIMEOUT_MS;
-    while (Date.now() < deadline) {
-      const inspect = await this.inspectById(id);
-      if (!inspect || !this.validateWorker(inspect, input, network)) throw workerUnavailable();
-      const state = inspect.State;
-      if (!isRecord(state) || state.Running !== true) throw workerUnavailable();
-      if (isHealthy(inspect)) {
-        await this.policyVolumes.verifyMountedPolicy(id);
-        if (await hasRequiredBrowserExtensions(this.docker, id)) return;
+    let pendingStage: 'health' | 'extensions' = 'health';
+    try {
+      while (Date.now() < deadline) {
+        const inspect = await this.inspectById(id);
+        requireWorkerHealth(inspect, 'container');
+        requireWorkerHealth(this.validateWorker(inspect, input, network), 'configuration');
+        const state = inspect.State;
+        requireWorkerHealth(isRecord(state) && state.Running === true, 'container');
+        if (isHealthy(inspect)) {
+          await atWorkerHealthStage('policy', () => this.policyVolumes.verifyMountedPolicy(id));
+          pendingStage = 'extensions';
+          if (await hasRequiredBrowserExtensions(this.docker, id)) return;
+        }
+        const health = state.Health;
+        requireWorkerHealth(isRecord(health) && health.Status !== 'unhealthy', 'health');
+        await new Promise((resolve) => setTimeout(resolve, Math.min(HEALTH_POLL_MS, this.remainingBudget())));
       }
-      const health = state.Health;
-      if (!isRecord(health) || health.Status === 'unhealthy') throw workerUnavailable();
-      await new Promise((resolve) => setTimeout(resolve, Math.min(HEALTH_POLL_MS, this.remainingBudget())));
+      throw new WorkerHealthError(pendingStage);
+    } catch (error) {
+      logWorkerHealthFailure(error);
+      throw error;
     }
-    throw workerUnavailable();
   }
 
   private workerHealthcheck(): DockerRecord {

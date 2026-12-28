@@ -24,6 +24,7 @@ export type YouTubePlayerApi = {
   Player: new (
     iframe: HTMLIFrameElement,
     options: {
+      host?: string;
       events: {
         onReady(event: { target: YouTubePlayer }): void;
         onStateChange(event: YouTubePlayerStateEvent): void;
