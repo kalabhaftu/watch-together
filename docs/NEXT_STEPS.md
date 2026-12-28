@@ -1,5 +1,9 @@
 # Next steps
 
+**Android shared-browser touch input**
+
+Verify gestures, remote coordinates and release on control loss against a live gateway.
+
 **Android public browser gateway**
 
 Configure the API public gateway origin and verify join, renewal, control and media against the deployed gateway on Android. See [ADR 0252](decisions/0252-desktop-shared-browser-viewer.md).

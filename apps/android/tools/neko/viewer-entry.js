@@ -1,5 +1,6 @@
 import { NekoClient, WebRTCTransport } from '@m1k1o/neko';
 import { watchMediaProgress } from './media-progress.js';
+import { installPointerInput } from './pointer-input.js';
 
 // This entry is bundled locally for the Android WebView. The gateway cookie
 // remains HttpOnly and is supplied by Android's cookie manager.
@@ -25,8 +26,6 @@ let audioFailure = false;
 let mediaStatus = 'waiting';
 let pressed = new Set();
 const navigationKeys = new Set();
-let pointer = null;
-let buttonDown = false;
 let navigating = false;
 const keyMap = {
   Backspace: 0xff08, Tab: 0xff09, Enter: 0xff0d, Escape: 0xff1b,
@@ -52,9 +51,9 @@ function releaseInputs() {
   if (client.connected && client.controlling && transport === 'connected') {
     for (const key of pressed) client.input.key(key, false);
     for (const key of navigationKeys) client.input.key(key, false);
-    if (buttonDown) client.input.button(1, false);
   }
-  pressed.clear(); navigationKeys.clear(); buttonDown = false; pointer = null;
+  pointerInput.release();
+  pressed.clear(); navigationKeys.clear();
 }
 function synchronize() {
   if (disposed) return;
@@ -84,6 +83,12 @@ function point(event) {
   client.input.move(Math.round(x), Math.round(y));
   return true;
 }
+const pointerInput = installPointerInput(frame, {
+  canInput,
+  canRelease: () => client.connected && client.controlling && transport === 'connected',
+  point,
+  input: client.input,
+});
 window.watchNekoSetControl = value => {
   if (!value) releaseInputs();
   authorized = value === true;
@@ -185,20 +190,6 @@ window.watchNekoDispose = () => {
   unsubscribe(); stopTransport(); stopTransportError(); media.dispose();
   client.disconnect(); detach?.();
 };
-frame.addEventListener('pointerdown', e => {
-  if (!canInput() || pointer !== null || !point(e)) return;
-  e.preventDefault(); pointer = e.pointerId;
-  frame.setPointerCapture(e.pointerId);
-  client.input.button(1, true); buttonDown = true;
-});
-frame.addEventListener('pointermove', e => {
-  if (canInput() && (pointer === e.pointerId || e.pointerType === 'mouse')) point(e);
-});
-for (const name of ['pointerup', 'pointercancel', 'lostpointercapture']) {
-  frame.addEventListener(name, e => {
-    if (pointer === e.pointerId) { releaseInputs(); }
-  });
-}
 frame.addEventListener('contextmenu', e => e.preventDefault());
 frame.addEventListener('wheel', e => {
   if (!canInput()) return;

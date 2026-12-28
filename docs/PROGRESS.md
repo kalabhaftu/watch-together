@@ -1,5 +1,9 @@
 # Progress
 
+**Android shared-browser touch input**
+
+The viewer supports tap, drag, two-finger scrolling, long-press right-click and mouse buttons. It releases held input when control is lost. The bundled viewer was rebuilt locally and JavaScript syntax and offline debug assembly passed. Live interaction remains unverified.
+
 **Android public browser gateway**
 
 Android now validates the public gateway origin and scoped cookie from the authenticated grant response. It no longer assumes the API and gateway share an origin. Offline assembly, unit checks and lint passed, and the APK was installed on the Tecno. Live gateway playback remains unverified. See [ADR 0252](decisions/0252-desktop-shared-browser-viewer.md).

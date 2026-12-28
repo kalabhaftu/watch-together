@@ -306,6 +306,10 @@ fun SharedBrowserStage(
                         if (audioBlocked) Text("Browser audio could not be enabled. Try again.")
                     }
                     if (authorized && status == "connected" && mediaStatus == "playing") {
+                        Text(
+                            "Tap to click · Drag to select · Two fingers to scroll · Hold for right-click",
+                            style = MaterialTheme.typography.bodySmall,
+                        )
                         WatchSecondaryButton(text = "Type text", onClick = { textRequest++ })
                         SharedBrowserNavigationControls(busy = navigationBusy) { action, address ->
                             if (!navigationBusy) {

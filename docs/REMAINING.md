@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android shared-browser touch input**
+
+Live gesture and remote browser behavior remain unverified.
+
 **Android public browser gateway**
 
 Live gateway playback and renewal remain unverified. The API must announce its configured public gateway origin.

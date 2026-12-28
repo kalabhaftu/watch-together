@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android shared-browser touch input**
+
+Authorized controllers can click, drag, scroll and right-click on touch devices. The native viewer retains mouse and wheel input. Offline assembly passed; live input remains unverified.
+
 **Android public browser gateway**
 
 The native viewer accepts only a validated HTTPS gateway origin and a short-lived, path-scoped HttpOnly grant. A debug build also permits loopback HTTP. Offline checks passed; live gateway behavior remains unverified.
