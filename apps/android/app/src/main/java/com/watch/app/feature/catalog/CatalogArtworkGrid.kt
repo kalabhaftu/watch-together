@@ -1,6 +1,5 @@
 package com.watch.app.feature.catalog
 
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -19,8 +18,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.compose.foundation.shape.RoundedCornerShape
 import com.watch.app.core.design.WatchIcon
@@ -41,7 +38,7 @@ internal fun CatalogArtwork(name: String, kind: String?, modifier: Modifier = Mo
     val artwork = catalogArtwork(name, kind)
     val frame = modifier.aspectRatio(4f / 3f).clip(RoundedCornerShape(7.dp))
     if (artwork != null) {
-        Image(painterResource(artwork), contentDescription = null, modifier = frame, contentScale = ContentScale.Crop)
+        CatalogResourceArtwork(artwork, frame)
     } else {
         Box(frame.background(WatchTokens.colorHover), contentAlignment = Alignment.Center) {
             WatchIcon(fallbackIcon, null, size = 28.dp, tint = WatchTokens.colorAccent)

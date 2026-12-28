@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android room and client parity batch**
+
+Live socket handshakes, stage continuity and updated UI interactions remain unverified. Room chat moderation, pin actions, reaction recovery and multi-file attachments still need parity work.
+
 **Configurable HLS targets and conditional watchlists**
 
 Live FFmpeg output with custom targets and watchlist revalidation across account changes remain unverified. See [ADR 0267](decisions/0267-configurable-hls-targets.md) and [ADR 0268](decisions/0268-conditional-watchlists.md).

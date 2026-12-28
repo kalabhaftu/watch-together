@@ -17,6 +17,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
@@ -239,26 +241,38 @@ private fun InvitesToolPanel(
     var friends by remember(roomId) { mutableStateOf<List<Friend>>(emptyList()) }
     var createdInvite by remember(roomId) { mutableStateOf<RoomInvite?>(null) }
     var friendsOnly by remember(roomId) { mutableStateOf<Boolean?>(null) }
+    var confirmingInvite by remember(roomId) { mutableStateOf<RoomInvite?>(null) }
+    var revokingId by remember(roomId) { mutableStateOf<String?>(null) }
+    var inviteError by remember(roomId) { mutableStateOf<String?>(null) }
+    var loadingInvites by remember(roomId) { mutableStateOf(false) }
 
     fun load() {
         scope.launch {
             if (isOwner) {
                 friendsOnly = runCatching { repository.getJoinPermissions(roomId).friendsOnly }.getOrNull()
-                activeInvites = runCatching { repository.listActiveInvites(roomId) }.getOrDefault(emptyList())
+                loadingInvites = true
+                val result = runCatching { repository.listActiveInvites(roomId) }
+                result.onSuccess { activeInvites = it; inviteError = null }
+                    .onFailure { inviteError = it.message ?: "Could not load active invitation links." }
+                loadingInvites = false
                 friends = runCatching { httpClient.get<FriendBookResponse>("/friends").friends }.getOrDefault(emptyList())
             }
         }
     }
 
     fun revokeInvite(inv: RoomInvite) {
+        if (revokingId != null) return
+        revokingId = inv.id
         scope.launch {
             runCatching { repository.revokeInvite(roomId, inv.id) }
                 .onSuccess {
                     if (createdInvite?.id == inv.id) createdInvite = null
+                    confirmingInvite = null
                     load()
                     onFeedback("Invite revoked.", false)
                 }
                 .onFailure { onFeedback(it.message ?: "Revoke failed.", true) }
+            revokingId = null
         }
     }
 
@@ -301,8 +315,18 @@ private fun InvitesToolPanel(
                     }
                 }
             }
+            item {
+                Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
+                    Text("Active invitation links", style = MaterialTheme.typography.titleMedium)
+                    TextButton(onClick = ::load, enabled = !loadingInvites && revokingId == null) {
+                        Text(if (loadingInvites) "Refreshing…" else "Refresh")
+                    }
+                }
+                Text("Revoking a link also ends guest access through it.", style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
+                inviteError?.let { WatchBanner(it, isError = true) }
+                if (!loadingInvites && activeInvites.isEmpty() && inviteError == null) Text("No active invitation links yet.")
+            }
             if (activeInvites.isNotEmpty()) {
-                item { Text("Active links", style = MaterialTheme.typography.titleMedium) }
                 items(activeInvites, key = { it.id }) { inv ->
                     WatchSurfaceCard {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -312,13 +336,23 @@ private fun InvitesToolPanel(
                             }
                             WatchDangerButton(
                                 text = "Revoke",
-                                onClick = { revokeInvite(inv) },
+                                enabled = revokingId == null,
+                                onClick = { confirmingInvite = inv },
                             )
                         }
                     }
                 }
             }
         }
+    }
+    confirmingInvite?.let { invite ->
+        AlertDialog(
+            onDismissRequest = { if (revokingId == null) confirmingInvite = null },
+            title = { Text("Revoke invitation link?") },
+            text = { Text("Anyone holding this link will no longer be able to join. Guest access through it will end.") },
+            confirmButton = { WatchDangerButton("Revoke link", { revokeInvite(invite) }, busy = revokingId == invite.id) },
+            dismissButton = { TextButton(onClick = { confirmingInvite = null }, enabled = revokingId == null) { Text("Cancel") } },
+        )
     }
 }
 

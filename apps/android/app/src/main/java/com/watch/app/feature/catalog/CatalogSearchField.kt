@@ -5,6 +5,7 @@ import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
@@ -27,6 +28,11 @@ internal fun CatalogSearchField(value: String, onValueChange: (String) -> Unit) 
         singleLine = true,
         placeholder = { Text("Search media and activities", color = WatchTokens.colorTextSecondary) },
         leadingIcon = { WatchIcon(WatchIcons.Search01, null, tint = WatchTokens.colorTextSecondary) },
+        trailingIcon = if (value.isNotEmpty()) ({
+            IconButton(onClick = { onValueChange("") }) {
+                WatchIcon(WatchIcons.Cancel01, "Clear catalog search", tint = WatchTokens.colorTextSecondary)
+            }
+        }) else null,
         shape = RoundedCornerShape(10.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedBorderColor = WatchTokens.colorFocus,

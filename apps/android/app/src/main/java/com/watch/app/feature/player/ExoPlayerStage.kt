@@ -65,6 +65,7 @@ fun ExoPlayerStage(
     onInvite: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    val stageVisible = LocalRoomPlayerVisible.current
     val scope = rememberCoroutineScope()
     val state by controller.state.collectAsState()
     var showSettings by remember { mutableStateOf(false) }
@@ -164,7 +165,8 @@ fun ExoPlayerStage(
                         },
                         update = { view ->
                             if (view.player !== controller.exoPlayer) view.player = controller.exoPlayer
-                            view.videoSurfaceView?.visibility = if (state.videoQuality == "audio-only") View.INVISIBLE else View.VISIBLE
+                            view.visibility = if (stageVisible) View.VISIBLE else View.INVISIBLE
+                            view.videoSurfaceView?.visibility = if (!stageVisible || state.videoQuality == "audio-only") View.INVISIBLE else View.VISIBLE
                         },
                         modifier = Modifier.fillMaxSize(),
                     )

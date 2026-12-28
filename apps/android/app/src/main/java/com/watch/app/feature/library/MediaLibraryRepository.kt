@@ -7,6 +7,7 @@ import android.os.Build
 import android.os.Environment
 import android.provider.MediaStore
 import com.watch.app.core.contracts.CreateMediaUploadRequest
+import com.watch.app.core.contracts.AddQueueItemRequest
 import com.watch.app.core.contracts.CreateMediaUploadResponse
 import com.watch.app.core.contracts.MediaAsset
 import com.watch.app.core.contracts.MediaLibraryResponse
@@ -221,6 +222,16 @@ class MediaLibraryRepository(private val http: WatchHttpClient) {
 
     suspend fun listRooms(): List<RoomSummary> =
         http.get<RoomListResponse>("/rooms").rooms
+
+    suspend fun addLinkToRoomQueue(roomId: String, item: PersonalWatchlistItem) {
+        val result = http.postJson<AddQueueItemRequest, SharedRoomQueueResponse>(
+            "/rooms/$roomId/queue",
+            AddQueueItemRequest(sourceUrl = item.sourceUrl, title = item.title.take(120)),
+        )
+        require(result.item.roomId.equals(roomId, ignoreCase = true)) {
+            "The room queue returned an unexpected response. Refresh before retrying."
+        }
+    }
 
     /**
      * Shares a private MP4/WebM library asset to a room queue.

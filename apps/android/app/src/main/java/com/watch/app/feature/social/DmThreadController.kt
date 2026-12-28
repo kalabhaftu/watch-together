@@ -15,6 +15,8 @@ import com.watch.app.core.offline.isRetryableOutboxSendFailure
 import com.watch.app.core.offline.MessageOutboxStore
 import com.watch.app.core.offline.OutboxMessageEntry
 import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -64,6 +66,9 @@ internal class DmThreadController(
     var searchNextCursor by mutableStateOf<String?>(null)
     var searching by mutableStateOf(false)
     var searchActive by mutableStateOf(false)
+    private var submittedSearch = ""
+    private var searchJob: Job? = null
+    private var searchGeneration = 0L
 
     var peerTyping by mutableStateOf(false)
     private var lastTypingSentMs by mutableLongStateOf(0L)
@@ -178,31 +183,61 @@ internal class DmThreadController(
 
     fun toggleSearch() {
         showSearch = !showSearch
-        if (!showSearch) {
-            searchActive = false
-            searchQuery = ""
-            searchResults = emptyList()
-            searchNextCursor = null
-        }
+        if (!showSearch) clearSearch()
+    }
+
+    fun clearSearch() {
+        searchGeneration++
+        searchJob?.cancel()
+        searchJob = null
+        searching = false
+        searchActive = false
+        searchQuery = ""
+        submittedSearch = ""
+        searchResults = emptyList()
+        searchNextCursor = null
     }
 
     fun runSearch(loadMore: Boolean = false) {
-        if (searchQuery.trim().isEmpty()) return
-        scope.launch {
-            searching = true
-            searchActive = true
-            runCatching {
-                repository.searchMessages(
-                    conversationId,
-                    searchQuery,
-                    cursor = if (loadMore) searchNextCursor else null,
-                )
-            }.onSuccess { res ->
-                searchResults = if (loadMore) (searchResults + res.messages).distinctBy { it.id } else res.messages
-                searchNextCursor = res.nextCursor
-            }.onFailure { setStatus(it.message ?: "Search failed.", isError = true) }
-            searching = false
+        val query = if (loadMore) submittedSearch else searchQuery.trim()
+        val cursor = if (loadMore) searchNextCursor ?: return else null
+        if (query.isEmpty()) return
+        if (query.codePointCount(0, query.length) > 120 || query.any { it.code < 32 || it.code == 127 }) {
+            setStatus("Search terms can contain up to 120 characters without control characters.", isError = true)
+            return
         }
+        requestSearch(query, cursor, loadMore)
+    }
+
+    private fun requestSearch(query: String, cursor: String?, loadMore: Boolean) {
+        searchJob?.cancel()
+        val generation = ++searchGeneration
+        if (!loadMore) {
+            submittedSearch = query
+            searchResults = emptyList()
+            searchNextCursor = null
+        }
+        searching = true
+        searchActive = true
+        searchJob = scope.launch {
+            try {
+                val result = repository.searchMessages(conversationId, query, cursor = cursor)
+                if (generation != searchGeneration) return@launch
+                searchResults = if (loadMore) (searchResults + result.messages).distinctBy { it.id } else result.messages
+                searchNextCursor = result.nextCursor
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: ApiException) {
+                if (generation == searchGeneration) setStatus(e.message, isError = true)
+            } finally {
+                if (generation == searchGeneration) searching = false
+            }
+        }
+    }
+
+    private fun refreshActiveSearch() {
+        if (!showSearch || !searchActive || submittedSearch.isEmpty()) return
+        requestSearch(submittedSearch, null, false)
     }
 
     fun updateDraft(value: String) {
@@ -360,9 +395,15 @@ internal class DmThreadController(
                     peerTyping = event.event.isTyping
                 }
             }
-            is DmConversationEvent.MessagesChanged,
+            is DmConversationEvent.MessagesChanged -> {
+                fetchUpdates()
+                refreshActiveSearch()
+            }
             is DmConversationEvent.ReadPositionChanged -> fetchUpdates()
-            is DmConversationEvent.MessageChange -> refreshChanged(event.messageId)
+            is DmConversationEvent.MessageChange -> {
+                refreshChanged(event.messageId)
+                refreshActiveSearch()
+            }
             is DmConversationEvent.AccessRevoked -> setStatus(event.message, isError = true)
         }
     }

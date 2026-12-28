@@ -33,6 +33,11 @@ internal fun DiscoverySearchControls(query: String, onQuery: (String) -> Unit, o
             modifier = Modifier.weight(1f).heightIn(min = 48.dp), singleLine = true,
             placeholder = { Text("Search movies and TV…", color = WatchTokens.colorTextSecondary) },
             leadingIcon = { WatchIcon(WatchIcons.Search01, null, tint = WatchTokens.colorTextSecondary) },
+            trailingIcon = if (query.isNotEmpty()) ({
+                IconButton(onClick = { onQuery("") }) {
+                    WatchIcon(WatchIcons.Cancel01, "Clear title search", tint = WatchTokens.colorTextSecondary)
+                }
+            }) else null,
             keyboardOptions = KeyboardOptions(imeAction = ImeAction.Search),
             keyboardActions = KeyboardActions(onSearch = { submit() }),
             shape = RoundedCornerShape(10.dp),

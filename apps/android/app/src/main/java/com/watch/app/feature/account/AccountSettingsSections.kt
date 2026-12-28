@@ -73,6 +73,14 @@ internal fun ProfileSettingsCard(
     WatchSurfaceCard(elevated = true) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
             Text("Profile", style = MaterialTheme.typography.titleLarge)
+            if (!user.isGuest) {
+                Text("Email: ${user.email}", style = MaterialTheme.typography.bodyMedium, color = WatchColors.textSecondary)
+                Text(
+                    if (user.emailVerifiedAt != null) "Email verified" else "Email verification pending",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = WatchColors.textSecondary,
+                )
+            }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(14.dp),

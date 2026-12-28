@@ -20,6 +20,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
@@ -75,15 +76,35 @@ fun AccountSettingsScreen(
     var showEmailChange by remember { mutableStateOf(false) }
     var showDeleteAccount by remember { mutableStateOf(false) }
     var deleteError by remember { mutableStateOf<String?>(null) }
+    var section by rememberSaveable(user.id) { mutableStateOf(AccountSection.PROFILE) }
+    var settingsAttempt by remember(user.id) { mutableIntStateOf(0) }
+    var settingsLoaded by remember(user.id) { mutableStateOf(initialSettings != null) }
+    var settingsError by remember(user.id) { mutableStateOf<String?>(null) }
+    var sessionsAttempt by remember(user.id) { mutableIntStateOf(0) }
+    var sessionsError by remember(user.id) { mutableStateOf<String?>(null) }
 
     LaunchedEffect(user.id) {
         photoUrl = repository.profilePhotoUrl(user.id)
-        runCatching { repository.getSettings() }.onSuccess { loaded ->
+    }
+    LaunchedEffect(user.id, settingsAttempt) {
+        settingsError = null
+        try {
+            val loaded = repository.getSettings()
             settings = loaded
+            settingsLoaded = true
             customStatus = loaded.customStatus.orEmpty()
+        } catch (e: ApiException) {
+            settingsError = e.message
         }
+    }
+    LaunchedEffect(user.id, sessionsAttempt) {
         if (!user.isGuest) {
-            runCatching { repository.listSessions() }.onSuccess { sessions = it.sessions }
+            sessionsError = null
+            try {
+                sessions = repository.listSessions().sessions
+            } catch (e: ApiException) {
+                sessionsError = e.message
+            }
         }
     }
 
@@ -161,6 +182,23 @@ fun AccountSettingsScreen(
         }
 
         item {
+            AccountSectionNavigation(
+                selected = section,
+                isGuest = user.isGuest,
+                onSelect = { section = it },
+            )
+        }
+
+        if (settingsError != null && (section == AccountSection.PROFILE || section == AccountSection.PLAYBACK)) {
+            item {
+                WatchBanner(message = settingsError!!, isError = true)
+                androidx.compose.material3.TextButton(onClick = { settingsAttempt++ }) {
+                    androidx.compose.material3.Text("Retry settings")
+                }
+            }
+        }
+
+        if (section == AccountSection.PROFILE) item {
             ProfileSettingsCard(
                 user = user,
                 photoUrl = photoUrl,
@@ -187,7 +225,7 @@ fun AccountSettingsScreen(
             )
         }
 
-        item {
+        if (section == AccountSection.PROFILE && settingsLoaded) item {
             PresenceSettingsCard(
                 settings = settings,
                 customStatus = customStatus,
@@ -211,11 +249,11 @@ fun AccountSettingsScreen(
             )
         }
 
-        item { TourReplaySettings(user.id, onReplayHome, onReplayRoom) }
+        if (section == AccountSection.DATA) item { TourReplaySettings(user.id, onReplayHome, onReplayRoom) }
 
-        item { DevicePerformanceSettingsCard() }
+        if (section == AccountSection.PLAYBACK) item { DevicePerformanceSettingsCard() }
 
-        item {
+        if (section == AccountSection.PLAYBACK && settingsLoaded) item {
             PlaybackSettingsCard(
                 settings = settings,
                 busy = busy,
@@ -228,7 +266,13 @@ fun AccountSettingsScreen(
             )
         }
 
-        if (!user.isGuest) {
+        if (!user.isGuest && section == AccountSection.SESSIONS) {
+            if (sessionsError != null) item {
+                WatchBanner(message = sessionsError!!, isError = true)
+                androidx.compose.material3.TextButton(onClick = { sessionsAttempt++ }) {
+                    androidx.compose.material3.Text("Retry sessions")
+                }
+            }
             item {
                 SecuritySessionsCard(
                     email = user.email,
@@ -250,7 +294,7 @@ fun AccountSettingsScreen(
             }
         }
 
-        item {
+        if (section == AccountSection.DATA) item {
             AccountDataCard(
                 isGuest = user.isGuest,
                 busy = busy,
@@ -265,7 +309,7 @@ fun AccountSettingsScreen(
             )
         }
 
-        item {
+        if (section == AccountSection.DATA) item {
             SupportToolsCard(
                 onOpenHelp = onOpenHelp,
                 onOpenDiagnostics = onOpenDiagnostics,

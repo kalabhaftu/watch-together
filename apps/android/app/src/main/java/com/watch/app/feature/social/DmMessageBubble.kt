@@ -22,7 +22,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -65,7 +64,6 @@ internal fun DmMessageBubble(
     onPreviewImage: (MessageAttachment) -> Unit,
     onDownloadAttachment: (MessageAttachment) -> Unit,
 ) {
-    var showReactionPicker by remember(message.id) { mutableStateOf(false) }
     var editing by remember(message.id) { mutableStateOf(false) }
     var editDraft by remember(message.id, message.content) { mutableStateOf(message.content) }
 
@@ -218,86 +216,24 @@ internal fun DmMessageBubble(
                         }
                     }
 
-                    if (showReactionPicker && !isReadOnly) {
-                        Row(
-                            modifier = Modifier
-                                .clip(RoundedCornerShape(WatchTokens.radiusMedium))
-                                .background(WatchTokens.colorBackground)
-                                .border(1.dp, WatchTokens.colorBorder, RoundedCornerShape(WatchTokens.radiusMedium))
-                                .padding(horizontal = 4.dp, vertical = 2.dp),
-                            horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        ) {
-                            DM_REACTION_EMOJIS.forEach { emoji ->
-                                val alreadyReacted = reactions.any { it.emoji == emoji && it.reactedByMe }
-                                TextButton(
-                                    onClick = {
-                                        onToggleReaction(emoji, !alreadyReacted)
-                                        showReactionPicker = false
-                                    },
-                                ) {
-                                    Text(text = emoji, fontSize = 16.sp)
-                                }
-                            }
-                        }
-                    }
-
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         if (!isReadOnly) {
-                            Row(verticalAlignment = Alignment.CenterVertically) {
-                                IconButton(
-                                    onClick = onReply,
-                                    modifier = Modifier.size(30.dp),
-                                ) {
-                                    WatchIcon(
-                                        WatchIcons.Reply,
-                                        contentDescription = "Reply",
-                                        size = 15.dp,
-                                        tint = WatchColors.textSecondary,
-                                    )
-                                }
-                                IconButton(
-                                    onClick = { showReactionPicker = !showReactionPicker },
-                                    modifier = Modifier.size(30.dp),
-                                ) {
-                                    WatchIcon(
-                                        WatchIcons.PlusSign,
-                                        contentDescription = "Add reaction",
-                                        size = 15.dp,
-                                        tint = WatchColors.textSecondary,
-                                    )
-                                }
-                                if (isOwn && !editing) {
-                                    IconButton(
-                                        onClick = {
-                                            editDraft = message.content
-                                            editing = true
-                                        },
-                                        modifier = Modifier.size(30.dp),
-                                    ) {
-                                        WatchIcon(
-                                            WatchIcons.PencilEdit01,
-                                            contentDescription = "Edit message",
-                                            size = 15.dp,
-                                            tint = WatchColors.textSecondary,
-                                        )
-                                    }
-                                    IconButton(
-                                        onClick = onRequestDelete,
-                                        modifier = Modifier.size(30.dp),
-                                    ) {
-                                        WatchIcon(
-                                            WatchIcons.Delete02,
-                                            contentDescription = "Delete message",
-                                            size = 15.dp,
-                                            tint = WatchTokens.colorError,
-                                        )
-                                    }
-                                }
-                            }
+                            DmMessageActions(
+                                own = isOwn,
+                                editing = editing,
+                                reactions = reactions,
+                                onReply = onReply,
+                                onReact = onToggleReaction,
+                                onEdit = {
+                                    editDraft = message.content
+                                    editing = true
+                                },
+                                onDelete = onRequestDelete,
+                            )
                         } else {
                             Box(Modifier.size(1.dp))
                         }

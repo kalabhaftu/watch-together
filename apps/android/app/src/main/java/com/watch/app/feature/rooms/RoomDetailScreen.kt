@@ -32,6 +32,7 @@ import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.material3.adaptive.currentWindowAdaptiveInfo
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
@@ -42,6 +43,7 @@ import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -87,6 +89,7 @@ import com.watch.app.feature.chat.rememberRoomChatSession
 import com.watch.app.feature.chat.rememberRoomChatSoundCoordinator
 import com.watch.app.feature.chat.RoomChatRepository
 import com.watch.app.feature.player.ExoPlayerStage
+import com.watch.app.feature.player.LocalRoomPlayerVisible
 import com.watch.app.feature.player.LocalFileFingerprinter
 import com.watch.app.feature.player.LocalFileSelectionDialog
 import com.watch.app.feature.player.localFileQueueReference
@@ -188,6 +191,8 @@ fun RoomDetailScreen(
     var photoBaseUrl by remember { mutableStateOf<String?>(null) }
 
     var stageMode by remember(roomId) { mutableStateOf(RoomStageMode.PLAYER) }
+    var browserOpened by remember(roomId) { mutableStateOf(false) }
+    val stageStates = rememberSaveableStateHolder()
     var selectedActivity by remember(roomId) { mutableStateOf("current") }
     var initialYouTubeQuery by remember(roomId) { mutableStateOf<String?>(null) }
     var selectedDirectory by remember(roomId) { mutableStateOf<VideoDirectoryProvider?>(null) }
@@ -508,76 +513,96 @@ fun RoomDetailScreen(
                 mode = stageMode,
                 onSelect = { mode ->
                     if (mode == RoomStageMode.ACTIVITY) selectedActivity = "current"
+                    if (mode == RoomStageMode.SHARED_BROWSER) browserOpened = true
                     stageMode = mode
                 },
                 onOpenTools = { showToolsSheet = true },
                 modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_STAGE),
             )
 
-            when (stageMode) {
-                RoomStageMode.PLAYER -> {
-                    ExoPlayerStage(
-                        controller = playbackController,
-                        isOwner = isOwner,
-                        canControlPlayback = canControlPlayback,
-                        youTubeControlsMode = youTubeControlsMode,
-                        onYouTubeControlsChanged = onYouTubeControlsChanged,
-                        isPipMode = false,
-                        onEnterPip = onEnterPip,
-                        onToggleFullscreen = { isFullscreen = true },
-                        onChooseLocalFile = ::chooseLocalFile,
-                        onSearchYouTube = ::searchYouTube,
-                        onAddMedia = { stageMode = RoomStageMode.CATALOG },
-                        onInvite = { showToolsSheet = true },
-                        modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_PLAYER),
-                    )
-                    RoomViewerPlayheadsPanel(roomId, playerState, httpClient)
-                }
-                RoomStageMode.CATALOG -> RoomMediaCatalogScreen(
-                    roomId = roomId,
-                    owner = isOwner,
-                    http = httpClient,
-                    currentActivity = activeActivity?.kind,
-                    initialYouTubeQuery = initialYouTubeQuery,
-                    queueRevision = queue.revision,
-                    queueSize = queue.items.size,
-                    onQueueUpdated = ::refreshRoomData,
-                    onSource = { source ->
-                        when (source) {
-                            CatalogSource.LINK -> { initialYouTubeQuery = null; activeTab = RoomSideTab.QUEUE; stageMode = RoomStageMode.PLAYER }
-                            CatalogSource.FILE -> chooseLocalFile(true)
-                            CatalogSource.LIBRARY -> onOpenLibrary()
+            Box(Modifier.fillMaxWidth()) {
+                Column(
+                    Modifier.fillMaxWidth().roomStageVisibility(stageMode == RoomStageMode.PLAYER),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    stageStates.SaveableStateProvider("$roomId:PLAYER") {
+                        CompositionLocalProvider(LocalRoomPlayerVisible provides (stageMode == RoomStageMode.PLAYER)) {
+                            ExoPlayerStage(
+                                controller = playbackController,
+                                isOwner = isOwner,
+                                canControlPlayback = canControlPlayback,
+                                youTubeControlsMode = youTubeControlsMode,
+                                onYouTubeControlsChanged = onYouTubeControlsChanged,
+                                isPipMode = false,
+                                onEnterPip = onEnterPip,
+                                onToggleFullscreen = { isFullscreen = true },
+                                onChooseLocalFile = ::chooseLocalFile,
+                                onSearchYouTube = ::searchYouTube,
+                                onAddMedia = { stageMode = RoomStageMode.CATALOG },
+                                onInvite = { showToolsSheet = true },
+                                modifier = Modifier.fillMaxWidth().tourTarget(TourTarget.ROOM_PLAYER),
+                            )
+                            RoomViewerPlayheadsPanel(roomId, playerState, httpClient)
                         }
-                    },
-                    onPick = ::playCatalogMedia,
-                    onOpenActivity = { selectedActivity = it; stageMode = RoomStageMode.ACTIVITY },
-                    onOpenDirectory = { selectedDirectory = it; stageMode = RoomStageMode.DIRECTORY },
-                    onOpenCall = { activeTab = RoomSideTab.CALL; stageMode = RoomStageMode.CALL_MEDIA },
-                    onOpenBrowser = { stageMode = RoomStageMode.SHARED_BROWSER },
-                    onClose = { initialYouTubeQuery = null; stageMode = RoomStageMode.PLAYER },
-                )
-                RoomStageMode.DIRECTORY -> selectedDirectory?.let { provider ->
-                    VideoDirectoryScreen(provider, onBack = { stageMode = RoomStageMode.CATALOG }, onPick = ::playCatalogMedia)
+                    }
                 }
-                RoomStageMode.ACTIVITY -> RoomPlayActivityScreen(
-                    roomId = roomId,
-                    http = httpClient,
-                    initialKind = selectedActivity,
-                    roomOwner = isOwner,
-                    onClose = { stageMode = RoomStageMode.PLAYER },
-                )
-                RoomStageMode.CALL_MEDIA -> CallMediaStage(
-                    callManager = callManager,
-                    onRequestJoinCall = { callManager.joinCall(joinMuted = true) },
-                    modifier = Modifier.fillMaxWidth(),
-                )
-                RoomStageMode.SHARED_BROWSER -> SharedBrowserStage(
-                    roomId = roomId,
-                    isOwner = isOwner,
-                    currentUserId = currentUser.id,
-                    http = httpClient,
-                    members = details?.members.orEmpty().map { it.userId to it.displayName },
-                )
+                if (stageMode != RoomStageMode.SHARED_BROWSER && stageMode != RoomStageMode.PLAYER) {
+                    stageStates.SaveableStateProvider("$roomId:${stageMode.name}") {
+                        when (stageMode) {
+                            RoomStageMode.PLAYER -> Unit
+                            RoomStageMode.CATALOG -> RoomMediaCatalogScreen(
+                                roomId = roomId,
+                                owner = isOwner,
+                                http = httpClient,
+                                currentActivity = activeActivity?.kind,
+                                initialYouTubeQuery = initialYouTubeQuery,
+                                queueRevision = queue.revision,
+                                queueSize = queue.items.size,
+                                onQueueUpdated = ::refreshRoomData,
+                                onSource = { source ->
+                                    when (source) {
+                                        CatalogSource.LINK -> { initialYouTubeQuery = null; activeTab = RoomSideTab.QUEUE; stageMode = RoomStageMode.PLAYER }
+                                        CatalogSource.FILE -> chooseLocalFile(true)
+                                        CatalogSource.LIBRARY -> onOpenLibrary()
+                                    }
+                                },
+                                onPick = ::playCatalogMedia,
+                                onOpenActivity = { selectedActivity = it; stageMode = RoomStageMode.ACTIVITY },
+                                onOpenDirectory = { selectedDirectory = it; stageMode = RoomStageMode.DIRECTORY },
+                                onOpenCall = { activeTab = RoomSideTab.CALL; stageMode = RoomStageMode.CALL_MEDIA },
+                                onOpenBrowser = { browserOpened = true; stageMode = RoomStageMode.SHARED_BROWSER },
+                                onClose = { initialYouTubeQuery = null; stageMode = RoomStageMode.PLAYER },
+                            )
+                            RoomStageMode.DIRECTORY -> selectedDirectory?.let { provider ->
+                                VideoDirectoryScreen(provider, onBack = { stageMode = RoomStageMode.CATALOG }, onPick = ::playCatalogMedia)
+                            }
+                            RoomStageMode.ACTIVITY -> RoomPlayActivityScreen(
+                                roomId = roomId,
+                                http = httpClient,
+                                initialKind = selectedActivity,
+                                roomOwner = isOwner,
+                                onClose = { stageMode = RoomStageMode.PLAYER },
+                            )
+                            RoomStageMode.CALL_MEDIA -> CallMediaStage(
+                                callManager = callManager,
+                                onRequestJoinCall = { callManager.joinCall(joinMuted = true) },
+                                modifier = Modifier.fillMaxWidth(),
+                            )
+                            RoomStageMode.SHARED_BROWSER -> Unit
+                        }
+                    }
+                }
+                if (browserOpened || stageMode == RoomStageMode.SHARED_BROWSER) {
+                    Box(Modifier.fillMaxWidth().roomStageVisibility(stageMode == RoomStageMode.SHARED_BROWSER)) {
+                        SharedBrowserStage(
+                            roomId = roomId,
+                            isOwner = isOwner,
+                            currentUserId = currentUser.id,
+                            http = httpClient,
+                            members = details?.members.orEmpty().map { it.userId to it.displayName },
+                        )
+                    }
+                }
             }
         }
     }
@@ -689,24 +714,23 @@ fun RoomDetailScreen(
         },
     ) { padding ->
         if (isExpanded) {
-            Row(
+            RoomSplitPane(
                 modifier = Modifier
                     .fillMaxSize()
                     .padding(padding)
                     .navigationBarsPadding()
                     .padding(horizontal = 16.dp, vertical = 8.dp),
-                horizontalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                stageContent(Modifier.weight(1.45f).fillMaxHeight().verticalScroll(rememberScrollState()))
-                panelContent(Modifier.weight(1f).fillMaxHeight(), null)
-            }
+                stage = { mod -> stageContent(mod.verticalScroll(rememberScrollState())) },
+                conversation = { mod -> panelContent(mod, null) },
+            )
         } else {
             BoxWithConstraints(
                 modifier = Modifier.fillMaxSize().padding(padding).navigationBarsPadding(),
             ) {
-                val stageMaxHeight = (maxHeight - 12.dp).coerceAtLeast(320.dp)
+                val contentHeight = rememberRoomContentHeight(maxHeight)
+                val stageMaxHeight = (contentHeight - 12.dp).coerceAtLeast(320.dp)
                 val panelHeight = (maxHeight - 12.dp).coerceAtLeast(0.dp)
-                val historyHeight = (maxHeight * .34f).coerceIn(210.dp, 460.dp)
+                val historyHeight = (contentHeight * .34f).coerceIn(210.dp, 460.dp)
                 Column(
                     modifier = Modifier.fillMaxSize().verticalScroll(rememberScrollState())
                         .padding(horizontal = 12.dp, vertical = 6.dp),

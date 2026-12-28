@@ -191,6 +191,7 @@ fun DmThreadView(
                 searching = controller.searching,
                 onQueryChange = { controller.searchQuery = it },
                 onSearch = { controller.runSearch(loadMore = false) },
+                onClear = controller::clearSearch,
             )
         }
 

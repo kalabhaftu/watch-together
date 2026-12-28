@@ -1,5 +1,9 @@
 # Next steps
 
+**Android room and client parity batch**
+
+Verify stage transitions, keyboard layout, expanded pane resizing, direct-message socket fallback and the updated account, discovery, invitation and watchlist flows on devices.
+
 **Configurable HLS targets and conditional watchlists**
 
 When runtime verification is scheduled, check a custom bitrate profile and authorized watchlist 200/304 responses across changes and account switches.

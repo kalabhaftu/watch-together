@@ -2,7 +2,6 @@ package com.watch.app.feature.catalog
 
 import androidx.annotation.DrawableRes
 import coil.compose.AsyncImage
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -21,7 +20,6 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import com.watch.app.R
 import com.watch.app.core.design.WatchIcon
@@ -88,7 +86,7 @@ internal fun CatalogArtworkCard(
             if (imageUrl != null) {
                 AsyncImage(imageUrl, contentDescription = null, modifier = artModifier.background(WatchTokens.colorHover), contentScale = ContentScale.Fit)
             } else if (artwork != null) {
-                Image(painterResource(artwork), contentDescription = null, modifier = artModifier, contentScale = ContentScale.Crop)
+                CatalogResourceArtwork(artwork, artModifier)
             } else {
                 Box(artModifier.background(WatchTokens.colorHover), contentAlignment = Alignment.Center) {
                     WatchIcon(fallbackIcon, null, size = 28.dp, tint = WatchTokens.colorAccent)

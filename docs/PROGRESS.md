@@ -1,5 +1,9 @@
 # Progress
 
+**Android room and client parity batch**
+
+Room stages retain player and shared-browser composition across view changes. Keyboard sizing stays stable, and expanded windows have an adjustable conversation pane. Account and notification sections, discovery artwork and details, room invitation management, watchlist-to-queue actions, and direct-message actions/search were updated. Direct messages prefer authenticated Socket.IO with SSE fallback. Offline debug assembly, unit checks and lint passed. The APK was installed on the Tecno. Live behavior remains unverified.
+
 **Configurable HLS targets and conditional watchlists**
 
 The media processor accepts bounded per-profile bitrate targets through both Compose configurations. Personal and room watchlists support authorized conditional reads with a per-view in-memory Web cache. API, Web and processor typechecks and Compose configuration checks passed. Live encoding and conditional requests remain unverified. See [ADR 0267](decisions/0267-configurable-hls-targets.md) and [ADR 0268](decisions/0268-conditional-watchlists.md).

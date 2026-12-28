@@ -21,6 +21,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -115,9 +117,6 @@ fun NotificationsScreen(
                 totalPages = res.totalPages
                 unreadCount = res.unreadCount
                 onUnreadCountChanged?.invoke(res.unreadCount)
-                if (preferences == null) {
-                    preferences = runCatching { repository.getPreferences() }.getOrNull()
-                }
                 hasSnapshot = true
                 saveSnapshot()
             } catch (e: ApiException) {
@@ -166,13 +165,10 @@ fun NotificationsScreen(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                IconButton(onClick = { showPreferences = !showPreferences }) {
-                    WatchIcon(WatchIcons.Settings01, "Notification preferences")
-                }
-                IconButton(onClick = { load(page = 1) }, enabled = !loading) {
+                if (!showPreferences) IconButton(onClick = { load(page = 1) }, enabled = !loading) {
                     WatchIcon(WatchIcons.Refresh01, "Refresh notifications")
                 }
-                if (unreadCount > 0) {
+                if (!showPreferences && unreadCount > 0) {
                     WatchSecondaryButton(
                         text = "Mark all read",
                         busy = busy,
@@ -195,6 +191,20 @@ fun NotificationsScreen(
                         },
                     )
                 }
+            }
+        }
+
+        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            listOf(false to "Inbox", true to "Preferences").forEach { (isPreferences, label) ->
+                FilterChip(
+                    selected = showPreferences == isPreferences,
+                    onClick = { showPreferences = isPreferences },
+                    label = { Text(label) },
+                    colors = FilterChipDefaults.filterChipColors(
+                        selectedContainerColor = WatchTokens.colorAction,
+                        selectedLabelColor = WatchTokens.colorActionText,
+                    ),
+                )
             }
         }
 
@@ -222,32 +232,11 @@ fun NotificationsScreen(
         }
 
         if (showPreferences) {
-            WatchSurfaceCard { NotificationSoundToggle() }
-            NotificationEventSetting(repository, NotificationEvent.MEDIA_PROCESSING)
-            NotificationEventSetting(repository, NotificationEvent.ACCOUNT_SECURITY)
-        }
-        if (showPreferences && preferences != null) {
-            val prefs = preferences!!
-            NotificationPreferencesCard(
-                preferences = prefs,
-                busy = busy,
-                onUpdate = { patch ->
-                    scope.launch {
-                        busy = true
-                        try {
-                            preferences = repository.updatePreferences(patch)
-                            saveSnapshot()
-                            banner = "Notification preferences updated."
-                            bannerError = false
-                        } catch (e: ApiException) {
-                            banner = e.message
-                            bannerError = true
-                        } finally {
-                            busy = false
-                        }
-                    }
-                },
-            )
+            NotificationPreferencesSection(repository) { updated ->
+                preferences = updated
+                saveSnapshot()
+            }
+            return@Column
         }
 
         if (banner != null) {
@@ -373,7 +362,7 @@ fun NotificationsScreen(
 }
 
 @Composable
-private fun NotificationPreferencesCard(
+internal fun NotificationPreferencesCard(
     preferences: ApiNotificationPreferences,
     busy: Boolean,
     onUpdate: (ApiNotificationPreferencesPatch) -> Unit,

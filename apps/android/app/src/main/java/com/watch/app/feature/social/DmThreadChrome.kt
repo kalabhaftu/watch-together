@@ -117,6 +117,7 @@ internal fun DmSearchBar(
     searching: Boolean,
     onQueryChange: (String) -> Unit,
     onSearch: () -> Unit,
+    onClear: () -> Unit,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
@@ -137,6 +138,11 @@ internal fun DmSearchBar(
             enabled = query.trim().isNotEmpty(),
             onClick = onSearch,
         )
+        if (query.isNotEmpty()) {
+            IconButton(onClick = onClear) {
+                WatchIcon(WatchIcons.Cancel01, contentDescription = "Clear search")
+            }
+        }
     }
 }
 

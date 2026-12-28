@@ -63,6 +63,7 @@ fun YouTubePlayerStage(
     onAvailableRates: (String, List<Double>) -> Unit = { _, _ -> },
     onEnded: (Long) -> Unit = {},
 ) {
+    val stageVisible = LocalRoomPlayerVisible.current
     if (!Regex("^[A-Za-z0-9_-]{11}$").matches(videoId)) {
         Text("Invalid YouTube video ID.")
         return
@@ -239,6 +240,7 @@ fun YouTubePlayerStage(
                     }
                 },
                 modifier = Modifier.fillMaxSize(),
+                update = { view -> view.visibility = if (stageVisible) android.view.View.VISIBLE else android.view.View.INVISIBLE },
                 onRelease = { view ->
                     bridge.close()
                     if (webViewRef === view) webViewRef = null

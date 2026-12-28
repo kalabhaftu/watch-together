@@ -69,6 +69,7 @@ fun WatchlistScreen(
     var items by remember { mutableStateOf(cached.orEmpty()) }
     var query by rememberSaveable { mutableStateOf("") }
     var showAddDialog by remember { mutableStateOf(false) }
+    var queueItem by remember { mutableStateOf<PersonalWatchlistItem?>(null) }
     var banner by remember { mutableStateOf<String?>(null) }
     var bannerError by remember { mutableStateOf(false) }
 
@@ -234,6 +235,13 @@ fun WatchlistScreen(
                                     },
                                 )
                             }
+                            if (!isTmdbCatalogLink(item.sourceUrl)) {
+                                WatchSecondaryButton(
+                                    text = "Add to room queue",
+                                    leadingIcon = WatchIcons.PlayList,
+                                    onClick = { queueItem = item },
+                                )
+                            }
                         }
                     }
                 }
@@ -258,6 +266,18 @@ fun WatchlistScreen(
                         bannerError = true
                     }
                 }
+            },
+        )
+    }
+    queueItem?.let { item ->
+        WatchlistRoomQueueDialog(
+            item = item,
+            repository = repository,
+            onDismiss = { queueItem = null },
+            onAdded = { room ->
+                queueItem = null
+                banner = "Added ${item.title} to ${room.name}."
+                bannerError = false
             },
         )
     }

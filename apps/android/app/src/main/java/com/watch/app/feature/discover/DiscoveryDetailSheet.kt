@@ -9,14 +9,9 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyRow
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.MaterialTheme
@@ -32,10 +27,8 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
-import coil.compose.AsyncImage
 import com.watch.app.core.contracts.DiscoveryDetail
 import com.watch.app.core.contracts.DiscoveryItem
 import com.watch.app.core.contracts.RoomSummary
@@ -60,7 +53,6 @@ fun DiscoveryDetailSheet(
     onCreateRoom: (String) -> Unit,
 ) {
     val context = LocalContext.current
-    val locale = androidx.compose.ui.platform.LocalLocale.current.platformLocale
     val scope = rememberCoroutineScope()
     val lowMemoryMode = LocalDevicePerformancePreferences.current.lowMemoryMode
     var artworkRequested by rememberSaveable(item.id, item.mediaType, lowMemoryMode) { mutableStateOf(false) }
@@ -100,55 +92,21 @@ fun DiscoveryDetailSheet(
             }
             if (detail != null) {
                 item {
-                    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        detail.backdropUrl?.takeIf { showArtwork }?.let { url ->
-                            AsyncImage(url, null, Modifier.fillMaxWidth().aspectRatio(16f / 9f), contentScale = ContentScale.Crop)
-                        }
-                        Row(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            detail.posterUrl?.takeIf { showArtwork }?.let { url ->
-                                AsyncImage(url, null, Modifier.width(68.dp).aspectRatio(2f / 3f), contentScale = ContentScale.Crop)
-                            }
-                            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                                Text(
-                                    listOfNotNull(
-                                        if (detail.mediaType == "movie") "Movie" else "TV series",
-                                        detail.releaseDate,
-                                        detail.runtimeMinutes?.let { "$it min" },
-                                        detail.seasons?.let { "$it seasons" },
-                                        detail.episodeRuntimeMinutes?.let { "$it min per episode" },
-                                        detail.rating?.let { String.format(locale, "★ %.1f", it) + " (${detail.voteCount} votes)" },
-                                    ).joinToString(" · "),
-                                    color = WatchColors.textSecondary,
-                                )
-                                if (detail.genres.isNotEmpty()) Text(detail.genres.joinToString(" · ") { it.name })
-                            }
-                        }
-                        if (detail.overview.isNotBlank()) Text(detail.overview)
-                        if (detail.cast.isNotEmpty()) {
-                            Text("Cast", style = MaterialTheme.typography.titleMedium)
-                            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                                items(detail.cast, key = { it.id }) { member ->
-                                    Column {
-                                        member.profileUrl?.takeIf { showArtwork }?.let { AsyncImage(it, null, Modifier.size(64.dp), contentScale = ContentScale.Crop) }
-                                        Text(member.name)
-                                        member.character?.let { Text(it, color = WatchColors.textSecondary) }
-                                    }
-                                }
-                            }
-                        }
-                        detail.trailer?.let { trailer ->
-                            WatchSecondaryButton(text = "Watch trailer on YouTube", leadingIcon = WatchIcons.PlayCircle, onClick = {
-                                runCatching {
-                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=${Uri.encode(trailer.key)}")))
-                                }.onFailure { isError = true; notice = "No app can open this trailer." }
-                            })
-                        }
+                    DiscoveryDetailOverview(detail, showArtwork)
+                    detail.trailer?.let { trailer ->
+                        WatchSecondaryButton(text = "Watch trailer on YouTube", leadingIcon = WatchIcons.PlayCircle, onClick = {
+                            runCatching {
+                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse("https://www.youtube.com/watch?v=${Uri.encode(trailer.key)}")))
+                            }.onFailure { isError = true; notice = "No app can open this trailer." }
+                        })
                     }
                 }
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     notice?.let { WatchBanner(message = it, isError = isError) }
+                    Text("Watchlists save title details. Add a video link in a room to play it.",
+                        style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
                     WatchPrimaryButton(text = "Create room from title", leadingIcon = WatchIcons.PlusSign, onClick = {
                         onDismiss()
                         onCreateRoom(catalogTitle(item.title, 80, "Watch party"))
@@ -171,6 +129,11 @@ fun DiscoveryDetailSheet(
                             busy = false
                         }
                     }, modifier = Modifier.fillMaxWidth())
+                    TextButton(onClick = {
+                        runCatching {
+                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(catalogUrl)))
+                        }.onFailure { isError = true; notice = "No app can open this TMDB page." }
+                    }) { Text("Open on TMDB") }
                     rooms?.forEach { room ->
                         TextButton(enabled = !busy, onClick = {
                             scope.launch {

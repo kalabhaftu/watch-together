@@ -150,8 +150,10 @@ private data class WireConversationWakePayload(
 
 class DirectMessagesRepository(
     private val http: WatchHttpClient,
-    private val sse: WatchSseClient,
+    sse: WatchSseClient,
 ) {
+    private val realtime = DirectMessageRealtime(http, sse)
+
     suspend fun listConversations(): List<DirectMessageSummary> =
         http.get<DirectMessageConversationsResponse>("/direct-messages/conversations").conversations
 
@@ -330,9 +332,9 @@ class DirectMessagesRepository(
         scope: CoroutineScope,
         onState: (SseConnectionState) -> Unit,
         onEvent: (DmAccountEvent) -> Unit,
-    ): Job = sse.subscribe(
+    ): Job = realtime.subscribe(
         scope = scope,
-        path = "/direct-messages/events",
+        conversationId = null,
         onState = onState,
     ) { sseEvent ->
         val payload = runCatching {
@@ -359,9 +361,9 @@ class DirectMessagesRepository(
         conversationId: String,
         onState: (SseConnectionState) -> Unit,
         onEvent: (DmConversationEvent) -> Unit,
-    ): Job = sse.subscribe(
+    ): Job = realtime.subscribe(
         scope = scope,
-        path = "/direct-messages/conversations/${conversationId.lowercase()}/events",
+        conversationId = conversationId,
         onState = onState,
     ) { sseEvent ->
         when (sseEvent.event) {

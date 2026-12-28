@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android room and client parity batch**
+
+Native room stages retain composition across view changes, with stable keyboard sizing and an adjustable expanded conversation pane. Account, notifications, discovery, invitations, watchlist queue actions and direct-message controls were expanded. Direct messages prefer authenticated Socket.IO with SSE fallback. Offline assembly, unit checks, lint and installation passed. Live interactions remain unverified.
+
 **Configurable HLS targets and conditional watchlists**
 
 Processor bitrate targets are configurable within validated bounds. Web watchlist views can revalidate authorized lists without receiving an unchanged body. See [ADR 0267](decisions/0267-configurable-hls-targets.md) and [ADR 0268](decisions/0268-conditional-watchlists.md).
