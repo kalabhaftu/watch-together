@@ -25,7 +25,9 @@
   align-items:center;
   justify-content:center;
   gap:12px;
-  min-height:clamp(200px, 34dvh, 360px);
+  width:100%;
+  aspect-ratio:16 / 9;
+  min-height:min(200px, 100%);
   padding:24px 16px;
   text-align:center;
 }
@@ -48,7 +50,7 @@
 .viewport {
   position:relative;
   width:100%;
-  height:clamp(240px, 57dvh, 760px);
+  aspect-ratio:16 / 9;
   min-height:0;
   overflow:hidden;
   background:#09090b;
