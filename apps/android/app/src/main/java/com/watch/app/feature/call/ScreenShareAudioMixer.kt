@@ -19,7 +19,7 @@ internal class ScreenShareAudioMixer(private val context: Context, private val m
     private var capturer: ScreenAudioCapturer? = null
 
     @RequiresApi(Build.VERSION_CODES.Q)
-    fun attach(room: Room): Boolean {
+    fun attach(room: Room, level: Float): Boolean {
         stop()
         if (ContextCompat.checkSelfPermission(context, Manifest.permission.RECORD_AUDIO) != PackageManager.PERMISSION_GRANTED) {
             return false
@@ -30,7 +30,7 @@ internal class ScreenShareAudioMixer(private val context: Context, private val m
         val microphone = participant.getTrackPublication(Track.Source.MICROPHONE)?.track as? LocalAudioTrack ?: return false
         val capture = ScreenAudioCapturer.createFromScreenShareTrack(screen) ?: return false
         try {
-            capture.gain = 0.1f
+            capture.gain = level.takeIf { it.isFinite() }?.coerceIn(0f, 1f) ?: 1f
             this.microphone.bind(microphone)
             this.microphone.setScreenCapture(capture)
             capturer = capture
@@ -39,6 +39,14 @@ internal class ScreenShareAudioMixer(private val context: Context, private val m
             capture.releaseAudioResources()
             throw error
         }
+    }
+
+    fun setLevel(level: Float) {
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !level.isFinite()) return
+        val capture = capturer ?: return
+        capture.gain = level.coerceIn(0f, 1f)
+        // Publish the updated capturer to the audio callback thread.
+        microphone.setScreenCapture(capture)
     }
 
     fun stop() {

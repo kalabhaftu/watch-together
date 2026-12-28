@@ -15,10 +15,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -31,6 +38,7 @@ import com.watch.app.core.contracts.Friend
 import com.watch.app.core.contracts.FriendRequest
 import com.watch.app.core.contracts.PublicFriendProfile
 import com.watch.app.core.design.WatchAvatar
+import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchDangerButton
 import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
@@ -197,7 +205,9 @@ internal fun RequestRowCard(
     busy: Boolean,
     onAccept: () -> Unit,
     onRemove: () -> Unit,
+    onBlock: () -> Unit,
 ) {
+    var menu by remember { mutableStateOf(false) }
     WatchSurfaceCard {
         Row(
             modifier = Modifier.fillMaxWidth(),
@@ -215,9 +225,25 @@ internal fun RequestRowCard(
             }
             if (incoming) {
                 WatchPrimaryButton(text = "Accept", busy = busy, onClick = onAccept)
-                WatchSecondaryButton(text = "Decline", enabled = !busy, onClick = onRemove)
             } else {
                 WatchSecondaryButton(text = "Cancel", busy = busy, onClick = onRemove)
+            }
+            Box {
+                IconButton(onClick = { menu = true }, enabled = !busy) {
+                    WatchIcon(WatchIcons.MoreHorizontal, contentDescription = "Request actions")
+                }
+                DropdownMenu(expanded = menu, onDismissRequest = { menu = false }) {
+                    if (incoming) {
+                        DropdownMenuItem(text = { Text("Decline request") }, onClick = {
+                            menu = false
+                            onRemove()
+                        })
+                    }
+                    DropdownMenuItem(text = { Text("Block @${request.user.username}") }, onClick = {
+                        menu = false
+                        onBlock()
+                    })
+                }
             }
         }
     }

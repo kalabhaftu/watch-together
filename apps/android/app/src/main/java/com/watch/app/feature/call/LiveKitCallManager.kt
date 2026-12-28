@@ -84,6 +84,7 @@ data class CallUiState(
     val screenPreviewStarting: Boolean = false,
     val screenPreviewReady: Boolean = false,
     val screenShareAudioEnabled: Boolean = false,
+    val screenShareAudioLevel: Float = 1f,
     val cameraPosition: CameraPosition = CameraPosition.FRONT,
     val cameraDeviceId: String? = null,
     val cameraQuality: CameraQualityMode = CameraQualityMode.AUTOMATIC,
@@ -523,7 +524,7 @@ class LiveKitCallManager(
                         if (liveKitRoom === room && room.localParticipant.isMicrophoneEnabled &&
                             !_state.value.pushToTalkEnabled
                         ) {
-                            val attached = runCatching { screenAudio.attach(room) }.getOrDefault(false)
+                            val attached = runCatching { screenAudio.attach(room, _state.value.screenShareAudioLevel) }.getOrDefault(false)
                             _state.value = _state.value.copy(
                                 screenShareAudioEnabled = attached,
                                 notice = if (attached) null else "Device audio could not be shared.",
@@ -566,6 +567,13 @@ class LiveKitCallManager(
     private fun stopScreenAudio() {
         screenAudio.stop()
         _state.value = _state.value.copy(screenShareAudioEnabled = false)
+    }
+
+    fun setScreenShareAudioLevel(level: Float) {
+        if (!level.isFinite()) return
+        val value = level.coerceIn(0f, 1f)
+        screenAudio.setLevel(value)
+        _state.value = _state.value.copy(screenShareAudioLevel = value)
     }
 
     fun setAudioOutput(output: CallAudioOutput) {

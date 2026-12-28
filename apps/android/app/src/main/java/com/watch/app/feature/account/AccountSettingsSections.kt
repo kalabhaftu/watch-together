@@ -2,14 +2,10 @@ package com.watch.app.feature.account
 
 import com.watch.app.core.design.WatchColors
 
-import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
@@ -32,8 +28,6 @@ import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 
-private val DATA_SAVER_MODES = listOf("auto", "high", "balanced", "data-saver", "extreme", "audio-only")
-private val YOUTUBE_MODES = listOf("watch", "native", "youtube")
 
 @Composable
 internal fun GuestAccountBanner(
@@ -168,58 +162,6 @@ internal fun PresenceSettingsCard(
                     modifier = Modifier.weight(1f),
                 )
                 WatchSecondaryButton(text = "Clear", enabled = !busy, onClick = onClearStatus)
-            }
-        }
-    }
-}
-
-@Composable
-internal fun PlaybackSettingsCard(
-    settings: AccountSettings,
-    busy: Boolean,
-    onSelectDataSaver: (String) -> Unit,
-    onSelectYouTubeMode: (String) -> Unit,
-) {
-    WatchSurfaceCard {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text("Playback & data", style = MaterialTheme.typography.titleLarge)
-            Text("Data saver mode", style = MaterialTheme.typography.titleSmall, color = WatchColors.textSecondary)
-            Row(
-                modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                DATA_SAVER_MODES.forEach { mode ->
-                    FilterChip(
-                        selected = settings.dataSaverMode == mode,
-                        enabled = !busy,
-                        onClick = { onSelectDataSaver(mode) },
-                        label = { Text(if (mode == "audio-only") "Audio only" else mode) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = WatchTokens.colorAction,
-                            selectedLabelColor = WatchTokens.colorActionText,
-                        ),
-                    )
-                }
-            }
-
-            Text("YouTube controls mode", style = MaterialTheme.typography.titleSmall, color = WatchColors.textSecondary)
-            Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                YOUTUBE_MODES.forEach { mode ->
-                    FilterChip(
-                        selected = settings.youtubeControlsMode == mode,
-                        enabled = !busy,
-                        onClick = { onSelectYouTubeMode(mode) },
-                        label = { Text(when (mode) {
-                            "watch" -> "Watch controls"
-                            "native" -> "Both"
-                            else -> "YouTube only"
-                        }) },
-                        colors = FilterChipDefaults.filterChipColors(
-                            selectedContainerColor = WatchTokens.colorAction,
-                            selectedLabelColor = WatchTokens.colorActionText,
-                        ),
-                    )
-                }
             }
         }
     }

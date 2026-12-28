@@ -89,7 +89,7 @@ fun FriendsScreen(
     var busyIds by remember { mutableStateOf<Set<String>>(emptySet()) }
 
     var confirmRemoveFriend by remember { mutableStateOf<Friend?>(null) }
-    var confirmBlockFriend by remember { mutableStateOf<Friend?>(null) }
+    var confirmBlockFriend by remember { mutableStateOf<PublicFriendProfile?>(null) }
 
     fun setStatus(message: String?, isError: Boolean = false) {
         bannerMessage = message
@@ -314,7 +314,9 @@ fun FriendsScreen(
                                 busy = friend.id in busyIds,
                                 onMessage = { onMessageFriend(friend.id) },
                                 onRemove = { confirmRemoveFriend = friend },
-                                onBlock = { confirmBlockFriend = friend },
+                                onBlock = {
+                                    confirmBlockFriend = PublicFriendProfile(friend.id, friend.username, friend.displayName)
+                                },
                             )
                         }
                     }
@@ -340,6 +342,7 @@ fun FriendsScreen(
                                     photoUrl = photoBaseUrl?.let { "$it/${req.user.id}" },
                                     incoming = true,
                                     busy = req.id in busyIds,
+                                    onBlock = { confirmBlockFriend = req.user },
                                     onAccept = {
                                         withBusy(req.id) {
                                             repository.acceptRequest(req.id)
@@ -367,6 +370,7 @@ fun FriendsScreen(
                                     photoUrl = photoBaseUrl?.let { "$it/${req.user.id}" },
                                     incoming = false,
                                     busy = req.id in busyIds,
+                                    onBlock = { confirmBlockFriend = req.user },
                                     onAccept = {},
                                     onRemove = {
                                         withBusy(req.id) {

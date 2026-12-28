@@ -553,14 +553,14 @@ class RoomPlaybackController(
         peerPlayback.host(uri, name)
     }
 
-    fun startHlsSharing() {
+    fun startHlsSharing(transcode: Boolean = false) {
         val current = _state.value
         val uri = current.matchedLocalFileUri ?: return
         val snapshot = current.snapshot ?: return
         if (!current.userLoadedCurrentSource || current.matchedLocalFileDigest != snapshot.source.fingerprint?.digestHex) return
         hostPublisher.stop()
         peerPlayback.stop()
-        hlsPublisher.start(uri, snapshot, exoPlayer.currentPosition)
+        hlsPublisher.start(uri, snapshot, exoPlayer.currentPosition, transcode)
     }
 
     private fun publishHlsSource(path: String) {

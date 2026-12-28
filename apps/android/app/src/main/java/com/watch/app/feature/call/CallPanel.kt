@@ -307,7 +307,7 @@ fun CallPanel(
                             }
                         }
                         if (state.screenShareAudioEnabled) {
-                            Text("Device audio is shared with your microphone.", style = MaterialTheme.typography.bodySmall)
+                            ScreenShareAudioLevelControl(state.screenShareAudioLevel, callManager::setScreenShareAudioLevel)
                         }
                     }
                 }
