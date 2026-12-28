@@ -41,7 +41,7 @@ export class AdminBrowserTerminationsService {
 
   async terminate(actorId: string, sessionId: string, reason: string): Promise<AdminBrowserTerminationResult> {
     this.access.assertAllowedId(actorId);
-    this.limiter.consume('admin-browser-termination', actorId, 30, 3_600_000);
+    await this.limiter.consumeShared('admin-browser-termination', actorId, 30, 3_600_000);
     const reservation = await this.database.db.transaction(async (tx) => {
       const [candidate] = await tx.select({ roomId: sharedBrowserSessions.roomId }).from(sharedBrowserSessions)
         .where(eq(sharedBrowserSessions.id, sessionId)).limit(1);

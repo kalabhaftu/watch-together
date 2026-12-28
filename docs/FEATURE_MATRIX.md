@@ -1,5 +1,7 @@
 # Feature matrix
 
+**Rate limits:** API mutation and administrative limits use the shared Redis limiter when configured. Build and typecheck passed; Redis failure and multi-instance behavior remain unverified. See [ADR 0211](decisions/0211-shared-api-rate-limits.md).
+
 **CI:** Platform build and security workflows are configured without publishing. GitHub execution and signed releases remain unverified. See [CI](CI.md).
 
 **Android selected files:** Room and direct-message attachments and library subtitle files are read with size limits. Offline assembly, unit checks and lint passed, and the APK installed. File-picker interaction remains unverified.

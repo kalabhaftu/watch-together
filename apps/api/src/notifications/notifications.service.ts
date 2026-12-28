@@ -65,7 +65,7 @@ export class NotificationsService {
   }
 
   async markRead(userId: string, notificationId: string): Promise<{ notification: NotificationItem }> {
-    this.rateLimiter.consume('notification-read', userId, 120, 60_000);
+    await this.rateLimiter.consumeShared('notification-read', userId, 120, 60_000);
     const [row] = await this.database.db
       .update(userNotifications)
       .set({
@@ -87,7 +87,7 @@ export class NotificationsService {
   }
 
   async markAllRead(userId: string, includeScreenings = false, includeCalls = false, includeMedia = false, includeSecurity = false): Promise<{ updatedCount: number }> {
-    this.rateLimiter.consume('notification-read-all', userId, 20, 60_000);
+    await this.rateLimiter.consumeShared('notification-read-all', userId, 20, 60_000);
     const updated = await this.database.db
       .update(userNotifications)
       .set({ readAt: new Date(), unreadCount: 0 })
@@ -121,7 +121,7 @@ export class NotificationsService {
     userId: string,
     changes: Partial<NotificationPreferences>,
   ): Promise<{ preferences: NotificationPreferences }> {
-    this.rateLimiter.consume('notification-preferences-update', userId, 20, 60 * 60_000);
+    await this.rateLimiter.consumeShared('notification-preferences-update', userId, 20, 60 * 60_000);
     const now = new Date();
     const initialValues = {
       userId,

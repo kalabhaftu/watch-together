@@ -19,7 +19,7 @@ export class FcmDeviceService {
   async save(userId: string, token: string): Promise<{ saved: true }> {
     const credentials = this.config.get();
     if (!credentials) throw new ServiceUnavailableException('Android push is not configured.');
-    this.limiter.consume('fcm-device-save', userId, 20, 60 * 60_000);
+    await this.limiter.consumeShared('fcm-device-save', userId, 20, 60 * 60_000);
     const tokenHash = hashFcmToken(token);
     const encryptedToken = encryptFcmToken(token, credentials.encryptionKey);
     await this.database.db.transaction(async (tx) => {
@@ -46,7 +46,7 @@ export class FcmDeviceService {
   }
 
   async remove(userId: string, token: string): Promise<{ removed: true }> {
-    this.limiter.consume('fcm-device-remove', userId, 30, 60 * 60_000);
+    await this.limiter.consumeShared('fcm-device-remove', userId, 30, 60 * 60_000);
     await this.database.db.transaction(async (tx) => {
       const [account] = await tx.select({ id: users.id, deletedAt: users.deletedAt })
         .from(users).where(eq(users.id, userId)).for('update').limit(1);

@@ -213,7 +213,7 @@ export class MediaLibraryService {
   }
 
   async remove(userId: string, assetId: string): Promise<{ deleted: true }> {
-    this.rateLimiter.consume('media-library-delete', userId, MEDIA_DELETES_PER_HOUR, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('media-library-delete', userId, MEDIA_DELETES_PER_HOUR, 60 * 60 * 1_000);
     const [asset] = await this.database.db
       .select({ id: mediaAssets.id, storageKey: mediaAssets.storageKey })
       .from(mediaAssets)

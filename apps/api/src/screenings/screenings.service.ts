@@ -23,7 +23,7 @@ export class ScreeningsService {
   }
 
   async create(roomId: string, userId: string, input: { title: string; startsAt: string }) {
-    this.rate.consume('screening-create', userId, 20, 60 * 60_000);
+    await this.rate.consumeShared('screening-create', userId, 20, 60 * 60_000);
     return this.database.db.transaction(async (tx) => {
       await lockScreeningRoom(tx, roomId, userId, true);
       const now = new Date();
@@ -42,7 +42,7 @@ export class ScreeningsService {
   }
 
   async rsvp(roomId: string, screeningId: string, userId: string, response: ScreeningRsvp) {
-    this.rate.consume('screening-rsvp', userId, 60, 60_000);
+    await this.rate.consumeShared('screening-rsvp', userId, 60, 60_000);
     return this.database.db.transaction(async (tx) => {
       await lockScreeningRoom(tx, roomId, userId);
       const [row] = await tx.select().from(roomScreenings)
@@ -60,7 +60,7 @@ export class ScreeningsService {
   }
 
   async cancel(roomId: string, screeningId: string, userId: string) {
-    this.rate.consume('screening-cancel', userId, 60, 60_000);
+    await this.rate.consumeShared('screening-cancel', userId, 60, 60_000);
     return this.database.db.transaction(async (tx) => {
       await lockScreeningRoom(tx, roomId, userId, true);
       const [row] = await tx.select().from(roomScreenings)

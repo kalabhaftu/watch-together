@@ -1,5 +1,9 @@
 # Remaining work
 
+**Shared rate limits**
+
+Verify configured Redis limits across API instances and confirm 503 behavior during an outage. See [ADR 0211](decisions/0211-shared-api-rate-limits.md).
+
 **CI builds**
 
 Verify the new workflows on GitHub. Rust formatting enforcement and signed release workflows remain open. See [CI](CI.md).

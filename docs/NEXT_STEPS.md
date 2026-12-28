@@ -1,5 +1,9 @@
 # Next steps
 
+**Shared rate limits**
+
+Verify cross-instance limits and Redis outage recovery in an isolated environment. See [ADR 0211](decisions/0211-shared-api-rate-limits.md).
+
 **CI builds**
 
 Review the first GitHub workflow runs and resolve any platform build or security findings. Signed releases require separate configuration. See [CI](CI.md).

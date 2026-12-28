@@ -24,7 +24,7 @@ export class AdminStorageLimitService {
 
   async update(actorId: string, input: AdminStorageLimitUpdate): Promise<AdminStorageLimit> {
     this.access.assertAllowedId(actorId);
-    this.limiter.consume('admin-storage-limit-update', actorId, 10, 60_000);
+    await this.limiter.consumeShared('admin-storage-limit-update', actorId, 10, 60_000);
     return this.database.db.transaction(async (tx) => {
       await this.access.lockEligibleAccount(tx, actorId);
       await lockPrivateMediaStorage(tx);

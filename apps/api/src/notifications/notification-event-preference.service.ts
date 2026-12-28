@@ -21,7 +21,7 @@ export class NotificationEventPreferenceService {
   }
 
   async update(userId: string, event: NotificationEvent, enabled: boolean) {
-    this.rateLimiter.consume('notification-event-preference-update', userId, 20, 60 * 60_000);
+    await this.rateLimiter.consumeShared('notification-event-preference-update', userId, 20, 60 * 60_000);
     const column = columns[event];
     await this.database.db.transaction(async (tx) => {
       const [account] = await tx.select({ id: users.id, deletedAt: users.deletedAt }).from(users)

@@ -59,7 +59,7 @@ export class MediaUploadCompletionService {
   }
 
   private async cancelUploadLocked(userId: string, uploadId: string): Promise<{ cancelled: true }> {
-    this.rateLimiter.consume('media-upload-cancel', userId, UPLOAD_ACTIONS_PER_HOUR, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('media-upload-cancel', userId, UPLOAD_ACTIONS_PER_HOUR, 60 * 60 * 1_000);
     await this.database.db.transaction(async (tx) => {
       const [user] = await tx
         .select({ id: users.id, deletedAt: users.deletedAt })

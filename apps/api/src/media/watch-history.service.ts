@@ -116,7 +116,7 @@ export class WatchHistoryService {
   }
 
   async remove(userId: string, itemId: string): Promise<{ removed: true }> {
-    this.rateLimiter.consume('watch-history-delete-item', userId, HISTORY_DELETES_PER_HOUR, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('watch-history-delete-item', userId, HISTORY_DELETES_PER_HOUR, 60 * 60 * 1_000);
     const [item] = await this.database.db
       .delete(userWatchHistory)
       .where(and(eq(userWatchHistory.userId, userId), eq(userWatchHistory.id, itemId)))
@@ -126,7 +126,7 @@ export class WatchHistoryService {
   }
 
   async clear(userId: string): Promise<{ cleared: true }> {
-    this.rateLimiter.consume('watch-history-delete-all', userId, HISTORY_DELETES_PER_HOUR, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('watch-history-delete-all', userId, HISTORY_DELETES_PER_HOUR, 60 * 60 * 1_000);
     await this.database.db
       .delete(userWatchHistory)
       .where(eq(userWatchHistory.userId, userId));

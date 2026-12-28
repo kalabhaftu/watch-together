@@ -18,7 +18,7 @@ export class NotificationPushSubscriptionsService {
   ) {}
 
   async isRegistered(userId: string, endpoint: string): Promise<{ registered: boolean }> {
-    this.rateLimiter.consume('notification-push-status', userId, 120, 60 * 60_000);
+    await this.rateLimiter.consumeShared('notification-push-status', userId, 120, 60 * 60_000);
     const [subscription] = await this.database.db
       .select({ id: notificationPushSubscriptions.id })
       .from(notificationPushSubscriptions)
@@ -34,7 +34,7 @@ export class NotificationPushSubscriptionsService {
     if (!this.config.getVapidDetails()) {
       throw new ServiceUnavailableException('Web Push is not configured.');
     }
-    this.rateLimiter.consume('notification-push-save', userId, 20, 60 * 60_000);
+    await this.rateLimiter.consumeShared('notification-push-save', userId, 20, 60 * 60_000);
     const now = new Date();
     const endpointHash = hashPushEndpoint(subscription.endpoint);
     const expirationTime = subscription.expirationTime === null ? null : new Date(subscription.expirationTime);
@@ -105,7 +105,7 @@ export class NotificationPushSubscriptionsService {
   }
 
   async remove(userId: string, endpoint: string): Promise<{ removed: true }> {
-    this.rateLimiter.consume('notification-push-remove', userId, 30, 60 * 60_000);
+    await this.rateLimiter.consumeShared('notification-push-remove', userId, 30, 60 * 60_000);
     await this.database.db.transaction(async (tx) => {
       const [account] = await tx
         .select({ id: users.id, deletedAt: users.deletedAt })

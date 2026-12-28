@@ -25,7 +25,7 @@ export class AdminFeatureFlagsService {
 
   async update(actorId: string, key: AdminFeatureKey, input: AdminFeatureFlagUpdate): Promise<AdminFeatureFlag> {
     this.access.assertAllowedId(actorId);
-    this.limiter.consume('admin-feature-flag-update', actorId, 10, 60_000);
+    await this.limiter.consumeShared('admin-feature-flag-update', actorId, 10, 60_000);
     return this.database.db.transaction(async (tx) => {
       await this.access.lockEligibleAccount(tx, actorId);
       await lockFeatureFlagChanges(tx);

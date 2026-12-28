@@ -43,7 +43,7 @@ export class PersonalWatchlistService {
 
   async add(userId: string, input: CreateMediaSourceInput) {
     const { sourceUrl, title } = normalizeMediaSource(input);
-    this.rateLimiter.consume(
+    await this.rateLimiter.consumeShared(
       'personal-watchlist-add',
       userId,
       ADDITIONS_PER_ACCOUNT_PER_HOUR,

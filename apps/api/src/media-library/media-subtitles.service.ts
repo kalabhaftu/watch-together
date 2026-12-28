@@ -175,7 +175,7 @@ export class MediaSubtitlesService {
   }
 
   async remove(ownerId: string, assetId: string, subtitleId: string): Promise<{ deleted: true }> {
-    this.rateLimiter.consume('media-subtitle-delete', ownerId, SUBTITLE_WRITES_PER_HOUR, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('media-subtitle-delete', ownerId, SUBTITLE_WRITES_PER_HOUR, 60 * 60 * 1_000);
     return this.database.db.transaction(async (tx) => {
       const [owner] = await tx
         .select({ id: users.id, deletedAt: users.deletedAt })

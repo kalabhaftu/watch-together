@@ -1,5 +1,9 @@
 # Progress
 
+**Shared API rate limits**
+
+The remaining administrative, media, notification, screening and history limits now use Redis when configured, with a bounded local fallback when it is absent. API typecheck and build passed. Multi-instance behavior remains unverified. See [ADR 0211](decisions/0211-shared-api-rate-limits.md).
+
 **Platform CI builds**
 
 Path-filtered Web/API, Windows desktop, Android and container build workflows are in source. Security checks cover pnpm advisories and Git history secrets. GitHub execution remains unverified. See [CI](CI.md) and [ADR 0210](decisions/0210-platform-ci-builds.md).

@@ -17,7 +17,7 @@ export class AuthRateLimiter implements OnModuleDestroy {
 
   async consumeShared(scope: string, address: string, limit: number, windowMs: number): Promise<void> {
     const identity = authLimitIdentity(scope, address);
-    if (!this.shared) { this.consume(scope, identity, limit, windowMs); return; }
+    if (!this.shared) { this.consumeLocal(scope, identity, limit, windowMs); return; }
     let allowed: boolean;
     try {
       allowed = await this.shared.consume(scope, identity, limit, windowMs, MAX_TRACKED_BUCKETS);
@@ -42,7 +42,7 @@ export class AuthRateLimiter implements OnModuleDestroy {
 
   onModuleDestroy() { this.shared?.close(); }
 
-  consume(scope: string, address: string, limit: number, windowMs: number): void {
+  private consumeLocal(scope: string, address: string, limit: number, windowMs: number): void {
     const now = Date.now();
     const key = `${scope}:${address}`;
     const existing = this.buckets.get(key);

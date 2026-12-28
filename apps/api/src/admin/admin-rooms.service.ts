@@ -26,7 +26,7 @@ export class AdminRoomsService {
 
   async list(actorId: string, search: string): Promise<AdminRoomList> {
     this.access.assertAllowedId(actorId);
-    this.limiter.consume('admin-room-search', actorId, 60, 60_000);
+    await this.limiter.consumeShared('admin-room-search', actorId, 60, 60_000);
     return this.database.db.transaction(async (tx) => {
       await this.access.lockEligibleAccount(tx, actorId);
       const items = await this.roomRows(tx, sql`starts_with(lower(${rooms.name}), lower(${search}))`);
@@ -36,7 +36,7 @@ export class AdminRoomsService {
 
   async setSuspension(actorId: string, roomId: string, input: AdminRoomSuspensionInput): Promise<AdminRoom> {
     this.access.assertAllowedId(actorId);
-    this.limiter.consume('admin-room-suspension', actorId, 30, 3_600_000);
+    await this.limiter.consumeShared('admin-room-suspension', actorId, 30, 3_600_000);
     return this.database.db.transaction(async (tx) => {
       // Join paths take the same room lock before checking the platform state.
       const [room] = await tx.select({ id: rooms.id }).from(rooms).where(eq(rooms.id, roomId)).for('update').limit(1);

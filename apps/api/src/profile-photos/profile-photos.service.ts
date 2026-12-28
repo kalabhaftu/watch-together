@@ -80,7 +80,7 @@ export class ProfilePhotosService {
   }
 
   async remove(userId: string): Promise<{ removed: true }> {
-    this.rateLimiter.consume('profile-photo-mutation', userId, PROFILE_PHOTO_MUTATIONS_PER_HOUR, 60 * 60 * 1_000);
+    await this.rateLimiter.consumeShared('profile-photo-mutation', userId, PROFILE_PHOTO_MUTATIONS_PER_HOUR, 60 * 60 * 1_000);
     const storageKey = await this.database.db.transaction(async (tx) => {
       const [account] = await tx
         .select({ isGuest: users.isGuest, emailVerifiedAt: users.emailVerifiedAt, deletedAt: users.deletedAt })

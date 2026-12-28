@@ -17,7 +17,7 @@ export class AdminUsersService {
 
   async search(actorId: string, prefix: string): Promise<AdminUserList> {
     this.access.assertAllowedId(actorId);
-    this.limiter.consume('admin-user-search', actorId, 60, 60_000);
+    await this.limiter.consumeShared('admin-user-search', actorId, 60, 60_000);
     return this.database.db.transaction(async (tx) => {
       await this.access.lockEligibleAccount(tx, actorId);
       const rows = await tx.select({
@@ -37,7 +37,7 @@ export class AdminUsersService {
   async revokeSessions(actorId: string, targetId: string, reason: string): Promise<AdminUserRevokeResult> {
     this.access.assertAllowedId(actorId);
     if (actorId.toLowerCase() === targetId) throw new BadRequestException('You cannot revoke your own sessions here.');
-    this.limiter.consume('admin-user-session-revoke', actorId, 10, 60_000);
+    await this.limiter.consumeShared('admin-user-session-revoke', actorId, 10, 60_000);
     return this.database.db.transaction(async (tx) => {
       // Lock both accounts in a stable order to avoid deadlocks across administrators and logins.
       const locked = await tx.select({ id: users.id }).from(users)
