@@ -1,5 +1,7 @@
 # Feature matrix
 
+**API versioning:** Public routes support `/v1` and legacy paths. The OpenAPI document advertises both. Client migration remains open. See [ADR 0215](decisions/0215-versioned-api-boundary.md).
+
 **Message API documentation:** Room and direct-message schemas are included in the generated OpenAPI document. Build and typecheck passed. See [ADR 0214](decisions/0214-message-api-schemas.md).
 
 **Web asset budgets:** CI checks gzipped static assets against route budgets. Local artifact checks passed. Browser performance remains unmeasured. See [performance](PERFORMANCE.md).

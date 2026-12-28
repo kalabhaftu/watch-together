@@ -1,5 +1,9 @@
 # Remaining work
 
+**Versioned client transports**
+
+Migrate existing clients and verify proxy forwarding for `/v1`. Legacy routes remain available. See [ADR 0215](decisions/0215-versioned-api-boundary.md).
+
 **Android camera capture quality**
 
 Capture targets and account defaults are in source. Verify actual camera dimensions, switching and network changes during a call.

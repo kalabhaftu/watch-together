@@ -1,12 +1,17 @@
+import type { IncomingMessage } from 'node:http';
 import 'reflect-metadata';
 import { NestFactory } from '@nestjs/core';
 import { FastifyAdapter, type NestFastifyApplication } from '@nestjs/platform-fastify';
 import { MEDIA_UPLOAD_PART_BYTES } from '../../../packages/contracts/media-library.js';
 import { AppModule } from './app.module.js';
+import { rewriteVersionedApiUrl } from './api-version-url.js';
 import { HttpMetricsService } from './observability/http-metrics.service.js';
 
 export async function createApp(): Promise<NestFastifyApplication> {
-  const adapter = new FastifyAdapter({ bodyLimit: MEDIA_UPLOAD_PART_BYTES });
+  const adapter = new FastifyAdapter({
+    bodyLimit: MEDIA_UPLOAD_PART_BYTES,
+    rewriteUrl: (request: IncomingMessage) => rewriteVersionedApiUrl(request.url ?? '/'),
+  });
   adapter.getInstance().addContentTypeParser(
     'application/octet-stream',
     (request, payload, done) => done(null, payload),

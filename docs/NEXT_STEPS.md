@@ -1,5 +1,9 @@
 # Next steps
 
+**Versioned client transports**
+
+Move clients to `/v1` in coordinated releases after the API and proxies support the prefix. See [ADR 0215](decisions/0215-versioned-api-boundary.md).
+
 **Android camera capture quality**
 
 Verify account defaults, automatic profile changes and manual overrides with a live call on an unlocked device.

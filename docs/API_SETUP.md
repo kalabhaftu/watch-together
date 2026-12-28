@@ -1,5 +1,9 @@
 # API setup
 
+## API versions
+
+Public application endpoints are available under `/v1`. Existing unversioned routes remain available for compatibility. Internal service routes are not exposed under the version prefix. Configure reverse proxies to forward the prefix to the API. See [ADR 0215](decisions/0215-versioned-api-boundary.md).
+
 ## OpenAPI
 
 The API serves its generated OpenAPI document at `GET /openapi.json`. Route coverage comes from Nest metadata. Some request, response and query schemas are still partial. See [ADR 0209](decisions/0209-generated-openapi.md).

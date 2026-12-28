@@ -1,5 +1,9 @@
 # Progress
 
+**Versioned API boundary**
+
+Public API routes are available under `/v1` alongside existing routes. Internal routes remain unversioned. Build and typecheck passed. Client migration and proxy forwarding remain unverified. See [ADR 0215](decisions/0215-versioned-api-boundary.md).
+
 **Android camera capture quality**
 
 Room calls now follow the account media setting for camera capture, with automatic network estimates and per-room overrides. Offline assembly, unit checks and lint passed with no errors. The APK installed on the Tecno. Live camera behavior remains unverified.

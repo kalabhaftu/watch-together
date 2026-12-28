@@ -4,6 +4,7 @@ import {
 } from '@nestjs/common/constants.js';
 import { DiscoveryService, MetadataScanner } from '@nestjs/core';
 import { DEV_SESSION_COOKIE, PROD_SESSION_COOKIE } from '../auth/auth.constants.js';
+import { API_VERSION_PREFIX } from '../api-version-url.js';
 import { operationContracts } from './openapi-operation-contracts.js';
 
 const methods = new Map<RequestMethod, string>([
@@ -121,6 +122,10 @@ export class OpenApiDocumentService {
         version: '0.0.0',
         description: 'Routes are discovered from Nest controllers. Schemas are incremental; runtime validation remains authoritative. Internal service routes are excluded.',
       },
+      servers: [
+        { url: API_VERSION_PREFIX, description: 'Version 1' },
+        { url: '/', description: 'Legacy unversioned routes' },
+      ],
       paths: Object.fromEntries(Object.entries(routes).sort(([a], [b]) => a.localeCompare(b))),
       components: {
         securitySchemes: {
