@@ -245,3 +245,8 @@
 .youtube-player-browse .queue-import-tabs button { display:inline-flex; align-items:center; gap:7px; }
 .youtube-player-browse .youtube-player-search { display:flex; gap:8px; }
 .youtube-player-browse .youtube-player-search input { flex:1; min-width:0; }
+
+.video-buffering-indicator { position:absolute; z-index:4; top:50%; left:50%; transform:translate(-50%, -50%); padding:8px 12px; border-radius:var(--watch-radius-medium); background:rgba(8,8,8,.82); color:#fff; font-size:var(--watch-font-small); pointer-events:none; }
+.video-diagnostics { display:grid; grid-template-columns:1fr auto; gap:6px 12px; margin:10px 12px; font-size:var(--watch-font-small); }
+.video-diagnostics dt { color:var(--watch-color-text-secondary); }
+.video-diagnostics dd { margin:0; text-align:right; color:var(--watch-color-text-primary); }

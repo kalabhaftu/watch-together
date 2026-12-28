@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web video diagnostics**
+
+Local HTML video playback shows a delayed buffering indicator and offers decoded dimensions, duration, buffered time, playback speed and frame counts in player settings. Web typecheck, production build and asset budgets passed. Browser behavior remains unverified. See [ADR 0224](decisions/0224-web-video-diagnostics.md).
+
 **Realtime handshake limits**
 
 Socket.IO now bounds Engine.IO connections before upgrade and times out incomplete namespace connections after 10 seconds. API typecheck and build passed. Runtime behavior remains unverified. See [ADR 0222](decisions/0222-room-socket-io.md).

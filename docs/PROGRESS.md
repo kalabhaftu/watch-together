@@ -1,5 +1,9 @@
 # Progress
 
+**Web video diagnostics**
+
+Local HTML video playback shows a delayed buffering indicator and offers decoded dimensions, duration, buffered time, playback speed and frame counts in player settings. Web typecheck, production build and asset budgets passed. Browser behavior remains unverified. See [ADR 0224](decisions/0224-web-video-diagnostics.md).
+
 **Android guest room guide**
 
 Invited guests now see the same two-step room guide as Web after room access loads. They can skip it or replay it from the guest room. Offline assembly, unit checks and lint passed with 0 errors, and the APK installed on the Tecno. The device was locked, so guide interaction remains unverified.

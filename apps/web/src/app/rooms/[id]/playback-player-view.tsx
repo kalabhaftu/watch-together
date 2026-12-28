@@ -1,4 +1,7 @@
 'use client';
+
+import { VideoBufferingIndicator } from '../../media-playback/video-buffering-indicator';
+import { VideoDiagnosticsPanel } from '../../media-playback/video-diagnostics-panel';
 import { PlaybackSpeedMenu } from './playback-speed-menu';
 import { PlayerVolume } from './player-volume';
 import {
@@ -310,6 +313,9 @@ export function PlaybackPlayerView({
         data-youtube={isYouTubePlayback}
       >
         <div className="video-frame">
+          {localVideoVolumeEnabled && mediaUrl && playback ? (
+            <VideoBufferingIndicator videoRef={videoRef} sourceKey={playbackSourceKey(playback.source)} />
+          ) : null}
           {playback?.source.kind === 'local-file' && (localSourceLoaded || usingHostPlayback) ? (
             <span className="playback-source-status" role="status" aria-live="polite">
               <span className="badge-dot" aria-hidden="true" />
@@ -615,6 +621,9 @@ export function PlaybackPlayerView({
             {viewerControls}
             <span className={connection === 'connected' ? 'visually-hidden' : `sync-state sync-${connection}`}
               role="status">{connectionLabel}</span>
+            {settingsOpen && localVideoVolumeEnabled && mediaUrl && playback ? (
+              <VideoDiagnosticsPanel videoRef={videoRef} sourceKey={playbackSourceKey(playback.source)} />
+            ) : null}
             <PlaybackDuckingSetting
               enabled={ducking.enabled}
               available={localVideoVolumeEnabled || youtubePlayerReady}
