@@ -312,7 +312,13 @@ export function proxyNekoWebSocket(
     socket.on('error', teardown);
     socket.on('close', teardown);
     socket.on('end', teardown);
-    if (!responseAcceptsUpgrade(response, accept) || clientSocket.destroyed || closed) {
+    // Revocation or a timeout can finish the handshake before this event arrives.
+    // The upgraded socket is no longer owned by the HTTP request in that case.
+    if (closed) {
+      socket.destroy();
+      return;
+    }
+    if (!responseAcceptsUpgrade(response, accept) || clientSocket.destroyed) {
       rejectHandshake(502);
       return;
     }
