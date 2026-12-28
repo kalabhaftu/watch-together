@@ -23,9 +23,14 @@ pub(crate) async fn desktop_open_room_media_playback(
     let generation = state.private_playback.begin()?;
     let config = current_config(&state)?;
     ensure_active_account(&config, &account_id).await?;
-    // The API verifies room membership and the live share before returning even one byte.
-    let (content_type, size) = request_room_playback_info(&config, &room_id, &asset_id).await?;
+    // The HLS endpoint verifies membership and the live share. Non-native shares
+    // have no original playback endpoint, so retain only the HLS capability.
     let has_hls = hls::available(&config, Some(&room_id), &asset_id).await?;
+    let (content_type, size) = match request_room_playback_info(&config, &room_id, &asset_id).await {
+        Ok((content_type, size)) => (Some(content_type), size),
+        Err(error) if has_hls && error.status == Some(404) => (None, 0),
+        Err(error) => return Err(error),
+    };
     ensure_active_account(&config, &account_id).await?;
     let capability = new_capability()?;
     state.private_playback.install(
@@ -35,10 +40,10 @@ pub(crate) async fn desktop_open_room_media_playback(
             account_id,
             asset_id,
             room_id: Some(room_id),
-            content_type: Some(content_type),
+            content_type,
             size,
             has_hls,
         },
     )?;
-    Ok(PlaybackAccess::new(capability, has_hls, true))
+    Ok(PlaybackAccess::new(capability, has_hls, content_type.is_some()))
 }

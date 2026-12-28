@@ -1,5 +1,6 @@
 import type { ApiSchema, OperationContract } from './openapi-operation-contracts.js';
 import { dataSaverModes, youtubeControlsModes } from '../../../../packages/contracts/account-settings.js';
+import { accountExportContracts } from './openapi-account-export-contracts.js';
 
 const object = (properties: Record<string, ApiSchema>, required = Object.keys(properties)): ApiSchema =>
   ({ type: 'object', properties, required, additionalProperties: false });
@@ -27,6 +28,7 @@ const emailResponse = (urlField: string): ApiSchema => object({
 }, ['message']);
 
 export const identityContracts: Record<string, OperationContract> = {
+  ...accountExportContracts,
   'AccountDeletionController.deleteAccount': { body: object({
     currentPassword: { ...text(1024), format: 'password', writeOnly: true }, confirmation: { type: 'string', enum: ['DELETE'] },
   }) },
@@ -46,9 +48,6 @@ export const identityContracts: Record<string, OperationContract> = {
   'ProfilePhotosController.get': { response: binary, responseMediaType: 'image/png' },
   'AccountDiscoveryPrivacyController.read': { response: discoveryPrivacyResponse },
   'AccountDiscoveryPrivacyController.update': { body: discoveryPrivacy, response: discoveryPrivacyResponse },
-  'AccountExportController.downloadV10': {
-    description: 'Complete version 10 account export, including username discovery privacy. The export is private and is never cached.',
-  },
   'AuthController.register': { response: emailResponse('verificationUrl') },
   'AuthController.resendVerification': { response: emailResponse('verificationUrl') },
   'AuthController.requestPasswordReset': { response: emailResponse('resetUrl') },

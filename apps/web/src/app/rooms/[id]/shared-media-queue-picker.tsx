@@ -8,6 +8,7 @@ import { browserPlaybackMediaType } from '../../../../../../packages/contracts/m
 import type { QueueItem } from '../../playback-contracts';
 import { MediaLibraryError, loadMediaLibrary } from '../../media-library/media-library-client';
 import type { MediaAsset } from '../../media-library/media-library-contract';
+import { useRoomShareProcessing } from '../../media-library/use-room-share-processing';
 import { RoomRequestError } from '../../room-request';
 import { queueRoomMediaAsset } from './room-media-client';
 import { useAutoDismiss } from './use-auto-dismiss';
@@ -44,6 +45,10 @@ export function SharedMediaQueuePicker({ roomId, active, isOwner, busy, queueMod
   useAutoDismiss(state === 'error' ? null : message, () => setMessage(''), 8_000);
   const [adding, setAdding] = useState<{ id: string; action: QueueAction } | null>(null);
   const requestInFlightRef = useRef(false);
+  const processing = useRoomShareProcessing(active
+    ? items.filter((item) => !browserPlaybackMediaType(item.fileName)).map((item) => item.id)
+    : []);
+  const refreshProcessing = processing.refresh;
 
   const load = useCallback(async () => {
     if (requestInFlightRef.current) return;
@@ -52,7 +57,8 @@ export function SharedMediaQueuePicker({ roomId, active, isOwner, busy, queueMod
     setMessage('');
     try {
       const assets = await loadMediaLibrary();
-      setItems(assets.filter((asset) => browserPlaybackMediaType(asset.fileName) !== null));
+      setItems(assets);
+      refreshProcessing();
       setState('ready');
     } catch (error) {
       setMessage(errorText(error));
@@ -60,7 +66,7 @@ export function SharedMediaQueuePicker({ roomId, active, isOwner, busy, queueMod
     } finally {
       requestInFlightRef.current = false;
     }
-  }, []);
+  }, [refreshProcessing]);
 
   useEffect(() => {
     if (active && state === 'idle') void load();
@@ -81,6 +87,9 @@ export function SharedMediaQueuePicker({ roomId, active, isOwner, busy, queueMod
   }, [adding, busy, onAdded, roomId]);
 
   if (!isOwner) return null;
+
+  const playableItems = items.filter((item) => browserPlaybackMediaType(item.fileName) || processing.states[item.id] === 'ready');
+  const checking = Object.values(processing.states).some((state) => state === 'checking' || state === 'processing');
 
   return (
     <section className={styles.picker} aria-labelledby={`shared-media-title-${roomId}`}>
@@ -110,7 +119,11 @@ export function SharedMediaQueuePicker({ roomId, active, isOwner, busy, queueMod
         </div>
       ) : null}
 
-      {state === 'ready' && items.length === 0 ? (
+      {state === 'ready' && checking ? (
+        <p className={styles.status} role="status">Checking or preparing processed uploads…</p>
+      ) : null}
+
+      {state === 'ready' && playableItems.length === 0 && !checking ? (
         <div className={styles.empty}>
           <p>No playable uploads yet.</p>
           <Link className="button-secondary" href="/media-library">
@@ -119,9 +132,9 @@ export function SharedMediaQueuePicker({ roomId, active, isOwner, busy, queueMod
         </div>
       ) : null}
 
-      {state === 'ready' && items.length > 0 ? (
+      {state === 'ready' && playableItems.length > 0 ? (
         <ul className={styles.list}>
-          {items.map((item) => {
+          {playableItems.map((item) => {
             const itemAction = adding?.id === item.id ? adding.action : null;
             return (
               <li className={styles.row} key={item.id}>

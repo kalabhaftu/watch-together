@@ -1,7 +1,25 @@
-import { and, eq } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { roomMediaAssetIdFromPlaybackUrl, roomMediaHlsMasterPath } from '../../../../packages/contracts/room-media.js';
 import type { ApplicationDatabase } from '../database/database.service.js';
-import { mediaAssetRenditions, mediaProcessingJobs, roomMediaShares, roomQueueItems } from '../database/schema.js';
+import { mediaAssetRenditions, mediaAssets, mediaProcessingJobs, roomMediaShares, roomQueueItems, users } from '../database/schema.js';
+
+/** Non-native originals can be shared only after a compatible rendition is ready. */
+export async function hasReadyRoomMediaRendition(
+  query: Pick<ApplicationDatabase, 'select'>, assetId: string, ownerId: string,
+): Promise<boolean> {
+  const [row] = await query.select({ profile: mediaAssetRenditions.profile })
+    .from(mediaAssetRenditions)
+    .innerJoin(mediaProcessingJobs, and(
+      eq(mediaProcessingJobs.assetId, mediaAssetRenditions.assetId),
+      eq(mediaProcessingJobs.ownerId, mediaAssetRenditions.ownerId), eq(mediaProcessingJobs.state, 'ready'),
+    ))
+    .where(and(
+      eq(mediaAssetRenditions.assetId, assetId), eq(mediaAssetRenditions.ownerId, ownerId),
+      eq(mediaAssetRenditions.videoCodec, 'h264'),
+    ))
+    .limit(1);
+  return !!row;
+}
 
 /** Resolve ready renditions for queue items without changing an active playback source. */
 export async function readyRoomMediaQueueItems(
@@ -16,7 +34,12 @@ export async function readyRoomMediaQueueItems(
       eq(roomQueueItems.roomId, roomMediaShares.roomId),
       eq(roomQueueItems.id, roomMediaShares.queueItemId),
     ))
-    .innerJoin(mediaAssetRenditions, eq(mediaAssetRenditions.assetId, roomMediaShares.assetId))
+    .innerJoin(mediaAssets, eq(mediaAssets.id, roomMediaShares.assetId))
+    .innerJoin(users, and(eq(users.id, mediaAssets.ownerId), isNull(users.deletedAt)))
+    .innerJoin(mediaAssetRenditions, and(
+      eq(mediaAssetRenditions.assetId, roomMediaShares.assetId),
+      eq(mediaAssetRenditions.ownerId, mediaAssets.ownerId), eq(mediaAssetRenditions.videoCodec, 'h264'),
+    ))
     .innerJoin(mediaProcessingJobs, and(
       eq(mediaProcessingJobs.assetId, roomMediaShares.assetId),
       eq(mediaProcessingJobs.ownerId, mediaAssetRenditions.ownerId),

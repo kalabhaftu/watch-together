@@ -11,3 +11,11 @@ export function isRoomMediaPlaybackUrl(value: string): boolean {
 export function roomMediaAssetIdForQueueUrl(value: string, roomId: string): string | null {
   return roomMediaAssetIdFromPlaybackUrl(value, roomId);
 }
+
+export function isRoomMediaHlsMasterUrl(value: string): boolean {
+  try {
+    return new URL(value).pathname.toLowerCase().endsWith('/hls/master.m3u8');
+  } catch {
+    return false;
+  }
+}

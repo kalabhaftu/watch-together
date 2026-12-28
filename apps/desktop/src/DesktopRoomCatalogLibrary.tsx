@@ -1,7 +1,6 @@
 import { useEffect, useState } from 'react';
 import { downloadDesktopMediaAsset, loadDesktopMediaLibrary } from './desktop-media-library-client';
 import type { MediaAsset } from './desktop-media-library-contracts';
-import { browserPlaybackMediaType } from '../../../packages/contracts/media-library';
 
 type Props = {
   accountId: string; busy: boolean; onShare(assetId: string): Promise<boolean>; onChooseFile(): void;
@@ -56,17 +55,17 @@ function RoomCatalogLibraryForAccount({ accountId, busy, onShare, onChooseFile }
   }
   return <section className="desktop-catalog-library">
     <h3>My media library</h3>
-    <p>Share a playable video with this room, or download a copy to this device.</p>
+    <p>Share a playable video with this room, or download a copy to this device. MOV, M4V and MKV require a ready adaptive version.</p>
     {error && <p role="alert">{error}</p>}
     {shareMessage && <p role="status">{shareMessage}</p>}
     {!items && !error && <p role="status">Loading your library…</p>}
     {items?.length === 0 && <p role="status">Your library is empty.</p>}
     {items && <ul>{items.map((item) => <li key={item.id}>
       <span>{item.fileName}</span>
-      {browserPlaybackMediaType(item.fileName) && <button className="primary-button" type="button"
+      <button className="primary-button" type="button"
         disabled={busy || sharing !== null || downloading !== null} onClick={() => void share(item)}>
         {sharing === item.id ? 'Adding…' : 'Add to room queue'}
-      </button>}
+      </button>
       <button className="secondary-button" type="button" disabled={downloading !== null || sharing !== null} onClick={() => void download(item)}>
         {downloading === item.id ? `Downloading ${progress ?? 0}%` : 'Download'}
       </button>

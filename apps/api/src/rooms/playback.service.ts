@@ -28,7 +28,7 @@ import { assertPlaybackOwner, lockRoomForPlayback } from './playback-room-access
 import { assertPlaybackCommandAllowed } from './room-playback-permissions-access.js';
 import { readPlayback } from './playback-query.js';
 import { readQueueState } from './room-queue-data.js';
-import { isRoomMediaPlaybackUrl, roomMediaAssetIdForQueueUrl } from './room-media-url.js';
+import { isRoomMediaHlsMasterUrl, isRoomMediaPlaybackUrl, roomMediaAssetIdForQueueUrl } from './room-media-url.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
 import { playbackPositionAt } from './playback-position.js';
 import { lockRoomForGuestPlayback } from './room-guest-playback-access.js';
@@ -378,7 +378,14 @@ export class PlaybackService {
       }
       // Select the rendition once. Later processing changes must not alter the
       // source of an active playback revision or invalidate device consent.
-      selectedSourceUrl = (await readyRoomMediaQueueItems(tx, roomId, nextItem.id)).get(nextItem.id) ?? nextItem.sourceUrl;
+      const readySource = (await readyRoomMediaQueueItems(tx, roomId, nextItem.id)).get(nextItem.id);
+      if (!readySource && roomMediaAssetIdForQueueUrl(nextItem.sourceUrl, roomId) && isRoomMediaHlsMasterUrl(nextItem.sourceUrl)) {
+        throw new ConflictException({
+          code: 'QUEUE_ITEM_NOT_PLAYABLE',
+          message: 'This private HLS rendition is no longer available. Remove it before continuing playback.',
+        });
+      }
+      selectedSourceUrl = readySource ?? nextItem.sourceUrl;
     }
 
     const revision = nextRevision(current?.revision ?? 0);

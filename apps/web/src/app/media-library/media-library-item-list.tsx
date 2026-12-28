@@ -12,6 +12,7 @@ import { MediaAssetSubtitleManager } from './media-asset-subtitle-manager';
 import { MediaAssetThumbnail } from './media-asset-thumbnail';
 import { MediaProcessingStatus } from './media-processing-status';
 import { MediaAssetDeletionSchedule } from './media-asset-deletion-schedule';
+import { useRoomShareProcessing } from './use-room-share-processing';
 
 type UploadListProps = {
   uploads: MediaUploadSession[];
@@ -111,6 +112,10 @@ type AssetListProps = {
 
 export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }: AssetListProps) {
   const [queueTarget, setQueueTarget] = useState<QueueTarget | null>(null);
+  const [shareMenuAssetId, setShareMenuAssetId] = useState<string | null>(null);
+  const processing = useRoomShareProcessing(shareMenuAssetId &&
+    items.some((item) => item.id === shareMenuAssetId && !browserPlaybackMediaType(item.fileName))
+    ? [shareMenuAssetId] : []);
   const [search, setSearch] = useState('');
   const query = search.trim().toLowerCase();
   const filteredItems = query ? items.filter((item) => item.fileName.toLowerCase().includes(query)) : items;
@@ -151,6 +156,7 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
             <ul className={styles.list}>
               {filteredItems.map((item) => {
                 const playable = Boolean(browserPlaybackMediaType(item.fileName));
+                const shareable = playable || processing.states[item.id] === 'ready';
                 return (
                   <li className={styles.listItem} key={item.id}>
                     <MediaAssetThumbnail assetId={item.id} fileName={item.fileName} available={item.thumbnailAvailable} />
@@ -174,12 +180,15 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
                       >
                         {playable ? 'Play' : 'Open player'}
                       </Link>
-                      <details className={styles.assetMore}>
+                      <details className={styles.assetMore} onToggle={(event) => {
+                        if (event.currentTarget.open && !playable) setShareMenuAssetId(item.id);
+                        else if (!event.currentTarget.open) setShareMenuAssetId((current) => current === item.id ? null : current);
+                      }}>
                         <summary aria-label={`More actions for ${item.fileName}`} title="More actions">
                           <HugeiconsIcon icon={MoreHorizontalIcon} size={20} aria-hidden />
                         </summary>
                         <div className={styles.assetMoreMenu}>
-                          {playable ? (
+                          {shareable ? (
                             <>
                               <button
                                 className={styles.menuAction}
@@ -194,6 +203,13 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
                               </button>
                               <MediaAssetSubtitleManager asset={item} onLibraryChanged={onLibraryChanged} />
                             </>
+                          ) : null}
+                          {!playable && !shareable && shareMenuAssetId === item.id ? (
+                            <span className={styles.itemCopy} role="status">
+                              {processing.states[item.id] === 'processing' ? 'Preparing video for room sharing…'
+                                : processing.states[item.id] === 'unavailable' ? 'Room sharing requires a ready playback version.'
+                                  : 'Checking room sharing availability…'}
+                            </span>
                           ) : null}
                           <a
                             className={styles.menuAction}

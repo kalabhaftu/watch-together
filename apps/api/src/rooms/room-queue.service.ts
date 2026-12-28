@@ -1,7 +1,7 @@
 import { BadRequestException, ConflictException, Injectable, NotFoundException, UnsupportedMediaTypeException } from '@nestjs/common';
 import { and, asc, eq, sql } from 'drizzle-orm';
 import { browserPlaybackMediaType } from '../../../../packages/contracts/media-library.js';
-import { roomMediaPlaybackPath } from '../../../../packages/contracts/room-media.js';
+import { roomMediaHlsMasterPath, roomMediaPlaybackPath } from '../../../../packages/contracts/room-media.js';
 import { readLocalFileQueueReference } from '../../../../packages/contracts/room-playback.js';
 import type { RoomQueueMoveDirection } from '../../../../packages/contracts/room-queue-move.js';
 import { DatabaseService } from '../database/database.service.js';
@@ -25,6 +25,7 @@ import { appendRoomQueueItem } from './room-queue-append.js';
 import { RoomLiveKitParticipantService } from './room-livekit-participant.service.js';
 import { playbackPositionAt } from './playback-position.js';
 import { recordRoomPlaybackActivity } from './room-playback-activity-writer.js';
+import { hasReadyRoomMediaRendition } from './room-media-playback-source.js';
 
 @Injectable()
 export class RoomQueueService {
@@ -74,8 +75,9 @@ export class RoomQueueService {
         .for('update')
         .limit(1);
       if (!asset) throw new NotFoundException('Media library item not found.');
-      if (!browserPlaybackMediaType(asset.fileName)) {
-        throw new UnsupportedMediaTypeException('Only MP4 and WebM media can be shared for browser playback.');
+      const nativePlayback = browserPlaybackMediaType(asset.fileName) !== null;
+      if (!nativePlayback && !await hasReadyRoomMediaRendition(tx, assetId, userId)) {
+        throw new UnsupportedMediaTypeException('Wait for compatible HLS processing before sharing this video.');
       }
 
       const [count] = await tx
@@ -86,7 +88,9 @@ export class RoomQueueService {
         throw new ConflictException({ code: 'QUEUE_LIMIT_REACHED', message: 'The room queue is full.' });
       }
 
-      const playbackUrl = new URL(roomMediaPlaybackPath(roomId, assetId), origin);
+      const playbackUrl = new URL(nativePlayback
+        ? roomMediaPlaybackPath(roomId, assetId)
+        : roomMediaHlsMasterPath(roomId, assetId), origin);
       const sourceUrl = validatePlayableSourceUrl(playbackUrl.toString());
       const baseTitle = asset.fileName.replace(/\.[^.]+$/, '').trim();
       const titleValue = Array.from(baseTitle || asset.fileName).slice(0, 120).join('');

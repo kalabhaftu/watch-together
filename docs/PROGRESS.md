@@ -1,5 +1,9 @@
 # Progress
 
+**Processed room media and export contracts**
+
+Web and desktop can share processed MOV, M4V and MKV videos through authenticated HLS when a compatible rendition is ready. The API checks ownership and readiness, and refuses queue playback if an HLS-only share loses its rendition. OpenAPI now describes account exports v2-v10. API, Web and desktop TypeScript and offline desktop Cargo checks passed. Live playback and export responses remain unverified.
+
 **VPS shared-browser startup**
 
 The staged supervisor removes the unpacked startup helper introduced in ADR 0263. The deployed worker again installs both required managed extensions and passes the public start, signaling and stop smoke. Browser media and effective filtering still need a live check. WatchParty's prestarted worker pool is a separate approach to reducing cold-start latency.

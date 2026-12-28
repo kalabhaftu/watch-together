@@ -11,7 +11,7 @@ export function useDesktopRoomMediaPlayback(roomId: string, sourceUrl: string | 
   const [originalCapability, setOriginalCapability] = useState<string | null>(null);
   const current = access?.assetId === assetId && access.roomId === roomId && access.accountId === accountId ? access.value : null;
   const fallbackToOriginal = useCallback(() => {
-    if (!current?.hlsUrl || originalCapability === current.capability) return false;
+    if (!current?.hlsUrl || !current.originalAvailable || originalCapability === current.capability) return false;
     setOriginalCapability(current.capability);
     return true;
   }, [current, originalCapability]);
@@ -35,7 +35,8 @@ export function useDesktopRoomMediaPlayback(roomId: string, sourceUrl: string | 
     };
   }, [roomId, assetId, accountId, revision]);
 
-  const url = current ? (originalCapability === current.capability ? current.url : current.hlsUrl ?? current.url) : null;
+  const url = current ? (originalCapability === current.capability && current.originalAvailable
+    ? current.url : current.hlsUrl ?? (current.originalAvailable ? current.url : null)) : null;
   return { isRoomMedia: Boolean(assetId), access: current, url, fallbackToOriginal, error, retry: () => setRevision((value) => value + 1), subtitles };
 }
 

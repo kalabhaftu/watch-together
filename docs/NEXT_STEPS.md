@@ -1,5 +1,9 @@
 # Next steps
 
+**Processed room media and export contracts**
+
+When runtime verification is scheduled, check HLS-only room sharing and rendition removal across Web and desktop. Validate versioned export responses against the published schemas.
+
 **Desktop room recovery and private playback**
 
 When runtime verification is scheduled, check room event reconnects, queue moves, presence lease cleanup and privacy, and private-library HLS in the native client.

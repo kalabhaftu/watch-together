@@ -1,12 +1,16 @@
 # Remaining work
 
+**Processed room media and export contracts**
+
+Live HLS-only room sharing, rendition loss and native playback remain unverified. OpenAPI cross-field and aggregate export limits remain enforced by runtime validators.
+
 **Desktop room recovery and private playback**
 
 Native realtime recovery, presence lease cleanup, queue moves and processed private-library HLS remain unverified at runtime.
 
 **OpenAPI coverage**
 
-Historical account-export response schemas and any remaining partial operations still need detailed coverage. Runtime behavior is not verified by schema compilation.
+Other partial operations still need detailed coverage. Account-export schemas are now described for v2-v10. Runtime behavior is not verified by schema compilation.
 
 **Android chat, playback and watchlist parity**
 

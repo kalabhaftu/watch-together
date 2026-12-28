@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Processed room media and export contracts**
+
+Web and desktop room sharing supports ready processed non-native videos through authenticated HLS. The API enforces ownership and rendition availability. OpenAPI includes versioned account-export response schemas. API, Web and desktop TypeScript and offline Cargo checks passed. Runtime behavior remains unverified.
+
 **Desktop room recovery and private playback**
 
 Desktop supports queue endpoint moves, authenticated room presence, realtime playback and queue invalidations with polling fallback, processed private-library HLS, and reaction recovery. Desktop and Web TypeScript and offline desktop Cargo checks passed. Native runtime behavior remains unverified.
