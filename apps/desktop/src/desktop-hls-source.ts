@@ -20,7 +20,7 @@ export function privateHlsAudioSources(masterUrl: string, tracks: readonly { id:
       if (url.protocol !== master.protocol || url.host !== master.host || url.username || url.password ||
         url.search || url.hash || !url.pathname.startsWith(prefix)) continue;
       const path = url.pathname.slice(prefix.length);
-      const match = /^(?:240p|480p|720p|1080p)\/audio_([0-3])\.m3u8$/u.exec(path);
+      const match = /^(?:144p|240p|360p|480p|720p|1080p)\/audio_([0-3])\.m3u8$/u.exec(path);
       if (match && Number(match[1]) === track.id) sources.set(track.id, url.href);
     }
   } catch { /* Malformed or external sources do not support this mode. */ }

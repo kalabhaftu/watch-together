@@ -35,7 +35,7 @@ export type MediaProcessingMetadata = {
   audioBitrateBps: number | null;
 };
 
-export const MEDIA_RENDITION_PROFILES = ['240p', '480p', '720p', '1080p'] as const;
+export const MEDIA_RENDITION_PROFILES = ['144p', '240p', '360p', '480p', '720p', '1080p'] as const;
 export type MediaRenditionProfile = (typeof MEDIA_RENDITION_PROFILES)[number];
 export const MAX_MEDIA_RENDITION_OUTPUT_BYTES = 2 * 1024 * 1024 * 1024;
 export const MAX_MEDIA_THUMBNAIL_BYTES = 1024 * 1024;
@@ -203,7 +203,8 @@ function isRendition(value: unknown): value is MediaProcessingRendition {
   }
   if (Object.hasOwn(value, 'audioTracks') && (value.audioCodec !== 'aac' || !isMediaProcessingAudioTracks(value.audioTracks))) return false;
   const profileHeight = Number(value.profile.slice(0, -1));
-  const profileWidth = profileHeight === 240 ? 426 : profileHeight === 480 ? 854 : profileHeight === 720 ? 1_280 : 1_920;
+  const profileWidth = profileHeight === 144 ? 256 : profileHeight === 240 ? 426 : profileHeight === 360 ? 640 :
+    profileHeight === 480 ? 854 : profileHeight === 720 ? 1_280 : 1_920;
   return Number.isSafeInteger(value.width) && (value.width as number) >= 2 && (value.width as number) <= profileWidth &&
     (value.width as number) % 2 === 0 && Number.isSafeInteger(value.height) &&
     (value.height as number) >= 2 && (value.height as number) <= profileHeight && (value.height as number) % 2 === 0 &&

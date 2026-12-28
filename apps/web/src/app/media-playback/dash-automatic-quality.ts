@@ -5,5 +5,6 @@ import type { AdaptiveNetworkQualityCap } from '../../../../../packages/contract
 export function dashAutomaticMaxHeight(mode: DataSaverMode, cap: AdaptiveNetworkQualityCap | null): number {
   if (mode === 'high') return Infinity;
   const modeLimit = mode === 'balanced' ? 720 : mode === 'data-saver' ? 480 : mode === 'extreme' || mode === 'audio-only' ? 240 : Infinity;
-  return Math.min(modeLimit, cap?.maxHeight ?? Infinity);
+  // External DASH manifests may not provide a 144p variant.
+  return Math.min(modeLimit, Math.max(240, cap?.maxHeight ?? Infinity));
 }

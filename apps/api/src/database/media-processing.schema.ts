@@ -124,11 +124,11 @@ export const mediaAssetRenditions = pgTable(
     ownerAssetProfile: index('media_asset_renditions_owner_asset_idx').on(table.ownerId, table.assetId, table.profile),
     profileValid: check(
       'media_asset_renditions_profile_check',
-      sql`${table.profile} IN ('240p', '480p', '720p', '1080p')`,
+      sql`${table.profile} IN ('144p', '240p', '360p', '480p', '720p', '1080p')`,
     ),
     dimensionsValid: check(
       'media_asset_renditions_dimensions_check',
-      sql`${table.width} BETWEEN 2 AND CASE ${table.profile} WHEN '240p' THEN 426 WHEN '480p' THEN 854 WHEN '720p' THEN 1280 ELSE 1920 END AND ${table.height} BETWEEN 2 AND regexp_replace(${table.profile}, '[^0-9]', '', 'g')::integer AND ${table.width} % 2 = 0 AND ${table.height} % 2 = 0`,
+      sql`${table.width} BETWEEN 2 AND CASE ${table.profile} WHEN '144p' THEN 256 WHEN '240p' THEN 426 WHEN '360p' THEN 640 WHEN '480p' THEN 854 WHEN '720p' THEN 1280 ELSE 1920 END AND ${table.height} BETWEEN 2 AND regexp_replace(${table.profile}, '[^0-9]', '', 'g')::integer AND ${table.width} % 2 = 0 AND ${table.height} % 2 = 0`,
     ),
     videoCodecValid: check('media_asset_renditions_video_codec_check', sql`${table.videoCodec} = 'h264'`),
     audioCodecValid: check(

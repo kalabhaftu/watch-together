@@ -1,5 +1,9 @@
 # Progress
 
+**Low-bandwidth HLS profiles**
+
+New and reprocessed first-party media can include 144p and 360p renditions. Web, desktop and Android accept both profiles. Extreme HLS quality targets 144p when available, with the lowest existing level as fallback. External DASH retains its previous 240p floor. Migration 0099 is required. API build and migration consistency, Web and desktop TypeScript, media processor and worker TypeScript, offline Cargo check and Android Kotlin compilation passed. Live transcodes and playback remain unverified. See [ADR 0256](decisions/0256-low-bandwidth-hls-profiles.md).
+
 **Android shared-browser touch input**
 
 The viewer supports tap, drag, two-finger scrolling, long-press right-click and mouse buttons. It releases held input when control is lost. The bundled viewer was rebuilt locally and JavaScript syntax and offline debug assembly passed. Live interaction remains unverified.

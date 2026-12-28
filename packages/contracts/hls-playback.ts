@@ -2,7 +2,7 @@ import type { DataSaverMode } from './account-settings';
 import type { NetworkQualitySnapshot } from './network-quality';
 
 export type AdaptiveNetworkQualityCap = {
-  maxHeight: 240 | 480;
+  maxHeight: 144 | 240 | 480;
   reason: 'slow-network' | 'limited-network' | 'browser-data-saver';
 };
 
@@ -40,8 +40,11 @@ export function readAdaptiveNetworkQualityCap(
   if (estimate.state !== 'available' || !estimate.online) return null;
 
   const effectiveType = estimate.effectiveType?.toLowerCase();
+  if (effectiveType === 'slow-2g' || (estimate.downlinkMbps !== null && estimate.downlinkMbps <= 0.25)) {
+    return { maxHeight: 144, reason: 'slow-network' };
+  }
   const verySlowDownlink = estimate.downlinkMbps !== null && estimate.downlinkMbps <= 0.5;
-  if (effectiveType === 'slow-2g' || effectiveType === '2g' || verySlowDownlink) {
+  if (effectiveType === '2g' || verySlowDownlink) {
     return { maxHeight: 240, reason: 'slow-network' };
   }
   if (estimate.saveData) return { maxHeight: 480, reason: 'browser-data-saver' };
@@ -104,7 +107,7 @@ export function applyQualityMode(
   }
 
   if (mode === 'balanced' || mode === 'data-saver' || mode === 'extreme') {
-    const modeMaxHeight = mode === 'balanced' ? 720 : mode === 'data-saver' ? 480 : 240;
+    const modeMaxHeight = mode === 'balanced' ? 720 : mode === 'data-saver' ? 480 : 144;
     const maxHeight = networkCap ? Math.min(modeMaxHeight, networkCap.maxHeight) : modeMaxHeight;
     applyAutomaticLevelCap(player, levels, maxHeight);
     return;
@@ -123,7 +126,7 @@ export function networkCapTightensMode(
 ): boolean {
   if (!networkCap || mode === 'high' || mode.startsWith('level:')) return false;
   if (mode === 'auto') return true;
-  const modeMaxHeight = mode === 'balanced' ? 720 : mode === 'data-saver' ? 480 : 240;
+  const modeMaxHeight = mode === 'balanced' ? 720 : mode === 'data-saver' ? 480 : 144;
   return networkCap.maxHeight < modeMaxHeight;
 }
 

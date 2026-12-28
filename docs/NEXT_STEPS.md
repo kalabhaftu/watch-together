@@ -1,5 +1,9 @@
 # Next steps
 
+**Low-bandwidth HLS profiles**
+
+Apply migration 0099 before processing new profiles. Verify a new transcode, HLS playback and audio switching on each client under constrained bandwidth. See [ADR 0256](decisions/0256-low-bandwidth-hls-profiles.md).
+
 **Android shared-browser touch input**
 
 Verify gestures, remote coordinates and release on control loss against a live gateway.

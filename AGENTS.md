@@ -29,3 +29,5 @@ Run checks relevant to changes, update the progress and feature matrix, document
 - Subagents do not commit. The primary agent reviews and integrates their changes, updates canonical documentation, runs relevant lightweight checks, and commits the milestone.
 - Do not add or run tests unless the user asks. Use relevant typechecks, migration consistency, formatting, and production builds when they are available without unnecessary downloads; document runtime and build limits accurately.
 - Do not add dependencies or initialize platform packages unless needed for the feature and within the user's stated download limit.
+- Resume from the canonical progress record and the current diff. Do not repeat completed reviews or checks on unchanged code merely because a milestone ended or context compacted.
+- Record the scope and outcome of each verification once. Recheck only when relevant inputs changed, a prior result was inconclusive, or a new integration boundary needs verification. Continue the roadmap after committing a milestone.

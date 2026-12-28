@@ -14,7 +14,7 @@ internal fun automaticPlaybackMaxHeight(mode: String, networkCap: Int?): Int? {
     val accountCap = when (mode) {
         "balanced" -> 720
         "data-saver" -> 480
-        "extreme", "audio-only" -> 240
+        "extreme", "audio-only" -> 144
         else -> null
     }
     return listOfNotNull(accountCap, networkCap).minOrNull()
@@ -68,7 +68,8 @@ internal class PlaybackNetworkQualityMonitor(
         val kbps = capabilities?.linkDownstreamBandwidthKbps ?: 0
         onBandwidthChanged(kbps.takeIf { it > 0 })
         onCapChanged(when {
-            kbps in 1..500 -> 240
+            kbps in 1..250 -> 144
+            kbps in 251..500 -> 240
             kbps in 501..1499 -> 480
             else -> null
         })

@@ -1,9 +1,9 @@
 import { NextRequest, NextResponse } from 'next/server';
-import { MAX_MEDIA_AUDIO_TRACKS } from '../../../../../packages/contracts/media-processing';
+import { MAX_MEDIA_AUDIO_TRACKS, MEDIA_RENDITION_PROFILES } from '../../../../../packages/contracts/media-processing';
 import { buildApiUrl, readSessionCookie, requestOriginMatches } from './proxy-http';
 import { hasNonEmptyBodyStream } from './proxy-empty-body';
 
-const PROFILES = new Set(['240p', '480p', '720p', '1080p']);
+const PROFILES = new Set<string>(MEDIA_RENDITION_PROFILES);
 const SEGMENT_PATTERN = /^segment_\d{5}\.m4s$/;
 const AUDIO_PLAYLIST_PATTERN = /^audio_(\d)\.m3u8$/;
 const AUDIO_MEDIA_PATTERN = /^audio_(\d)_(?:init\.mp4|segment_\d{5}\.m4s)$/;

@@ -694,6 +694,13 @@
       "when": 1798456635887,
       "tag": "0098_recent_participants",
       "breakpoints": true
+    },
+    {
+      "idx": 99,
+      "version": "7",
+      "when": 1798457079402,
+      "tag": "0099_low_bandwidth_hls_profiles",
+      "breakpoints": true
     }
   ]
 }

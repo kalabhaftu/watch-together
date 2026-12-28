@@ -1,5 +1,9 @@
 # Remaining work
 
+**Low-bandwidth HLS profiles**
+
+Migration 0099 and live transcode and playback verification remain outstanding. Existing assets need reprocessing to gain the new profiles. See [ADR 0256](decisions/0256-low-bandwidth-hls-profiles.md).
+
 **Android shared-browser touch input**
 
 Live gesture and remote browser behavior remain unverified.

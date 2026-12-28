@@ -5,6 +5,7 @@ import { isAbsolute, join, relative, resolve, sep } from 'node:path';
 import {
   MAX_MEDIA_THUMBNAIL_BYTES,
   MAX_MEDIA_RENDITION_OUTPUT_BYTES,
+  MEDIA_RENDITION_PROFILES,
 } from '../../../packages/contracts/media-processing.js';
 import type {
   MediaProcessingRendition,
@@ -69,7 +70,7 @@ export async function installRenditions(
   await ensureDirectory(stagingAttempt);
   await claimAssetPromotion(assetRoot, payload.jobId, attemptId);
   for (const entry of await readdir(stagingAttempt, { withFileTypes: true })) {
-    if (/^\.(?:(?:240p|480p|720p|1080p)\.[0-9a-f-]{36}\.tmp|thumbnail\.[0-9a-f-]{36}\.tmp\.jpg)$/i.test(entry.name)) {
+    if (/^\.(?:(?:144p|240p|360p|480p|720p|1080p)\.[0-9a-f-]{36}\.tmp|thumbnail\.[0-9a-f-]{36}\.tmp\.jpg)$/i.test(entry.name)) {
       await removeIfPresent(join(stagingAttempt, entry.name));
     }
   }
@@ -302,7 +303,7 @@ async function claimAssetPromotion(assetRoot: string, jobId: string, attemptId: 
       await removeIfPresent(join(assetRoot, entry.name));
     }
   }
-  for (const profile of ['240p', '480p', '720p', '1080p'] as const) {
+  for (const profile of MEDIA_RENDITION_PROFILES) {
     await removeIfPresent(join(assetRoot, profile));
   }
   await removeIfPresent(join(assetRoot, 'thumbnail.jpg'));

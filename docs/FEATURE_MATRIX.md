@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Low-bandwidth HLS profiles**
+
+The processor supports 144p and 360p for newly processed media. Web, desktop and Android recognize the profiles and expose quality selection. Existing assets retain their current renditions. Live playback remains unverified. See [ADR 0256](decisions/0256-low-bandwidth-hls-profiles.md).
+
 **Android shared-browser touch input**
 
 Authorized controllers can click, drag, scroll and right-click on touch devices. The native viewer retains mouse and wheel input. Offline assembly passed; live input remains unverified.

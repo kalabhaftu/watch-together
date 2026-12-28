@@ -47,7 +47,7 @@ fn file_type(suffix: &str) -> Option<(&'static str, usize)> {
         return Some((PLAYLIST_TYPE, MAX_PLAYLIST_BYTES));
     }
     let (profile, file) = suffix.split_once('/')?;
-    if !matches!(profile, "240p" | "480p" | "720p" | "1080p") {
+    if !matches!(profile, "144p" | "240p" | "360p" | "480p" | "720p" | "1080p") {
         return None;
     }
     if file == "index.m3u8" {

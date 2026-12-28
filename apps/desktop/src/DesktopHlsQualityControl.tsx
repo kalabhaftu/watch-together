@@ -99,7 +99,7 @@ export function DesktopHlsQualityControl({
         <option value="high">High quality · highest rendition</option>
         <option value="balanced">Balanced · target 720p</option>
         <option value="data-saver">Data Saver · target 480p</option>
-        <option value="extreme">Extreme Data Saver · target 240p</option>
+        <option value="extreme">Extreme Data Saver · target 144p</option>
         {qualityLevels.map((level) => (
           <option key={level.id} value={`level:${level.id}`}>{level.label}</option>
         ))}

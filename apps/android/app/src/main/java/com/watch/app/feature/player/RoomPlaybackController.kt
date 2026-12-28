@@ -592,7 +592,7 @@ class RoomPlaybackController(
     }
 
     fun selectVideoQuality(mode: String, automatic: Boolean = false) {
-        if (mode !in setOf("account", "auto", "1080", "720", "480", "240", "audio-only")) return
+        if (mode !in setOf("account", "auto", "1080", "720", "480", "360", "240", "144", "audio-only")) return
         if (mode == "audio-only" && !_state.value.audioOnlyAvailable) return
         if (!automatic) automaticAudio.cancelForManualSelection()
         val previous = _state.value.videoQuality
@@ -657,7 +657,9 @@ class RoomPlaybackController(
             "1080" -> 1080
             "720" -> 720
             "480" -> 480
+            "360" -> 360
             "240" -> 240
+            "144" -> 144
             else -> null
         }
         applyPlaybackHeightLimit(exoPlayer, maxHeightPx)

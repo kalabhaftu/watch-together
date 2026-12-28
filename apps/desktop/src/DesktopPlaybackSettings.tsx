@@ -10,7 +10,7 @@ const modeLabels: Record<DataSaverMode, string> = {
   high: 'High quality · highest rendition',
   balanced: 'Balanced · target 720p',
   'data-saver': 'Data Saver · target 480p',
-  extreme: 'Extreme Data Saver · target 240p',
+  extreme: 'Extreme Data Saver · target 144p',
   'audio-only': 'Audio only when available',
 };
 
