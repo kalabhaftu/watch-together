@@ -45,32 +45,6 @@ export class DirectMessageHistoryService {
     const result = await this.database.db.transaction(async (tx) => {
       const conversation = await this.access.authorizeInTransaction(tx, conversationId, userId);
 
-      const [previousReadPosition] = await tx
-        .select({ lastReadSequence: directMessageReadPositions.lastReadSequence })
-        .from(directMessageReadPositions)
-        .where(and(
-          eq(directMessageReadPositions.conversationId, conversationId),
-          eq(directMessageReadPositions.userId, userId),
-        ))
-        .limit(1);
-      const readPositionAdvanced = conversation.messageSequence > (previousReadPosition?.lastReadSequence ?? 0);
-
-      await tx
-        .insert(directMessageReadPositions)
-        .values({
-          conversationId,
-          userId,
-          lastReadSequence: conversation.messageSequence,
-        })
-        .onConflictDoUpdate({
-          target: [directMessageReadPositions.conversationId, directMessageReadPositions.userId],
-          set: {
-            lastReadSequence: sql`GREATEST(${directMessageReadPositions.lastReadSequence}, EXCLUDED.last_read_sequence)`,
-            updatedAt: new Date(),
-          },
-        });
-      await markDirectMessageNotificationRead(tx, userId, conversationId);
-
       let peerReadSequence: number | null = null;
       if (!conversation.peerDeleted) {
         const [peerReadPosition] = await tx
@@ -113,6 +87,33 @@ export class DirectMessageHistoryService {
       const hasMore = rows.length > input.limit;
       const pageRows = hasMore ? rows.slice(0, input.limit) : rows;
       const lastRow = pageRows.at(-1);
+      let readPositionAdvanced = false;
+      if (input.cursor === undefined) {
+        // Older pages do not mark new messages read. Delta pages only acknowledge
+        // the messages returned in this page, even when more pages remain.
+        const highestReturned = isAfterPage ? lastRow?.sequence : pageRows[0]?.sequence;
+        const [previous] = await tx.select({ lastReadSequence: directMessageReadPositions.lastReadSequence })
+          .from(directMessageReadPositions).where(and(
+            eq(directMessageReadPositions.conversationId, conversationId),
+            eq(directMessageReadPositions.userId, userId),
+          )).limit(1);
+        const previousSequence = previous?.lastReadSequence ?? 0;
+        if (highestReturned !== undefined && highestReturned > previousSequence) {
+          readPositionAdvanced = true;
+          await tx.insert(directMessageReadPositions)
+            .values({ conversationId, userId, lastReadSequence: highestReturned })
+            .onConflictDoUpdate({
+              target: [directMessageReadPositions.conversationId, directMessageReadPositions.userId],
+              set: {
+                lastReadSequence: sql`GREATEST(${directMessageReadPositions.lastReadSequence}, EXCLUDED.last_read_sequence)`,
+                updatedAt: new Date(),
+              },
+            });
+        }
+        if (Math.max(previousSequence, highestReturned ?? 0) >= conversation.messageSequence) {
+          await markDirectMessageNotificationRead(tx, userId, conversationId);
+        }
+      }
       return {
         page: {
           messages: await attachDirectMessageReplyPreviews(tx, conversationId, pageRows),

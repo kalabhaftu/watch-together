@@ -4,8 +4,8 @@ import { useEffect, useRef, useState } from 'react';
 import Link from 'next/link';
 import { isPlainMediaTitle } from '../media-source';
 import { useWatchHistoryRecording } from '../watch-history/use-watch-history-recording';
-import { loadMediaLibrary, loadMediaProcessing } from './media-library-client';
 import { mediaLibraryPlaybackPath } from './media-library-playback-route';
+import { usePrivateLibraryPlaybackSource } from './use-private-library-playback-source';
 import { useHlsMediaSource } from '../media-playback/use-hls-media-source';
 import { useAccountDataSaverPreference } from '../media-playback/use-account-data-saver-preference';
 import { HlsQualityControl } from '../media-playback/hls-quality-control';
@@ -28,16 +28,14 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
   const subtitles = usePrivateLibrarySubtitles(assetId);
   const resumeAppliedRef = useRef<string | null>(null);
   const [error, setError] = useState('');
-  const [historyInfo, setHistoryInfo] = useState<{ assetId: string; title: string } | null>(null);
   const [isLoaded, setIsLoaded] = useState(false);
-  const [hasHlsRendition, setHasHlsRendition] = useState(false);
-  const [forceOriginal, setForceOriginal] = useState(false);
+  const source = usePrivateLibraryPlaybackSource(assetId);
   const transitionPositionRef = useRef<number | null>(null);
   const transitionAssetIdRef = useRef(assetId);
   const historySourceUrl = mediaLibraryPlaybackPath(assetId);
   const resumeKey = `${assetId}:${initialPositionMs ?? 'none'}`;
   const originalSource = `/api/media-library/${encodeURIComponent(assetId)}/playback`;
-  const useHls = hasHlsRendition && !forceOriginal;
+  const useHls = source.useHls;
   const hlsSource = useHls ? `/api/media-library/${encodeURIComponent(assetId)}/hls/master.m3u8` : null;
   const accountQuality = useAccountDataSaverPreference(useHls);
   const quality = useHlsMediaSource({
@@ -46,45 +44,12 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
     videoRef,
     accountQualityMode: accountQuality.mode,
     onPlaybackError: () => {
-      setError('Adaptive playback failed. Switching to the original video.');
-      setForceOriginal(true);
+      setError(source.originalPlayable ? 'Adaptive playback failed. Switching to the original video.'
+        : 'Adaptive playback failed. The original format cannot be played in this browser.');
+      source.disableHls();
     },
   });
   const hlsEnabled = useHls && accountQuality.ready;
-
-  useEffect(() => {
-    let disposed = false;
-    let timer: ReturnType<typeof setTimeout> | undefined;
-    let consecutiveFailures = 0;
-
-    async function refreshProcessingStatus(): Promise<void> {
-      try {
-        const status = await loadMediaProcessing(assetId);
-        if (disposed) return;
-        consecutiveFailures = 0;
-        setHasHlsRendition(status.job.state === 'ready' && status.renditions.length > 0);
-        if (
-          status.job.state === 'waiting_capacity' ||
-          status.job.state === 'queued' ||
-          status.job.state === 'probing' ||
-          status.job.state === 'cancel_requested'
-        ) {
-          timer = setTimeout(() => void refreshProcessingStatus(), 5_000);
-        }
-      } catch {
-        if (disposed || ++consecutiveFailures > 5) return;
-        timer = setTimeout(() => void refreshProcessingStatus(), 15_000);
-      }
-    }
-
-    setHasHlsRendition(false);
-    setForceOriginal(false);
-    void refreshProcessingStatus();
-    return () => {
-      disposed = true;
-      if (timer) clearTimeout(timer);
-    };
-  }, [assetId]);
 
   useEffect(() => {
     if (transitionAssetIdRef.current !== assetId) {
@@ -102,32 +67,13 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
     };
   }, [assetId, hlsEnabled, videoRef]);
 
-  useEffect(() => {
-    let current = true;
-    setHistoryInfo(null);
-    setIsLoaded(false);
-    void loadMediaLibrary()
-      .then((items) => {
-        if (current) {
-          setHistoryInfo({
-            assetId,
-            title: readHistoryTitle(items.find((item) => item.id === assetId)?.fileName),
-          });
-        }
-      })
-      .catch(() => {
-        if (current) setHistoryInfo({ assetId, title: 'Private library video' });
-      });
-    return () => {
-      current = false;
-    };
-  }, [assetId]);
+  useEffect(() => { setIsLoaded(false); setError(''); }, [assetId]);
 
   useWatchHistoryRecording({
     videoRef,
     sourceUrl: historySourceUrl,
-    title: historyInfo?.assetId === assetId ? historyInfo.title : 'Private library video',
-    isLoaded: isLoaded && historyInfo?.assetId === assetId,
+    title: readHistoryTitle(source.fileName ?? undefined),
+    isLoaded: isLoaded && source.metadataLoaded,
   });
 
   return (
@@ -137,19 +83,27 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
       </Link>
       <h2 id="private-media-player-title">Private video playback</h2>
       <p className={styles.description}>
-        {hasHlsRendition && !forceOriginal
+        {useHls
           ? 'Playback quality adapts to your connection.'
-          : 'Playing the original upload.'}
+          : source.originalPlayable ? 'Playing the original upload.'
+            : source.processingState === 'active' ? 'Preparing playback versions for this video.'
+              : source.processingState === 'checking' ? 'Checking playback availability…'
+                : 'No browser-playable version is available. Check video details in your library.'}
       </p>
       {error && (
         <p className={styles.error} role="alert">
           {error}
         </p>
       )}
+      {source.hlsDisabled && !source.originalPlayable && (
+        <button className={styles.backLink} type="button" onClick={() => { setError(''); source.retryHls(); }}>
+          Retry adaptive playback
+        </button>
+      )}
       <LocalVideoStage videoRef={videoRef}>
       <video
         ref={videoRef}
-        src={hlsEnabled ? undefined : originalSource}
+        src={!useHls && source.originalPlayable ? originalSource : undefined}
         aria-label="Private media library video"
         className={styles.video}
         playsInline
@@ -162,8 +116,9 @@ export function MediaLibraryPlayer({ assetId, initialPositionMs }: MediaLibraryP
         onError={() => {
           setIsLoaded(false);
           if (hlsEnabled) {
-            setError('Adaptive playback failed. Switching to the original video.');
-            setForceOriginal(true);
+            setError(source.originalPlayable ? 'Adaptive playback failed. Switching to the original video.'
+              : 'Adaptive playback failed. The original format cannot be played in this browser.');
+            source.disableHls();
           } else {
             setError('This upload is unavailable or your browser cannot play its video format.');
           }

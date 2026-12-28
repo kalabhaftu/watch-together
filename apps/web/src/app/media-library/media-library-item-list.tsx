@@ -167,15 +167,13 @@ export function MediaAssetList({ items, busyAction, onLibraryChanged, onDelete }
                       <MediaProcessingStatus assetId={item.id} onLibraryChanged={onLibraryChanged} />
                     </div>
                     <div className={styles.itemActions}>
-                      {playable ? (
-                        <Link
-                          className={styles.primaryButton}
-                          href={mediaLibraryPlaybackPath(item.id)}
-                          aria-label={`Play ${item.fileName}`}
-                        >
-                          Play
-                        </Link>
-                      ) : null}
+                      <Link
+                        className={styles.primaryButton}
+                        href={mediaLibraryPlaybackPath(item.id)}
+                        aria-label={playable ? `Play ${item.fileName}` : `Open playback for ${item.fileName}`}
+                      >
+                        {playable ? 'Play' : 'Open player'}
+                      </Link>
                       <details className={styles.assetMore}>
                         <summary aria-label={`More actions for ${item.fileName}`} title="More actions">
                           <HugeiconsIcon icon={MoreHorizontalIcon} size={20} aria-hidden />

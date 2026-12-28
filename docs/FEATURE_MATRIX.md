@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Private playback and message recovery**
+
+Web private playback supports processed HLS for non-native originals. Direct-message reads acknowledge returned pages, and Web room reactions reconcile after reconnection. API session and profile lookup use one query. See [ADR 0273](decisions/0273-session-profile-snapshot.md).
+
 **Queue controls and recovery**
 
 Web supports moving queue items to the first or last position. The API and worker handle queued cancellation without requiring Redis removal. Shared-browser status reconciliation uses the supervisor API. See [ADR 0272](decisions/0272-shared-browser-status-recovery.md).

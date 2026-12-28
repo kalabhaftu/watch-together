@@ -76,7 +76,7 @@ export function useRoomMessageReactions({
   }, []);
 
   const refreshReactions = useCallback(async () => {
-    if (!enabled || stableMessageIds.length === 0) return;
+    if (!enabled || stableMessageIds.length === 0 || Object.keys(pendingRef.current).length > 0) return;
     const revision = ++requestRevisionRef.current;
     const pages: RoomMessageReactionGroup[] = [];
     try {
@@ -98,7 +98,7 @@ export function useRoomMessageReactions({
         for (const group of pages) next[group.messageId] = group.reactions;
         return next;
       });
-      setError('');
+      setError((current) => current === 'Reactions could not be refreshed. Try again shortly.' ? '' : current);
     } catch {
       if (activeRef.current && revision === requestRevisionRef.current) {
         setError('Reactions could not be refreshed. Try again shortly.');
@@ -157,6 +157,8 @@ export function useRoomMessageReactions({
     const before = reactionsRef.current[messageId] ?? [];
     const previous = before.find((reaction) => reaction.emoji === emoji);
     const active = !previous?.reactedByMe;
+    // An older read must not overwrite the optimistic change while it is being saved.
+    requestRevisionRef.current += 1;
     setReactionPending(key, true);
     setError('');
     updateReactions((current) => ({
@@ -174,18 +176,17 @@ export function useRoomMessageReactions({
       if (!response || response.messageId !== messageId || response.emoji !== emoji || response.active !== active) {
         throw new RoomRequestError('The reaction service returned an unexpected response.', 502);
       }
-      void refreshReactions();
     } catch {
       updateReactions((current) => ({
         ...current,
         [messageId]: restoreReaction(current[messageId] ?? [], emoji, previous),
       }));
       setError('Reaction could not be saved. Try again shortly.');
-      void refreshReactions();
     } finally {
       setReactionPending(key, false);
+      if (Object.keys(pendingRef.current).length === 0) void refreshRef.current();
     }
-  }, [enabled, refreshReactions, roomId, stableMessageIds, updateReactions, setReactionPending]);
+  }, [enabled, roomId, stableMessageIds, updateReactions, setReactionPending]);
 
   return {
     reactionsByMessage,

@@ -1,5 +1,9 @@
 # Remaining work
 
+**Private playback and message recovery**
+
+Live playback of processed non-native originals and paginated read-receipt behavior remain unverified. Room reaction recovery after reconnect also needs runtime verification.
+
 **Queue controls and recovery**
 
 Runtime verification remains open for queue moves, media cancellation and shared-browser status recovery. The supervisor must be updated before the API for the new status endpoint.

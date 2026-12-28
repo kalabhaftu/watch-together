@@ -3,7 +3,7 @@ import {
   ServiceUnavailableException,
   UnauthorizedException,
 } from '@nestjs/common';
-import { and, eq, gt, isNotNull, isNull, or } from 'drizzle-orm';
+import { and, eq, isNull } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { sessions, users } from '../database/schema.js';
 import {
@@ -14,7 +14,7 @@ import {
 } from './crypto.js';
 import { AuthRateLimiter } from './rate-limiter.js';
 import { emailRateLimitKey, normalizeEmail, validatePassword } from './auth-validation.js';
-import { getPublicUserWith } from './auth-user-query.js';
+import { getPublicSessionUserWith, getPublicUserWith } from './auth-user-query.js';
 import type { AuthResult, LoginInput, PublicUser } from './auth.types.js';
 import { AUTH_SESSION_LIFETIME_MS, DEV_SESSION_COOKIE, PROD_SESSION_COOKIE } from './auth.constants.js';
 
@@ -122,23 +122,7 @@ export class AuthService {
       throw new UnauthorizedException('Authentication required.');
     }
 
-    const [result] = await this.database.db
-      .select({ userId: sessions.userId })
-      .from(sessions)
-      .innerJoin(users, eq(users.id, sessions.userId))
-      .where(
-        and(
-          eq(sessions.tokenHash, tokenHash),
-          isNull(sessions.revokedAt),
-          gt(sessions.expiresAt, new Date()),
-          or(eq(users.isGuest, true), and(isNotNull(users.email), isNotNull(users.passwordHash))),
-          isNull(users.deletedAt),
-        ),
-      )
-      .limit(1);
-
-    if (!result) throw new UnauthorizedException('Authentication required.');
-    return getPublicUserWith(this.database.db, result.userId);
+    return getPublicSessionUserWith(this.database.db, tokenHash);
   }
 
   getSessionCookieName(): string {

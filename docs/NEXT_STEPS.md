@@ -1,5 +1,9 @@
 # Next steps
 
+**Private playback and message recovery**
+
+When runtime verification is scheduled, check HLS playback for processed non-native uploads, partial message pages and room reaction recovery after reconnect.
+
 **Queue controls and recovery**
 
 When runtime verification is scheduled, check concurrent queue revisions, canceled media attempts and supervisor-confirmed browser termination. Update the supervisor before the API when deploying the status endpoint.

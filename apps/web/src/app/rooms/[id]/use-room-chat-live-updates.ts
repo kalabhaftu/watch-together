@@ -93,6 +93,8 @@ export function useRoomChatLiveUpdates({
       stream.onopen = () => {
         if (disposed || source !== stream || signedOut || accessRevoked) return;
         notifyRoomMessageReadsChanged(roomId);
+        // Reactions may have changed while the stream was disconnected.
+        handleReactionEvent();
         // The database cursor is the recovery point; SSE event IDs are process-local.
         void refresh().then(refreshKnownMessages).then(() => {
           if (!disposed && source === stream) setStreamState('live');

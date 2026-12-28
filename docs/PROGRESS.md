@@ -1,5 +1,9 @@
 # Progress
 
+**Private playback and session consistency**
+
+The Web private library opens processed MOV, M4V and MKV uploads through HLS, with processing and recovery states. Direct-message read receipts respect returned pages, and room reactions refresh after reconnect without overwriting pending changes. API session validation and profile reads share one query. See [ADR 0273](decisions/0273-session-profile-snapshot.md).
+
 **Queue controls, media cancellation and browser recovery**
 
 Web room queues can move items to either end with revision checks. Queued media jobs can be canceled without Redis, and stale worker deliveries cannot cancel a newly active attempt. Shared-browser recovery checks authenticated supervisor status and revokes confirmed dead sessions. Watch-history deletion now shares the account lock used by writes. See [ADR 0272](decisions/0272-shared-browser-status-recovery.md).
