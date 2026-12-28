@@ -1,5 +1,9 @@
 # Progress
 
+**Android room controls and recovery**
+
+The native client adds room queue search, watchlist title editing, temporary-room extension, compact watchlist actions, direct-call audio routing and expanded Help. Account-scoped tab snapshots remain visible during refresh. Notification suppression and outbox wake-ups were corrected. Offline debug assembly and unit checks passed. The latest debug APK installed and launched on the Tecno device. Earlier device checks also confirmed synthetic video upload, original playback, PiP entry and deletion. Lint and release packaging are being checked. See [Android acceptance evidence](ANDROID_ACCEPTANCE.md) for limits.
+
 **Private media originals in object storage**
 
 The optional S3 driver now also stores newly assembled private media originals. The API supports authorized range reads and the worker verifies remote originals before staging them for processing. Existing local originals and HLS renditions remain filesystem-backed. See [ADR 0284](decisions/0284-private-media-original-object-storage.md). Live provider behavior remains unverified.

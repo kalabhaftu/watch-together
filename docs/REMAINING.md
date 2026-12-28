@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android room controls and recovery**
+
+Live multi-account and cross-client acceptance remains open, including synchronized playback, calls, projection, shared browser, permissions and notification recovery. Signed distribution requires a private keystore. Accessibility and low-end performance measurements remain open. See [Android acceptance evidence](ANDROID_ACCEPTANCE.md).
+
 **Private media originals in object storage**
 
 S3-compatible storage for HLS renditions and thumbnails remains open. Verify original upload, byte ranges, processing recovery and deletion with an authorized provider when runtime verification is scheduled.

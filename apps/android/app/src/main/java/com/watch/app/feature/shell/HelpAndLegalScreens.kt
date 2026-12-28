@@ -34,59 +34,6 @@ import com.watch.app.feature.auth.AuthRepository
 import kotlinx.coroutines.launch
 
 @Composable
-fun HelpScreen(onBack: () -> Unit, onOpenConnection: () -> Unit) {
-    Scaffold(containerColor = WatchTokens.colorBackground) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(20.dp),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
-        ) {
-            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                IconButton(onClick = onBack) { WatchIcon(WatchIcons.ArrowLeft01, "Back") }
-                Text("Help", style = MaterialTheme.typography.headlineLarge)
-            }
-            HelpSection("Guest access", listOf(
-                "Can I watch without an account?" to "Open a guest-enabled invitation from the host to view supported room video while access remains valid.",
-                "How do I chat or join a call?" to "Continue with a temporary guest account or sign in when prompted in the room.",
-                "Why can't I see the current video?" to "Private uploads and local files require signed-in room access or matching local files.",
-            ))
-            HelpSection("Invitations", listOf(
-                "How do I join a room?" to "Paste the full invitation link into Join a room. Enter the room password if prompted.",
-                "What if my invitation stops working?" to "A link may have expired, reached its use limit, or been revoked by the owner.",
-            ))
-            HelpSection("Playback & Permissions", listOf(
-                "How do I catch up if my video is behind?" to "Use Catch up on this device inside the room player to jump to the current room position.",
-                "Who can control playback?" to "The room owner manages the source and queue, and can optionally allow members to control play/pause/seek.",
-            ))
-            WatchSecondaryButton(
-                text = "Open connection diagnostics",
-                leadingIcon = WatchIcons.Wifi01,
-                onClick = onOpenConnection,
-                modifier = Modifier.fillMaxWidth(),
-            )
-        }
-    }
-}
-
-@Composable
-private fun HelpSection(title: String, items: List<Pair<String, String>>) {
-    WatchSurfaceCard {
-        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-            Text(title, style = MaterialTheme.typography.titleLarge)
-            items.forEach { (q, a) ->
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    Text(q, style = MaterialTheme.typography.titleSmall, color = WatchTokens.colorTextPrimary)
-                    Text(a, style = MaterialTheme.typography.bodyMedium, color = WatchColors.textSecondary)
-                }
-            }
-        }
-    }
-}
-
-@Composable
 fun ConnectionDiagnosticsScreen(
     authRepository: AuthRepository,
     apiOrigin: String,

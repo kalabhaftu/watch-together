@@ -10,6 +10,8 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -77,7 +79,7 @@ fun DirectCallHost(controller: DirectCallController, userId: String) {
         onDismissRequest = {},
         title = { Text(if (call.kind == "video") "Video call" else "Audio call") },
         text = {
-            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+            Column(Modifier.verticalScroll(rememberScrollState()), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(state.peerName)
                 Text(when {
                     call.status == "ringing" && incoming -> "Incoming call"
@@ -98,6 +100,7 @@ fun DirectCallHost(controller: DirectCallController, userId: String) {
                         TextButton(onClick = { media.joinCall(joinMuted = false) }) { Text("Retry connection") }
                     }
                     if (callState.status == CallConnectionStatus.CONNECTED) {
+                        DirectCallAudioOutput(media, callState.audioOutput)
                         Row {
                             TextButton(onClick = media::toggleMic) { Text(if (callState.micEnabled) "Mute" else "Unmute") }
                             if (call.kind == "video") {

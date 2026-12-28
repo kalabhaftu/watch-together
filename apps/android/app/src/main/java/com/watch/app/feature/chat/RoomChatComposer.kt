@@ -7,6 +7,7 @@ import androidx.compose.foundation.interaction.collectIsFocusedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
@@ -16,6 +17,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -51,53 +53,64 @@ internal fun RoomChatComposer(
     val interactionSource = remember { MutableInteractionSource() }
     val focused by interactionSource.collectIsFocusedAsState()
     var menuOpen by remember { mutableStateOf(false) }
-    BoxWithConstraints(modifier.fillMaxWidth()) {
-        val compact = maxWidth < 420.dp
-        val compactAttach = compact && maxWidth < 340.dp && playbackAvailable
-        Surface(
-            shape = RoundedCornerShape(WatchTokens.radiusLarge),
-            color = WatchTokens.colorElevated,
-            border = BorderStroke(1.dp, if (focused) WatchTokens.colorFocus else WatchTokens.colorBorder),
-        ) {
-            Row(
-                Modifier.fillMaxWidth().padding(4.dp),
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
+    val remaining = MAX_MESSAGE_CODE_POINTS - editor.value.text.codePointCount(0, editor.value.text.length)
+    Column(modifier.fillMaxWidth()) {
+        BoxWithConstraints(Modifier.fillMaxWidth()) {
+            val compact = maxWidth < 420.dp
+            val compactAttach = compact && maxWidth < 340.dp && playbackAvailable
+            Surface(
+                shape = RoundedCornerShape(WatchTokens.radiusLarge),
+                color = WatchTokens.colorElevated,
+                border = BorderStroke(1.dp, if (focused) WatchTokens.colorFocus else WatchTokens.colorBorder),
             ) {
-                if (!compactAttach) {
-                    RoomComposerButton(WatchIcons.Paperclip, "Attach files", onAttach, enabled = canAttach)
-                }
-                MessageDraftField(
-                    editor = editor, label = "Message or @mention", onChange = onDraftChange,
-                    interactionSource = interactionSource, maxLines = 3,
-                    modifier = Modifier.weight(1f).onFocusChanged { onFocusChanged(it.isFocused) },
-                )
-                if (playbackAvailable && !compact) {
-                    RoomComposerButton(WatchIcons.TimeQuarter, "Include room playback time",
-                        { onPlaybackTimeChange(!includePlaybackTime) }, selected = includePlaybackTime)
-                } else if (playbackAvailable) {
-                    Box {
-                        RoomComposerButton(WatchIcons.MoreHorizontal, "More message options", { menuOpen = true },
-                            selected = includePlaybackTime)
-                        DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
-                            if (compactAttach) {
-                                DropdownMenuItem(text = { Text("Attach files") }, enabled = canAttach,
-                                    leadingIcon = { WatchIcon(WatchIcons.Paperclip, null) }, onClick = {
-                                        menuOpen = false
-                                        onAttach()
-                                    })
+                Row(
+                    Modifier.fillMaxWidth().padding(4.dp),
+                    verticalAlignment = Alignment.Bottom,
+                    horizontalArrangement = Arrangement.spacedBy(2.dp),
+                ) {
+                    if (!compactAttach) {
+                        RoomComposerButton(WatchIcons.Paperclip, "Attach files", onAttach, enabled = canAttach)
+                    }
+                    MessageDraftField(
+                        editor = editor, label = "Message or @mention", onChange = onDraftChange,
+                        interactionSource = interactionSource, maxLines = 3,
+                        modifier = Modifier.weight(1f).onFocusChanged { onFocusChanged(it.isFocused) },
+                    )
+                    if (playbackAvailable && !compact) {
+                        RoomComposerButton(WatchIcons.TimeQuarter, "Include room playback time",
+                            { onPlaybackTimeChange(!includePlaybackTime) }, selected = includePlaybackTime)
+                    } else if (playbackAvailable) {
+                        Box {
+                            RoomComposerButton(WatchIcons.MoreHorizontal, "More message options", { menuOpen = true },
+                                selected = includePlaybackTime)
+                            DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
+                                if (compactAttach) {
+                                    DropdownMenuItem(text = { Text("Attach files") }, enabled = canAttach,
+                                        leadingIcon = { WatchIcon(WatchIcons.Paperclip, null) }, onClick = {
+                                            menuOpen = false
+                                            onAttach()
+                                        })
+                                }
+                                DropdownMenuItem(
+                                    text = { Text(if (includePlaybackTime) "Remove playback time" else "Include playback time") },
+                                    leadingIcon = { WatchIcon(WatchIcons.TimeQuarter, null) },
+                                    onClick = { menuOpen = false; onPlaybackTimeChange(!includePlaybackTime) },
+                                )
                             }
-                            DropdownMenuItem(
-                                text = { Text(if (includePlaybackTime) "Remove playback time" else "Include playback time") },
-                                leadingIcon = { WatchIcon(WatchIcons.TimeQuarter, null) },
-                                onClick = { menuOpen = false; onPlaybackTimeChange(!includePlaybackTime) },
-                            )
                         }
                     }
+                    RoomComposerButton(WatchIcons.Smile, "Insert emoji", onEmoji)
+                    RoomComposerButton(WatchIcons.Sent, "Send message", onSend, enabled = canSend, send = true)
                 }
-                RoomComposerButton(WatchIcons.Smile, "Insert emoji", onEmoji)
-                RoomComposerButton(WatchIcons.Sent, "Send message", onSend, enabled = canSend, send = true)
             }
+        }
+        if (remaining <= 100) {
+            Text(
+                if (remaining == 1) "1 character left" else "$remaining characters left",
+                modifier = Modifier.align(Alignment.End).padding(horizontal = 8.dp, vertical = 2.dp),
+                style = MaterialTheme.typography.labelSmall,
+                color = WatchTokens.colorTextMuted,
+            )
         }
     }
 }

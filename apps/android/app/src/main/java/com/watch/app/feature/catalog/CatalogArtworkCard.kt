@@ -76,10 +76,11 @@ internal fun CatalogArtworkCard(
     kind: String? = null,
     fallbackIcon: ImageVector = WatchIcons.Film01,
     imageUrl: String? = null,
+    modifier: Modifier = Modifier,
     onClick: () -> Unit,
 ) {
     val artwork = catalogArtwork(name, kind)
-    Surface(onClick = onClick, shape = RoundedCornerShape(WatchTokens.radiusLarge), color = WatchTokens.colorElevated) {
+    Surface(onClick = onClick, modifier = modifier, shape = RoundedCornerShape(WatchTokens.radiusLarge), color = WatchTokens.colorElevated) {
         Row(Modifier.fillMaxWidth().padding(8.dp), verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp)) {
             val artModifier = Modifier.size(width = 88.dp, height = 66.dp).clip(RoundedCornerShape(8.dp))

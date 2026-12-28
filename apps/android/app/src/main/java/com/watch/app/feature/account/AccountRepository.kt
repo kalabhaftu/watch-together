@@ -11,6 +11,7 @@ import com.watch.app.core.contracts.AccountSessionsResponse
 import com.watch.app.core.contracts.AccountSettings
 import com.watch.app.core.contracts.AccountSettingsResponse
 import com.watch.app.core.contracts.EmailChangeConfirmRequest
+import com.watch.app.core.contracts.EmailOnlyRequest
 import com.watch.app.core.contracts.GenericMessageResponse
 import com.watch.app.core.contracts.GuestClearRequest
 import com.watch.app.core.contracts.GuestUpgradeRequest
@@ -128,6 +129,9 @@ class AccountRepository(
             "/auth/guest",
             GuestUpgradeRequest(email = email.trim(), password = password),
         ).user
+
+    suspend fun resendVerification(email: String): GenericMessageResponse =
+        http.postJson("/auth/resend-verification", EmailOnlyRequest(email.trim()))
 
     suspend fun clearGuest(accountId: String) {
         val normalized = accountId.lowercase()

@@ -16,12 +16,12 @@ import okhttp3.HttpUrl.Companion.toHttpUrlOrNull
 @Composable
 internal fun SharedLinkBoard(state: JsonObject, disabled: Boolean, command: (JsonObject) -> Unit) {
     var url by remember { mutableStateOf("") }
-    var openError by remember { mutableStateOf(false) }
     val validUrl = safeSharedActivityUrl(url.trim())
     WatchTextField(url, { url = it.take(2048) }, "HTTPS link")
     WatchPrimaryButton("Share link", { validUrl?.let { command(activityCommand("navigate") { put("url", it) }) } }, enabled = !disabled && validUrl != null)
     val rawShared = state.text("url")
     val shared = rawShared?.let(::safeSharedActivityUrl)
+    var openError by remember(shared) { mutableStateOf(false) }
     if (rawShared != null && shared == null) Text("The shared link is invalid.")
     if (shared != null) {
         SharedLinkPreview(shared)

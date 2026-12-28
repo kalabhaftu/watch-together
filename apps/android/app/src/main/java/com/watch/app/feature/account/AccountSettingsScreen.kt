@@ -222,6 +222,13 @@ fun AccountSettingsScreen(
                         onViewerUpdated()
                     }
                 },
+                onResendVerification = {
+                    runAction {
+                        val response = repository.resendVerification(user.email)
+                        banner = response.message.ifBlank { "If this account exists, a verification link was sent." }
+                        bannerError = false
+                    }
+                },
             )
         }
 

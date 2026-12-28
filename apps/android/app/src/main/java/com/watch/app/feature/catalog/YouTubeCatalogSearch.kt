@@ -164,11 +164,8 @@ internal fun YouTubeCatalogSearch(
                     if (feed.isNotEmpty()) feed else curatedOrder.filter { topic == "All" || it.topic == topic }.map { it.candidate() }
                 } else results
                 if (!busy && shown.isEmpty()) Text("No videos found.")
-                shown.forEach { video ->
-                    CatalogArtworkCard(video.title, video.channelTitle ?: "YouTube",
-                        imageUrl = thumbnailOrigin?.let { "$it/api/media-catalog/youtube-thumbnail/${video.videoId}" },
-                        onClick = { onPick(video.watchUrl, video.title) })
-                }
+                YouTubeCatalogResults(shown, thumbnailOrigin, roomId, queueRevision, queueSize,
+                    repository, onQueueUpdated, onPick)
             }
         }
     }

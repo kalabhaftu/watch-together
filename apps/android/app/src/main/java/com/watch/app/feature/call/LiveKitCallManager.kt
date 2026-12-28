@@ -1,7 +1,9 @@
 package com.watch.app.feature.call
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.os.Build
 import com.watch.app.core.contracts.RoomCallState
 import com.watch.app.core.contracts.RoomLiveKitSession
@@ -235,14 +237,21 @@ class LiveKitCallManager(
                 cameraNetworkMonitor.start()
                 room.localParticipant.videoTrackCaptureDefaults = cameraOptions()
                 val enableMic = !joinMuted && !_state.value.pushToTalkEnabled
-                runCatching { setLocalMicrophone(room, enableMic) }
+                val microphoneError = try {
+                    setLocalMicrophone(room, enableMic)
+                    null
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    e.message ?: "Microphone could not be enabled."
+                }
 
                 _state.value = _state.value.copy(
                     status = CallConnectionStatus.CONNECTED,
                     micEnabled = room.localParticipant.isMicrophoneEnabled,
                     cameraEnabled = room.localParticipant.isCameraEnabled,
                     screenShareEnabled = room.localParticipant.isScreenShareEnabled,
-                    error = null,
+                    error = microphoneError,
                 )
                 rebuildParticipantSnapshot()
             } catch (e: CancellationException) {
@@ -328,6 +337,9 @@ class LiveKitCallManager(
     private suspend fun setLocalMicrophone(room: Room, enabled: Boolean): Unit = microphoneLock.withLock {
         if (liveKitRoom !== room) return@withLock
         val effective = enabled && _state.value.audioFocus != CallAudioFocus.LOST
+        check(!effective || appContext.checkSelfPermission(Manifest.permission.RECORD_AUDIO) == PackageManager.PERMISSION_GRANTED) {
+            "Microphone permission is required to speak in the call."
+        }
         if (!effective && _state.value.screenShareAudioEnabled) {
             stopScreenAudio()
             _state.value = _state.value.copy(notice = "Device audio sharing stopped when the microphone was muted.")

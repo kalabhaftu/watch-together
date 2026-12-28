@@ -20,7 +20,18 @@ import kotlinx.coroutines.launch
 
 private data class BufferingState(val state: Int, val playWhenReady: Boolean)
 
-/** Reports sustained native-video buffering only while the room is foregrounded. */
+private fun bufferingRevision(
+    state: PlayerUiState,
+    status: BufferingState,
+    policy: RoomBufferingPausePolicy?,
+): Int? {
+    if (policy?.enabled != true || !state.userLoadedCurrentSource || state.embeddedUrl != null) return null
+    val buffering = if (state.youTubeVideoId != null) state.youTubeBuffering
+        else status.state == Player.STATE_BUFFERING && status.playWhenReady
+    return state.snapshot?.takeIf { buffering && it.isPlaying && it.streamSessionId == null }?.revision
+}
+
+/** Reports sustained native or YouTube buffering while the room is foregrounded. */
 @OptIn(UnstableApi::class)
 @Composable
 internal fun RoomBufferingPauseMonitor(controller: RoomPlaybackController, repository: RoomBufferingPauseRepository) {
@@ -52,18 +63,13 @@ internal fun RoomBufferingPauseMonitor(controller: RoomPlaybackController, repos
                 var reportedRevision: Int? = null
                 try {
                     combine(controller.state, playerState, repository.policy) { state, status, policy ->
-                        if (policy?.enabled != true || !state.userLoadedCurrentSource || state.youTubeVideoId != null ||
-                            state.embeddedUrl != null || status.state != Player.STATE_BUFFERING || !status.playWhenReady) null
-                        else state.snapshot?.takeIf { it.isPlaying && it.streamSessionId == null }?.revision
+                        bufferingRevision(state, status, policy)
                     }.distinctUntilChanged().collectLatest { revision ->
                         if (revision == null || revision == reportedRevision) return@collectLatest
                         delay(2_500)
-                        val current = controller.state.value
-                        val snapshot = current.snapshot
-                        if (repository.policy.value?.enabled != true || !current.userLoadedCurrentSource ||
-                            current.youTubeVideoId != null || current.embeddedUrl != null ||
-                            snapshot?.revision != revision || !snapshot.isPlaying || snapshot.streamSessionId != null ||
-                            player.playbackState != Player.STATE_BUFFERING || !player.playWhenReady) return@collectLatest
+                        if (bufferingRevision(controller.state.value, readPlayer(), repository.policy.value) != revision) {
+                            return@collectLatest
+                        }
                         reportedRevision = revision
                         try {
                             repository.report(revision)

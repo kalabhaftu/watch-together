@@ -36,12 +36,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.watch.app.core.contracts.PersonalWatchlistItem
 import com.watch.app.core.design.WatchBanner
-import com.watch.app.core.design.WatchDangerButton
 import com.watch.app.core.design.WatchEmptyState
 import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
-import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
@@ -182,7 +180,8 @@ fun WatchlistScreen(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     Text(
-                                        item.sourceUrl,
+                                        if (isTmdbCatalogLink(item.sourceUrl)) "TMDB · details only"
+                                        else Uri.parse(item.sourceUrl).host ?: item.sourceUrl,
                                         style = MaterialTheme.typography.bodySmall,
                                         color = WatchColors.textMuted,
                                         maxLines = 1,
@@ -195,58 +194,39 @@ fun WatchlistScreen(
                                     )
                                 }
                             }
-                            Row(
-                                modifier = Modifier.fillMaxWidth(),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                            ) {
-                                WatchPrimaryButton(
-                                    text = "Create room",
-                                    leadingIcon = WatchIcons.MeetingRoom,
-                                    onClick = { onCreateRoomFromItem(item.title, item.sourceUrl) },
-                                    modifier = Modifier.weight(1f),
-                                )
-                                WatchSecondaryButton(
-                                    text = "Open",
-                                    leadingIcon = WatchIcons.ArrowUpRight01,
-                                    onClick = {
-                                        if (onOpenUrl != null) {
-                                            onOpenUrl(item.sourceUrl, item.title)
-                                        } else {
-                                            runCatching {
-                                                context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.sourceUrl)))
-                                            }.onFailure {
-                                                banner = "Unable to open URL on this device."
-                                                bannerError = true
-                                            }
+                            val isCatalog = isTmdbCatalogLink(item.sourceUrl)
+                            WatchlistItemActions(
+                                isCatalog = isCatalog,
+                                onQueue = { queueItem = item },
+                                onCreateRoom = { onCreateRoomFromItem(item.title, item.sourceUrl) },
+                                onOpen = {
+                                    if (!isCatalog && onOpenUrl != null) {
+                                        onOpenUrl(item.sourceUrl, item.title)
+                                    } else {
+                                        runCatching {
+                                            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(item.sourceUrl)))
+                                        }.onFailure {
+                                            banner = "Unable to open URL on this device."
+                                            bannerError = true
                                         }
-                                    },
-                                )
-                                WatchDangerButton(
-                                    text = "Remove",
-                                    onClick = {
-                                        scope.launch {
-                                            try {
-                                                repository.removeFromWatchlist(item.id)
-                                                items = items.filterNot { it.id == item.id }
-                                                cache.clear()
-                                                refresh()
-                                                banner = "Removed from watchlist."
-                                                bannerError = false
-                                            } catch (e: ApiException) {
-                                                banner = e.message
-                                                bannerError = true
-                                            }
+                                    }
+                                },
+                                onRemove = {
+                                    scope.launch {
+                                        try {
+                                            repository.removeFromWatchlist(item.id)
+                                            items = items.filterNot { it.id == item.id }
+                                            cache.clear()
+                                            refresh()
+                                            banner = "Removed from watchlist."
+                                            bannerError = false
+                                        } catch (e: ApiException) {
+                                            banner = e.message
+                                            bannerError = true
                                         }
-                                    },
-                                )
-                            }
-                            if (!isTmdbCatalogLink(item.sourceUrl)) {
-                                WatchSecondaryButton(
-                                    text = "Add to room queue",
-                                    leadingIcon = WatchIcons.PlayList,
-                                    onClick = { queueItem = item },
-                                )
-                            }
+                                    }
+                                },
+                            )
                         }
                     }
                 }

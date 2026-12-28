@@ -12,6 +12,7 @@ import kotlin.math.roundToInt
 object PipHelper {
     private val sourceBounds = WeakHashMap<Activity, Rect>()
     private val videoRatios = WeakHashMap<Activity, Rational>()
+    private val autoEnter = WeakHashMap<Activity, Boolean>()
 
     private fun aspectRatio(activity: Activity, width: Int = 16, height: Int = 9): Rational =
         videoRatios[activity] ?: Rational(width.coerceAtLeast(1), height.coerceAtLeast(1))
@@ -40,7 +41,7 @@ object PipHelper {
             .apply {
                 videoBounds(activity)?.let { setSourceRectHint(it) }
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                    setAutoEnterEnabled(true)
+                    setAutoEnterEnabled(autoEnter[activity] == true)
                     setSeamlessResizeEnabled(true)
                 }
             }
@@ -50,6 +51,7 @@ object PipHelper {
 
     fun updateAutoEnter(activity: Activity, shouldAutoEnter: Boolean) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S || !isSupported(activity)) return
+        autoEnter[activity] = shouldAutoEnter
         val params = PictureInPictureParams.Builder()
             .setAspectRatio(aspectRatio(activity))
             .setAutoEnterEnabled(shouldAutoEnter)
@@ -86,7 +88,13 @@ object PipHelper {
     private fun publishVideoGeometry(activity: Activity) {
         if (!isSupported(activity)) return
         val params = PictureInPictureParams.Builder().setAspectRatio(aspectRatio(activity))
-            .apply { videoBounds(activity)?.let { setSourceRectHint(it) } }.build()
+            .apply {
+                videoBounds(activity)?.let { setSourceRectHint(it) }
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    setAutoEnterEnabled(autoEnter[activity] == true)
+                    setSeamlessResizeEnabled(true)
+                }
+            }.build()
         runCatching { activity.setPictureInPictureParams(params) }
     }
 }

@@ -44,6 +44,7 @@ data class PlayerUiState(
     val resolvedUrl: String? = null,
     val embeddedUrl: String? = null,
     val youTubeVideoId: String? = null,
+    val youTubeBuffering: Boolean = false,
     val youTubeEligibility: YouTubeEligibilityResponse? = null,
     val youTubeRates: List<Double>? = null,
     val isLocalFileSource: Boolean = false,
@@ -230,6 +231,7 @@ class RoomPlaybackController(
             embeddedUrl = if (changed) null else _state.value.embeddedUrl,
             serverOffsetMs = offset,
             youTubeVideoId = ytId,
+            youTubeBuffering = if (changed) false else _state.value.youTubeBuffering,
             isLocalFileSource = isLocal,
             userLoadedCurrentSource = if (changed) false else _state.value.userLoadedCurrentSource,
             locallyUnloaded = if (changed) false else _state.value.locallyUnloaded,
@@ -316,6 +318,15 @@ class RoomPlaybackController(
     fun updateYouTubeRates(videoId: String, rates: List<Double>) {
         if (_state.value.youTubeVideoId == videoId && rates.isNotEmpty() && _state.value.youTubeRates != rates) {
             _state.value = _state.value.copy(youTubeRates = rates)
+        }
+    }
+
+    fun updateYouTubeBuffering(videoId: String, buffering: Boolean) {
+        if (_state.value.youTubeVideoId == videoId && _state.value.youTubeBuffering != buffering) {
+            _state.value = _state.value.copy(
+                youTubeBuffering = buffering,
+                userLoadedCurrentSource = _state.value.userLoadedCurrentSource || buffering,
+            )
         }
     }
 

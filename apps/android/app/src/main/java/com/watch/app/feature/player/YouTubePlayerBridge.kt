@@ -21,6 +21,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -62,6 +63,7 @@ fun YouTubePlayerStage(
     onProgress: (Long, Long) -> Unit,
     onAvailableRates: (String, List<Double>) -> Unit = { _, _ -> },
     onEnded: (Long) -> Unit = {},
+    onBuffering: (String, Boolean) -> Unit = { _, _ -> },
 ) {
     val stageVisible = LocalRoomPlayerVisible.current
     if (!Regex("^[A-Za-z0-9_-]{11}$").matches(videoId)) {
@@ -83,7 +85,12 @@ fun YouTubePlayerStage(
     val latestProgress by rememberUpdatedState(onProgress)
     val latestRates by rememberUpdatedState(onAvailableRates)
     val latestEnded by rememberUpdatedState(onEnded)
+    val latestBuffering by rememberUpdatedState(onBuffering)
     var lastDuration by remember(videoId) { mutableLongStateOf(0L) }
+
+    DisposableEffect(videoId) {
+        onDispose { latestBuffering(videoId, false) }
+    }
 
     when {
         eligibility == null -> {
@@ -158,6 +165,7 @@ fun YouTubePlayerStage(
                 YouTubeJsBridge(
                     onReadyCallback = { playerReady = true },
                     onStateChangeCallback = { stateCode, currentSec, fromSync ->
+                        latestBuffering(videoId, stateCode == 3)
                         if (stateCode == 0) {
                             latestEnded(lastDuration.takeIf { it > 0 } ?: (currentSec * 1000).toLong())
                         }
@@ -185,12 +193,14 @@ fun YouTubePlayerStage(
                         (function() {
                           var p = window.watchPlayer;
                           if (!p || !p.getPlayerState) return;
-                          var state = p.getPlayerState(), cur = p.getCurrentTime();
-                          var seek = Math.abs(cur - $targetSec) > ${if (current.isPlaying) 2.0 else 0.5};
+                          var state = p.getPlayerState(), cur = p.getCurrentTime(), duration = p.getDuration();
+                          var target = Math.min($targetSec, Math.max(0, duration - ${if (current.isPlaying) 0.25 else 0.0}));
+                          var seek = Number.isFinite(cur) && Number.isFinite(duration) && duration > 0 &&
+                            Math.abs(cur - target) > ${if (current.isPlaying) 2.0 else 0.5};
                           var play = ${current.isPlaying} && (state === -1 || state === 2 || state === 5);
                           var pause = !${current.isPlaying} && (state === 1 || state === 3);
                           if (seek || play || pause) window.watchSyncUntil = Date.now() + 1200;
-                          if (seek) p.seekTo($targetSec, true);
+                          if (seek) p.seekTo(target, true);
                           if (p.getPlaybackRate() !== ${current.playbackRate}) p.setPlaybackRate(${current.playbackRate});
                           if (play) p.playVideo();
                           if (pause) p.pauseVideo();

@@ -50,7 +50,7 @@ class MessageOutboxStore(private val context: Context) {
             val current = OutboxPolicy.enqueue(decode(prefs[key]), entry)
             prefs[key] = json.encodeToString(current)
         }
-        OutboxRetryWorker.schedule(context, entry.expectedAccountId)
+        OutboxRetryWorker.schedule(context, entry.expectedAccountId, append = true)
     }
 
     suspend fun markFailed(clientMessageId: String, error: String, retryable: Boolean = true) {

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android room controls and recovery**
+
+Native Android includes queue filtering with original action positions, shared watchlist title edits and temporary-room extension. It also has session-scoped tab snapshots, conversation-aware alerts, direct-call output selection and optional release signing. Debug assembly and unit checks passed. Live authorization, multi-user synchronization, calls and shared-browser delivery remain unverified. See [Android acceptance evidence](ANDROID_ACCEPTANCE.md).
+
 **Private media originals in object storage**
 
 The API supports optional S3-compatible storage for newly assembled private media originals. The worker verifies downloaded originals before processing. Upload staging, HLS renditions and thumbnails remain local. Runtime interoperability remains unverified.

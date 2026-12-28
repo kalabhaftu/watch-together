@@ -9,20 +9,27 @@ import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.key
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
+import com.watch.app.core.design.WatchTokens
 import java.io.ByteArrayInputStream
 
 /** Displays the same restricted frame as the Web activity. Sites may refuse framing. */
 @Composable
 internal fun SharedLinkPreview(url: String) {
     val safeUrl = safeSharedActivityUrl(url) ?: return
+    val height = (LocalConfiguration.current.screenHeightDp * 0.55f).coerceIn(300f, 720f).dp
+    val shape = RoundedCornerShape(10.dp)
     key(safeUrl) {
         AndroidView(
-            modifier = Modifier.fillMaxWidth().height(320.dp),
+            modifier = Modifier.fillMaxWidth().height(height).clip(shape).border(1.dp, WatchTokens.colorBorder, shape),
             factory = { context ->
                 WebView(context).apply {
                     settings.javaScriptEnabled = true

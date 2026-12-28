@@ -1,5 +1,9 @@
 # Next steps
 
+**Android room controls and recovery**
+
+Verify the current room title, queue and lifecycle actions against the live API with authorized accounts. Schedule cross-client playback, calls, browser and notification checks. Configure a private keystore for a signed distribution bundle.
+
 **Private media originals in object storage**
 
 Continue the media storage port with attempt-fenced HLS rendition and thumbnail publication. Keep the processing volume until those paths support durable remote storage.

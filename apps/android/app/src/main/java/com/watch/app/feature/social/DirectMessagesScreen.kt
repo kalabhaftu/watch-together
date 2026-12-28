@@ -54,6 +54,7 @@ fun DirectMessagesScreen(
     currentUserId: String,
     initialUserId: String? = null,
     initialConversationId: String? = null,
+    onViewingConversationChanged: (String?) -> Unit = {},
     onStartCall: (String, String, String) -> Unit = { _, _, _ -> },
 ) {
     val scope = rememberCoroutineScope()
@@ -175,6 +176,13 @@ fun DirectMessagesScreen(
     }
 
     val selectedConversation = conversations.firstOrNull { it.id == selectedConversationId }
+
+    LaunchedEffect(selectedConversation?.id) {
+        onViewingConversationChanged(selectedConversation?.id)
+    }
+    DisposableEffect(Unit) {
+        onDispose { onViewingConversationChanged(null) }
+    }
 
     if (!isExpanded && selectedConversation != null) {
         BackHandler {

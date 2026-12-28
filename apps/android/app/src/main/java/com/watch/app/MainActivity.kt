@@ -254,6 +254,7 @@ private fun WatchRootApp(
                 }
             }
             is ViewerState.SignedOut -> {
+                graph.homeRepository.cache.clear()
                 NotificationPollWorker.cancel(activity)
                 PushWork.cancel(activity)
                 unreadNotifications = 0
@@ -336,6 +337,7 @@ private fun WatchRootApp(
     val signedIn = viewerState as? ViewerState.SignedIn
     val signedInUser = signedIn?.user
     val verifiedUser = signedIn?.takeIf { it.verified }?.user
+    var viewingConversationId by remember(signedInUser?.id) { mutableStateOf<String?>(null) }
     val directCalls = remember(verifiedUser?.id, graph.httpClient) {
         verifiedUser?.let { com.watch.app.feature.directcall.DirectCallController(activity, it.id, graph.httpClient, graph.directMessagesRepository) }
     }
@@ -627,6 +629,7 @@ private fun WatchRootApp(
                                 currentUserId = signedInUser.id,
                                 initialUserId = key.initialUserId,
                                 initialConversationId = key.conversationId,
+                                onViewingConversationChanged = { viewingConversationId = it },
                                 onStartCall = { id, name, kind -> directCalls?.start(id, name, kind) },
                             )
                         }
@@ -716,7 +719,7 @@ private fun WatchRootApp(
                     entry<WatchRoute.Help> {
                         HelpScreen(
                             onBack = { popBack() },
-                            onOpenConnection = { navigateTo(WatchRoute.Connection) },
+                            onNavigate = { navigateTo(it) },
                         )
                     }
                     entry<WatchRoute.Connection> {
@@ -802,6 +805,7 @@ private fun WatchRootApp(
         ForegroundNotificationHost(
             accountId = verifiedUser.id,
             route = currentRoute,
+            viewingConversationId = viewingConversationId,
             notifications = graph.notificationsRepository,
             messages = graph.directMessagesRepository,
             onUnreadCount = { unreadNotifications = it },

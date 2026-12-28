@@ -33,6 +33,7 @@ import kotlinx.coroutines.launch
 internal fun ForegroundNotificationHost(
     accountId: String,
     route: WatchRoute,
+    viewingConversationId: String?,
     notifications: NotificationsRepository,
     messages: DirectMessagesRepository,
     onUnreadCount: (Int) -> Unit,
@@ -46,6 +47,7 @@ internal fun ForegroundNotificationHost(
     val alerts = remember(monitor) { Channel<ApiNotificationItem>(Channel.CONFLATED) }
     val host = remember(monitor) { SnackbarHostState() }
     val currentRoute by rememberUpdatedState(route)
+    val currentConversation by rememberUpdatedState(viewingConversationId)
     val updateCount by rememberUpdatedState(onUnreadCount)
     val open by rememberUpdatedState(onOpen)
     val expired by rememberUpdatedState(onSessionExpired)
@@ -58,7 +60,8 @@ internal fun ForegroundNotificationHost(
                     val viewing = when (val screen = currentRoute) {
                         WatchRoute.Notifications -> true
                         WatchRoute.Friends -> item.kind == "friend_request"
-                        is WatchRoute.Messages -> item.kind == "direct_message"
+                        is WatchRoute.Messages -> item.kind == "direct_message" &&
+                            currentConversation?.equals(item.resourceId, ignoreCase = true) == true
                         is WatchRoute.RoomDetail -> item.kind == "room_mention" && screen.roomId.equals(item.resourceId, true)
                         else -> false
                     }

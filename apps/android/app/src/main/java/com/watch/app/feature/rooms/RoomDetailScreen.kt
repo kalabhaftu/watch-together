@@ -582,7 +582,7 @@ fun RoomDetailScreen(
                                     when (source) {
                                         CatalogSource.LINK -> { initialYouTubeQuery = null; activeTab = RoomSideTab.QUEUE; stageMode = RoomStageMode.PLAYER }
                                         CatalogSource.FILE -> chooseLocalFile(true)
-                                        CatalogSource.LIBRARY -> onOpenLibrary()
+                                        CatalogSource.LIBRARY -> { activeTab = RoomSideTab.QUEUE; stageMode = RoomStageMode.PLAYER }
                                     }
                                 },
                                 onPick = ::playCatalogMedia,

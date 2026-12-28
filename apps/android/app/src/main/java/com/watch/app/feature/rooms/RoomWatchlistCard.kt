@@ -38,6 +38,7 @@ internal fun RoomWatchlistCard(
     artwork: WatchlistArtworkLoader,
     onQueue: () -> Unit,
     onRemove: () -> Unit,
+    onEditTitle: () -> Unit,
 ) {
     val uriHandler = LocalUriHandler.current
     val catalog = isTmdbCatalogLink(item.sourceUrl)
@@ -70,12 +71,13 @@ internal fun RoomWatchlistCard(
                 }
             }
             BoxWithConstraints {
-                val showLabels = maxWidth >= 280.dp
+                val showLabels = maxWidth >= 460.dp
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     if (isOwner && !catalog && uri != null) {
                         WatchAdaptiveAction("Add to queue", WatchIcons.PlayList, showLabels, onClick = onQueue)
                     }
                     if (isOwner || item.addedByUserId.equals(currentUserId, ignoreCase = true)) {
+                        WatchAdaptiveAction("Edit title", WatchIcons.PencilEdit01, showLabels, onClick = onEditTitle)
                         WatchAdaptiveAction("Remove from watchlist", WatchIcons.Delete02, showLabels, onClick = onRemove)
                     }
                 }

@@ -374,12 +374,15 @@ private fun RoomWatchlistToolPanel(
 ) {
     val scope = rememberCoroutineScope()
     val artwork = remember(httpClient) { WatchlistArtworkLoader(httpClient) }
+    val titleRepository = remember(httpClient) { RoomWatchlistTitleRepository(httpClient) }
     val accountScope = LocalWatchTabDataCache.current
     val cache = remember(accountScope, roomId, repository) { WatchlistRevalidationCache<RoomWatchlistResponse>() }
     DisposableEffect(cache) { onDispose { cache.clear() } }
     var items by remember(cache) { mutableStateOf<List<RoomWatchlistItem>>(emptyList()) }
     var url by remember { mutableStateOf("") }
     var title by remember { mutableStateOf("") }
+    var editingItem by remember(roomId) { mutableStateOf<RoomWatchlistItem?>(null) }
+    var titleBusy by remember(roomId) { mutableStateOf(false) }
 
     fun load() {
         scope.launch {
@@ -435,6 +438,7 @@ private fun RoomWatchlistToolPanel(
                 isOwner = isOwner,
                 artwork = artwork,
                 onQueue = { onQueueItem(item.sourceUrl, item.title) },
+                onEditTitle = { editingItem = item },
                 onRemove = {
                     scope.launch {
                         try {
@@ -451,6 +455,37 @@ private fun RoomWatchlistToolPanel(
                 },
             )
         }
+    }
+    editingItem?.let { item ->
+        RoomWatchlistTitleEditor(
+            title = item.title,
+            busy = titleBusy,
+            onDismiss = { editingItem = null },
+            onSave = { title ->
+                if (!titleBusy) {
+                    titleBusy = true
+                    scope.launch {
+                        try {
+                            val updated = titleRepository.update(roomId, item.id, title)
+                            items = items.map { if (it.id == item.id) updated else it }
+                            cache.clear()
+                            editingItem = null
+                            load()
+                            onFeedback("Watchlist title updated.", false)
+                        } catch (e: kotlinx.coroutines.CancellationException) {
+                            throw e
+                        } catch (_: Exception) {
+                            cache.clear()
+                            editingItem = null
+                            load()
+                            onFeedback("The title change could not be confirmed. Check the refreshed watchlist before retrying.", true)
+                        } finally {
+                            titleBusy = false
+                        }
+                    }
+                }
+            },
+        )
     }
 }
 

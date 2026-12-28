@@ -127,6 +127,8 @@ fun RoomQueueSection(
     var queueBusy by remember(roomId) { mutableStateOf(false) }
     var queueError by remember(roomId) { mutableStateOf<String?>(null) }
     var feedback by remember { mutableStateOf<String?>(null) }
+    var queueQuery by remember(roomId) { mutableStateOf("") }
+    val visibleQueue = remember(queue.items, queueQuery) { filterRoomQueue(queue.items, queueQuery) }
 
     fun updateQueue(action: suspend () -> Unit) {
         if (queueBusy) return
@@ -186,14 +188,6 @@ fun RoomQueueSection(
         queueError?.let { WatchBanner(message = it, isError = true) }
 
         if (isOwner) {
-            RoomSourceEntry(
-                roomId = roomId,
-                repository = repository,
-                onPlay = onPlayNowUrl,
-                onQueued = onQueueUpdated,
-                onMatchFile = onPickLocalFile,
-                onChooseFile = onChooseNewLocalFile,
-            )
             SharedMediaQueuePicker(
                 roomId = roomId,
                 repository = mediaLibraryRepository,
@@ -203,6 +197,14 @@ fun RoomQueueSection(
                     val response = repository.playQueueItem(roomId, playbackRevision, itemId)
                     onQueueSelected(response)
                 },
+            )
+            RoomSourceEntry(
+                roomId = roomId,
+                repository = repository,
+                onPlay = onPlayNowUrl,
+                onQueued = onQueueUpdated,
+                onMatchFile = onPickLocalFile,
+                onChooseFile = onChooseNewLocalFile,
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()),
@@ -267,10 +269,18 @@ fun RoomQueueSection(
                 }
             }, leadingIcon = WatchIcons.Play)
         }
+        if (queue.items.isNotEmpty()) {
+            WatchTextField(value = queueQuery, onValueChange = { queueQuery = it }, label = "Search queue by title or source")
+            if (queueQuery.isNotBlank()) {
+                Text("${visibleQueue.size} of ${queue.items.size} queued videos", color = WatchColors.textMuted)
+            }
+        }
         if (queue.items.isEmpty()) {
             Text("The queue is empty.", color = WatchColors.textMuted)
+        } else if (visibleQueue.isEmpty()) {
+            Text("No queued videos match this search.", color = WatchColors.textMuted)
         } else {
-            queue.items.forEachIndexed { index, item ->
+            visibleQueue.forEach { (index, item) ->
                 QueueRowCard(
                     index = index + 1,
                     roomId = roomId,

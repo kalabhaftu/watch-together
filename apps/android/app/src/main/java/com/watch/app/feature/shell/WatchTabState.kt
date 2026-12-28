@@ -1,30 +1,23 @@
 package com.watch.app.feature.shell
 
-import android.os.SystemClock
 import androidx.compose.runtime.staticCompositionLocalOf
 
 /** Keys are shared by a screen and its refresh handler. Values stay in memory. */
 internal class TabDataKey<T : Any>
 
 internal class WatchTabDataCache {
-    private data class Entry(val value: Any, val savedAt: Long)
-    private val entries = LinkedHashMap<TabDataKey<*>, Entry>()
+    private val entries = LinkedHashMap<TabDataKey<*>, Any>()
 
     @Synchronized
     @Suppress("UNCHECKED_CAST")
     fun <T : Any> read(key: TabDataKey<T>): T? {
-        val entry = entries[key] ?: return null
-        if (SystemClock.elapsedRealtime() - entry.savedAt > 120_000L) {
-            entries.remove(key)
-            return null
-        }
-        return entry.value as T
+        return entries[key] as? T
     }
 
     @Synchronized
     fun <T : Any> write(key: TabDataKey<T>, value: T) {
         entries.remove(key)
-        entries[key] = Entry(value, SystemClock.elapsedRealtime())
+        entries[key] = value
         if (entries.size > 24) entries.remove(entries.keys.first())
     }
 

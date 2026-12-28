@@ -21,7 +21,7 @@ import kotlinx.coroutines.launch
 import java.text.DateFormat
 import java.util.Date
 
-/** Shows the server's fixed expiry and allows the current owner to make the room permanent. */
+/** Shows the server's expiry and owner lifecycle actions. */
 @Composable
 fun RoomLifecyclePanel(roomId: String, httpClient: WatchHttpClient) {
     val repository = remember(httpClient) { RoomLifecycleRepository(httpClient) }
@@ -46,13 +46,13 @@ fun RoomLifecyclePanel(roomId: String, httpClient: WatchHttpClient) {
         }
     }
 
-    fun promote() {
+    fun update(permanent: Boolean) {
         if (busy || lifecycle?.canManage != true || lifecycle?.expiresAt == null) return
         busy = true
         error = null
         scope.launch {
             try {
-                lifecycle = repository.promote(roomId)
+                lifecycle = if (permanent) repository.promote(roomId) else repository.extend(roomId)
             } catch (e: CancellationException) {
                 throw e
             } catch (_: Exception) {
@@ -73,7 +73,8 @@ fun RoomLifecyclePanel(roomId: String, httpClient: WatchHttpClient) {
                 val formatted = DateFormat.getDateTimeInstance().format(Date.from(expiry))
                 Text("Temporary room. Expires $formatted.", style = MaterialTheme.typography.bodySmall)
                 if (current.canManage && error == null) {
-                    WatchSecondaryButton(text = "Make room permanent", enabled = !busy, onClick = ::promote)
+                    WatchSecondaryButton(text = "Make room permanent", enabled = !busy, onClick = { update(true) })
+                    WatchSecondaryButton(text = "Extend to 24 hours from now", enabled = !busy, onClick = { update(false) })
                 }
             }
             if (busy) Text("Checking room lifetime…", style = MaterialTheme.typography.bodySmall)

@@ -22,13 +22,15 @@ import androidx.compose.ui.text.input.TextFieldValue
 import androidx.compose.ui.text.style.TextOverflow
 import com.watch.app.core.design.WatchTokens
 
+internal const val MAX_MESSAGE_CODE_POINTS = 2_000
+
 /** Keeps the caret and selection when inserting an emoji into a message. */
 class MessageDraftEditor(initial: String) {
     var value by mutableStateOf(TextFieldValue(initial, TextRange(initial.length)))
         private set
 
     fun update(next: TextFieldValue, onChange: (String) -> Unit) {
-        if (next.text.codePointCount(0, next.text.length) > 2_000) return
+        if (next.text.codePointCount(0, next.text.length) > MAX_MESSAGE_CODE_POINTS) return
         value = next
         onChange(next.text)
     }

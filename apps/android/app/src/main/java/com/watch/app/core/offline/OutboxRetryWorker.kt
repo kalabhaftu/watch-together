@@ -21,6 +21,10 @@ class OutboxRetryWorker(context: Context, params: WorkerParameters) : CoroutineW
     override suspend fun doWork(): Result {
         val account = inputData.getString(ACCOUNT_ID) ?: return Result.failure()
         val graph = (applicationContext as WatchApplication).graph
+        val pending = graph.outboxStore.entriesFlow.first().filter {
+            it.expectedAccountId.equals(account, ignoreCase = true) && it.retryable && it.attempts < MAX_ATTEMPTS
+        }
+        if (pending.isEmpty()) return Result.success()
         val viewer = try {
             graph.httpClient.get<UserResponse>("/auth/me").user
         } catch (e: ApiException) {
@@ -28,11 +32,13 @@ class OutboxRetryWorker(context: Context, params: WorkerParameters) : CoroutineW
         }
         if (!viewer.id.equals(account, ignoreCase = true)) return Result.success()
 
-        val pending = graph.outboxStore.entriesFlow.first().filter {
-            it.expectedAccountId.equals(account, ignoreCase = true) && it.retryable && it.attempts < MAX_ATTEMPTS
-        }
         var retry = false
-        for (entry in pending) {
+        for (candidate in pending) {
+            // Recheck after each send so removed or permanently failed messages are not replayed.
+            val entry = graph.outboxStore.entriesFlow.first().firstOrNull {
+                it.clientMessageId == candidate.clientMessageId &&
+                    it.expectedAccountId.equals(account, ignoreCase = true) && it.retryable && it.attempts < MAX_ATTEMPTS
+            } ?: continue
             try {
                 when (entry.scopeType) {
                     "room" -> graph.roomChatRepository.sendMessage(
@@ -61,14 +67,16 @@ class OutboxRetryWorker(context: Context, params: WorkerParameters) : CoroutineW
         private const val ACCOUNT_ID = "account_id"
         private const val MAX_ATTEMPTS = 8
 
-        fun schedule(context: Context, accountId: String) {
+        fun schedule(context: Context, accountId: String, append: Boolean = false) {
             val request = OneTimeWorkRequestBuilder<OutboxRetryWorker>()
                 .setInputData(workDataOf(ACCOUNT_ID to accountId.lowercase()))
                 .setConstraints(Constraints.Builder().setRequiredNetworkType(NetworkType.CONNECTED).build())
                 .setInitialDelay(15, TimeUnit.SECONDS)
                 .setBackoffCriteria(BackoffPolicy.EXPONENTIAL, 30, TimeUnit.SECONDS)
                 .build()
-            WorkManager.getInstance(context).enqueueUniqueWork("watch_outbox_${accountId.lowercase()}", ExistingWorkPolicy.KEEP, request)
+            // KEEP can discard a wake-up when a new message is queued after a running worker's snapshot.
+            val policy = if (append) ExistingWorkPolicy.APPEND_OR_REPLACE else ExistingWorkPolicy.KEEP
+            WorkManager.getInstance(context).enqueueUniqueWork("watch_outbox_${accountId.lowercase()}", policy, request)
         }
     }
 }

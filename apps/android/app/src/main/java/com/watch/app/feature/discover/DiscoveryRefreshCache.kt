@@ -1,6 +1,5 @@
 package com.watch.app.feature.discover
 
-import android.os.SystemClock
 import com.watch.app.core.contracts.DiscoveryGenre
 import com.watch.app.core.contracts.DiscoveryPageResponse
 
@@ -14,13 +13,11 @@ internal data class DiscoveryViewKey(
     val genreId: Int?,
 )
 
-/** In-memory results are scoped to the current viewer and refreshed after every visit. */
+/** Retains the last successful viewer-scoped results while each visit refreshes them. */
 internal class DiscoveryRefreshCache {
-    private data class Entry(val page: DiscoveryPageResponse, val savedAt: Long)
-    private data class GenresEntry(val genres: List<DiscoveryGenre>, val savedAt: Long)
-    private val genres = mutableMapOf<String, GenresEntry>()
+    private val genres = mutableMapOf<String, List<DiscoveryGenre>>()
     private var viewer: String? = null
-    private val entries = LinkedHashMap<DiscoveryViewKey, Entry>()
+    private val entries = LinkedHashMap<DiscoveryViewKey, DiscoveryPageResponse>()
 
     @Synchronized
     fun read(viewerId: String, key: DiscoveryViewKey): DiscoveryPageResponse? {
@@ -29,36 +26,26 @@ internal class DiscoveryRefreshCache {
             genres.clear()
             viewer = viewerId
         }
-        val entry = entries[key] ?: return null
-        if (SystemClock.elapsedRealtime() - entry.savedAt > 120_000L) {
-            entries.remove(key)
-            return null
-        }
-        return entry.page
+        return entries[key]
     }
 
     @Synchronized
     fun write(viewerId: String, key: DiscoveryViewKey, page: DiscoveryPageResponse) {
         if (viewer != viewerId || !page.available) return
         entries.remove(key)
-        entries[key] = Entry(page, SystemClock.elapsedRealtime())
+        entries[key] = page
         if (entries.size > 80) entries.remove(entries.keys.first())
     }
 
     @Synchronized
     fun readGenres(viewerId: String, type: String): List<DiscoveryGenre>? {
         if (viewer != viewerId) return null
-        val entry = genres[type] ?: return null
-        if (SystemClock.elapsedRealtime() - entry.savedAt > 120_000L) {
-            genres.remove(type)
-            return null
-        }
-        return entry.genres
+        return genres[type]
     }
 
     @Synchronized
     fun writeGenres(viewerId: String, type: String, values: List<DiscoveryGenre>) {
-        if (viewer == viewerId) genres[type] = GenresEntry(values, SystemClock.elapsedRealtime())
+        if (viewer == viewerId) genres[type] = values.toList()
     }
 
     @Synchronized

@@ -30,6 +30,7 @@ internal object RoomMediaSessionBinding {
                 .remove(Player.COMMAND_SET_MEDIA_ITEM)
                 .remove(Player.COMMAND_CHANGE_MEDIA_ITEMS)
                 .remove(Player.COMMAND_STOP)
+                .remove(Player.COMMAND_SEEK_TO_DEFAULT_POSITION)
                 .remove(Player.COMMAND_SEEK_TO_NEXT)
                 .remove(Player.COMMAND_SEEK_TO_NEXT_MEDIA_ITEM)
                 .remove(Player.COMMAND_SEEK_TO_PREVIOUS)

@@ -20,6 +20,13 @@ class RoomLifecycleRepository(private val http: WatchHttpClient) {
         }
     }
 
+    suspend fun extend(roomId: String): RoomLifecycle {
+        val response: JsonObject = http.patchJson(path(roomId), mapOf("extend" to true))
+        return read(response).also {
+            check(it.canManage && it.expiresAt != null) { "The room lifetime could not be confirmed." }
+        }
+    }
+
     private fun path(roomId: String): String {
         require(UUID_PATTERN.matches(roomId)) { "Invalid room identifier." }
         return "/rooms/$roomId/lifecycle"

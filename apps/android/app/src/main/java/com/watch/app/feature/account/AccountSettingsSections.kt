@@ -69,6 +69,7 @@ internal fun ProfileSettingsCard(
     onPickPhoto: () -> Unit,
     onRemovePhoto: () -> Unit,
     onSaveProfile: () -> Unit,
+    onResendVerification: () -> Unit,
 ) {
     WatchSurfaceCard(elevated = true) {
         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -80,6 +81,14 @@ internal fun ProfileSettingsCard(
                     style = MaterialTheme.typography.bodySmall,
                     color = WatchColors.textSecondary,
                 )
+                if (user.emailVerifiedAt == null) {
+                    WatchSecondaryButton(
+                        text = "Resend verification email",
+                        enabled = !busy && user.email.isNotBlank(),
+                        onClick = onResendVerification,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
             }
             Row(
                 verticalAlignment = Alignment.CenterVertically,
@@ -282,14 +291,12 @@ internal fun AccountDataCard(
     WatchSurfaceCard {
         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
             Text("Data & account", style = MaterialTheme.typography.titleLarge)
-            if (!isGuest) {
-                WatchSecondaryButton(
-                    text = "Export account data (JSON)",
-                    busy = busy,
-                    onClick = onExportJson,
-                    modifier = Modifier.fillMaxWidth(),
-                )
-            }
+            WatchSecondaryButton(
+                text = "Export account data (JSON)",
+                busy = busy,
+                onClick = onExportJson,
+                modifier = Modifier.fillMaxWidth(),
+            )
             WatchSecondaryButton(text = "Sign out", onClick = onSignOut, modifier = Modifier.fillMaxWidth())
             if (!isGuest) {
                 WatchDangerButton(text = "Delete account", onClick = onDeleteAccount, modifier = Modifier.fillMaxWidth())

@@ -67,11 +67,7 @@ fun CommandSearchSheet(
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var query by remember { mutableStateOf("") }
     val filtered = remember(query) {
-        val q = query.trim().lowercase()
-        if (q.isEmpty()) commandDestinations
-        else commandDestinations.filter {
-            it.label.lowercase().contains(q) || it.keywords.lowercase().contains(q)
-        }
+        searchCommandDestinations(commandDestinations, query)
     }
 
     ModalBottomSheet(
@@ -93,6 +89,9 @@ fun CommandSearchSheet(
                 label = "Search Watch",
                 placeholder = "Jump to rooms, messages, discover…",
             )
+            if (filtered.isEmpty()) {
+                Text("No matching destinations.")
+            }
             LazyColumn(
                 modifier = Modifier.fillMaxWidth().heightIn(max = 380.dp),
                 verticalArrangement = Arrangement.spacedBy(6.dp),

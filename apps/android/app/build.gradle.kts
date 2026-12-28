@@ -24,6 +24,28 @@ val firebaseValues = firebaseFields.associateWith { localProps.getProperty(it, "
 require(firebaseValues.values.all { it.isEmpty() } || firebaseValues.values.all { it.matches(Regex("[A-Za-z0-9_:.-]+")) }) {
     "Set all four Firebase client identifiers in local.properties, or leave all of them unset."
 }
+
+// Environment variables take precedence over the untracked Android local.properties.
+val releaseSigningFields = listOf(
+    "WATCH_ANDROID_KEYSTORE_PATH",
+    "WATCH_ANDROID_KEYSTORE_PASSWORD",
+    "WATCH_ANDROID_KEY_ALIAS",
+    "WATCH_ANDROID_KEY_PASSWORD",
+)
+val releaseSigningValues = releaseSigningFields.associateWith { name ->
+    providers.environmentVariable(name).orNull?.takeIf { it.isNotBlank() }
+        ?: localProps.getProperty(name)?.takeIf { it.isNotBlank() }
+}
+val hasReleaseSigning = releaseSigningValues.values.any { it != null }
+require(!hasReleaseSigning || releaseSigningValues.values.all { it != null }) {
+    "Set all four WATCH_ANDROID signing values in the environment or local.properties, or leave all unset for an unsigned release."
+}
+val releaseKeystore = if (hasReleaseSigning) {
+    rootProject.file(requireNotNull(releaseSigningValues["WATCH_ANDROID_KEYSTORE_PATH"])).also {
+        require(it.isFile) { "The configured Android release keystore file does not exist." }
+    }
+} else null
+
 fun linkHost(origin: String): String = requireNotNull(URI(origin).host)
 
 android {
@@ -42,12 +64,22 @@ android {
         manifestPlaceholders["watchLinkHost"] = linkHost(configuredWebOrigin.ifBlank { defaultApiOrigin })
     }
 
+    val releaseSigning = releaseKeystore?.let { keystore ->
+        signingConfigs.create("watchRelease") {
+            storeFile = keystore
+            storePassword = requireNotNull(releaseSigningValues["WATCH_ANDROID_KEYSTORE_PASSWORD"])
+            keyAlias = requireNotNull(releaseSigningValues["WATCH_ANDROID_KEY_ALIAS"])
+            keyPassword = requireNotNull(releaseSigningValues["WATCH_ANDROID_KEY_PASSWORD"])
+        }
+    }
+
     buildTypes {
         debug {
             applicationIdSuffix = ".debug"
             isDebuggable = true
         }
         release {
+            if (releaseSigning != null) signingConfig = releaseSigning
             buildConfigField("String", "DEFAULT_API_ORIGIN", "\"$releaseApiOrigin\"")
             manifestPlaceholders["watchLinkHost"] = linkHost(configuredWebOrigin.ifBlank { releaseApiOrigin })
             isMinifyEnabled = true
