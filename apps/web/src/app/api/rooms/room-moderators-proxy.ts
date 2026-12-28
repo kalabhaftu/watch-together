@@ -39,7 +39,7 @@ export async function proxyRoomModerators(request: NextRequest, roomId: string, 
       await upstream.body?.cancel().catch(() => undefined);
       return failure(upstream.status);
     }
-    const result = readRoomModerators(await readLimitedJson(upstream, 32 * 1024));
+    const result = readRoomModerators(await readLimitedJson(upstream, 128 * 1024));
     return result ? proxyJson(result, upstream.status) : failure(503);
   } catch { return failure(503); }
 }

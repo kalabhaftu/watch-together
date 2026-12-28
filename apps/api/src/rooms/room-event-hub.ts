@@ -1,6 +1,7 @@
 import { Injectable, ServiceUnavailableException, type OnModuleDestroy, type OnModuleInit } from '@nestjs/common';
 import { Subject } from 'rxjs';
 import type { RoomMessageMutationEvent, RoomTypingEvent } from '../../../../packages/contracts/room-messages.js';
+import { MAX_ROOM_CAPACITY } from '../../../../packages/contracts/room-capacity.js';
 import type { PlaybackSnapshot, QueueState } from './playback.service.js';
 import { DatabaseService } from '../database/database.service.js';
 import { RoomEventRedis, type RoomRelayEvent } from './room-event-redis.js';
@@ -40,7 +41,7 @@ type StreamTermination = (reason: 'revoked' | 'unavailable') => void;
 
 const MAX_TOTAL_STREAMS = 500;
 // Supports one playback and one chat SSE stream for each maximum-size room member.
-const MAX_STREAMS_PER_ROOM = 100;
+const MAX_STREAMS_PER_ROOM = MAX_ROOM_CAPACITY * 2;
 const MAX_STREAMS_PER_USER = 10;
 
 @Injectable()

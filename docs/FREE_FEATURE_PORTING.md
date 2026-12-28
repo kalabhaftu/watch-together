@@ -18,6 +18,10 @@ Cloud regions and VM sizes are selected from operator-approved profiles. Owners 
 
 The reference uses a subscriber-only green chat name. Web chat author names now use the current theme accent for everyone. No subscriber status or badge is issued. Relay scale and provider connectivity remain unverified.
 
+## Large rooms
+
+Room owners can set a capacity of up to 150 members without a subscription. New rooms default to 50. This enables the reference's 100+ viewer use case through the existing LiveKit screen-sharing and HLS file-relay paths. HLS storage remains process-local. See [large room limits](decisions/0288-free-large-rooms.md) for deployment and compatibility limits.
+
 The remote executable reads its private bootstrap from `SHARED_BROWSER_REMOTE_BOOTSTRAP_FILE`. The file fixes the session, room, expiry, screen preset, private bind address, certificate paths, supervisor certificate fingerprint and durable revocation-state path. The bootstrap and credential files must be private regular files on Linux. Do not expose the worker or Docker socket publicly.
 
 ## Verification

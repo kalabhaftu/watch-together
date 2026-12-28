@@ -14,7 +14,7 @@ data class RecentParticipant(
 @Serializable
 data class RecentParticipantsResponse(val participants: List<RecentParticipant>) {
     fun isValid(): Boolean {
-        if (participants.size > 50) return false
+        if (participants.size > MAX_ROOM_CAPACITY) return false
         val ids = mutableSetOf<String>()
         return participants.all { person ->
             UUID_PATTERN.matches(person.id) && ids.add(person.id.lowercase()) &&

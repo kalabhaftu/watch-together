@@ -51,6 +51,6 @@ export async function proxyRoomViewerPlayheads(request: NextRequest, roomId: str
     await response.body?.cancel().catch(() => undefined);
     return failure(response.ok ? 503 : response.status);
   }
-  const result = readRoomViewerPlayheads(await readRoomMessageReportJson(response, 32 * 1024), normalizedId);
+  const result = readRoomViewerPlayheads(await readRoomMessageReportJson(response, 64 * 1024), normalizedId);
   return result && (!input || result.revision === input.revision) ? proxyJson(result) : failure(503);
 }

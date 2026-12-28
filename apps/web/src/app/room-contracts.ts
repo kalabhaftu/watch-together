@@ -4,6 +4,7 @@ import {
   readRoomSummary,
   type RoomSummary,
 } from '../../../../packages/contracts/room-summary';
+import { MAX_ROOM_CAPACITY } from '../../../../packages/contracts/room-capacity';
 
 export { readRoomFromResponse, readRoomList, readRoomSummary };
 export type { RoomSummary };
@@ -43,7 +44,7 @@ function isDateString(value: unknown): value is string {
 }
 
 export function readRoomDetails(value: unknown): RoomDetails | null {
-  if (!isRecord(value) || !Array.isArray(value.members) || value.members.length > 500) return null;
+  if (!isRecord(value) || !Array.isArray(value.members) || value.members.length > MAX_ROOM_CAPACITY) return null;
   const summary = readRoomSummary(value.room);
   if (!summary || !isRecord(value.room) || typeof value.room.description !== 'string' || typeof value.room.locked !== 'boolean' ||
     Array.from(value.room.description).length > 500 || /\u0000/u.test(value.room.description)) return null;

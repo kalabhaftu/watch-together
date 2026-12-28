@@ -1,3 +1,5 @@
+import { MAX_ROOM_CAPACITY } from './room-capacity';
+
 export type RecentParticipant = {
   id: string;
   username: string;
@@ -11,7 +13,7 @@ const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-
 
 export function readRecentParticipantsResponse(value: unknown): RecentParticipantsResponse | null {
   if (typeof value !== 'object' || value === null || !('participants' in value) ||
-    !Array.isArray(value.participants) || value.participants.length > 50) return null;
+    !Array.isArray(value.participants) || value.participants.length > MAX_ROOM_CAPACITY) return null;
   const participants: RecentParticipant[] = [];
   const seen = new Set<string>();
   for (const row of value.participants) {

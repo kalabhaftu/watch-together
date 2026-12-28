@@ -5,6 +5,7 @@ use serde_json::{json, Value};
 use tauri::State;
 
 use crate::media_library_download::ensure_current_account;
+use crate::room_capacity::MAX_ROOM_MEMBERS;
 use crate::{current_config, request_json, validate_room_id, ApiError, DesktopApiState};
 
 fn validate_id(value: &str) -> Result<(), ApiError> {
@@ -107,7 +108,7 @@ pub(super) async fn desktop_room_message_receipts(
             || !receipt
                 .get("readCount")
                 .and_then(Value::as_u64)
-                .is_some_and(|count| count <= 49)
+                .is_some_and(|count| count < MAX_ROOM_MEMBERS)
         {
             return Err(ApiError::response());
         }

@@ -805,3 +805,5 @@ Cloud allocation, HTTPS enrollment and pinned gateway transport are in source. L
 Cloud workers require an operator-built image, private routing and trusted TURN/egress services. Live provider and media verification remain open. HLS relay is process-local. P2P requires Redis, secure service-worker control and usable ICE connectivity. Torrent and WebCodecs behavior remain browser-dependent and unverified. Paid gates and billing remain excluded.
 
 Shared-browser duration, display presets and approved cloud profile selection are implemented in the API and Web start panel. Apply migrations 0105 and 0106 before deployment. Live cloud and media behavior remains unverified.
+
+Room capacity can be set to 150 in source. Apply migration 0107 and coordinate client releases before using larger rooms. Live load and relay throughput remain unverified.

@@ -1,3 +1,5 @@
+import { MAX_ROOM_CAPACITY } from './room-capacity';
+
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
 
 export type RoomCallParticipant = {
@@ -21,7 +23,7 @@ export function readRoomCallState(value: unknown): RoomCallState | null {
     typeof value.available !== 'boolean' ||
     typeof value.hostPresent !== 'boolean' ||
     !Array.isArray(value.participants) ||
-    value.participants.length > 50
+    value.participants.length > MAX_ROOM_CAPACITY
   ) {
     return null;
   }

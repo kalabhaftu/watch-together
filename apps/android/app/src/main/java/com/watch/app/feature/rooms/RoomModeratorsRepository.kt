@@ -1,6 +1,7 @@
 package com.watch.app.feature.rooms
 
 import com.watch.app.core.network.WatchHttpClient
+import com.watch.app.core.contracts.MAX_ROOM_CAPACITY
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import okhttp3.MediaType.Companion.toMediaType
@@ -29,7 +30,7 @@ internal class RoomModeratorsRepository(private val http: WatchHttpClient) {
     }
 
     private fun validate(value: RoomModerators): RoomModerators {
-        require(value.members.size <= 50 && (value.canManage || value.isModerator || value.members.isEmpty()) &&
+        require(value.members.size <= MAX_ROOM_CAPACITY && (value.canManage || value.isModerator || value.members.isEmpty()) &&
             value.members.map { it.userId.lowercase() }.distinct().size == value.members.size &&
             value.members.all { idPattern.matches(it.userId) && it.username.length in 1..64 &&
                 it.displayName.length in 1..120 }) { "Invalid room moderation response." }

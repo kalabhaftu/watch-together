@@ -1144,6 +1144,7 @@ Two local guest sessions confirmed mutual room presence and removal from live pr
 | Cloud browser fleet | DigitalOcean, Hetzner and Scaleway allocation, enrollment, pinned gateway transport and operator-approved profile selection | Live provider and media verification pending |
 | Shared-browser duration | API and Web start panel support configured limits | Runtime verification pending |
 | Shared-browser display presets | API and Web start panel expose supervisor-approved presets through 1080p | Runtime verification pending |
+| Large rooms | Owner-configurable capacity up to 150 across API and clients | Live load and media throughput unverified |
 | Private remote renditions and downloads | Implemented | Pending |
 | Shared watchlist titles, room extension and invite management | Implemented | Pending |
 

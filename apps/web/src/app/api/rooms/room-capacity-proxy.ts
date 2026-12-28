@@ -1,4 +1,5 @@
 import { ID_PATTERN, isRecord, type ProxyValidationResult } from './room-proxy-utils';
+import { isRoomCapacity, MIN_ROOM_CAPACITY, MAX_ROOM_CAPACITY } from '../../../../../../packages/contracts/room-capacity';
 
 export type RoomCapacityRoute = {
   path: string;
@@ -20,9 +21,9 @@ export function parseRoomCapacityBody(value: Record<string, unknown>): ProxyVali
   const maxMembers = value.maxMembers;
   if (
     Object.keys(value).length !== 1 || !Object.hasOwn(value, 'maxMembers') ||
-    typeof maxMembers !== 'number' || !Number.isSafeInteger(maxMembers) || maxMembers < 2 || maxMembers > 50
+    !isRoomCapacity(maxMembers)
   ) {
-    return { ok: false, message: 'Choose a whole participant limit from 2 to 50.' };
+    return { ok: false, message: `Choose a whole participant limit from ${MIN_ROOM_CAPACITY} to ${MAX_ROOM_CAPACITY}.` };
   }
   return { ok: true, value: { maxMembers } };
 }
@@ -41,7 +42,7 @@ export function readRoomCapacityResponse(
   const maxMembers = value.room.maxMembers;
   if (
     typeof id !== 'string' || !ID_PATTERN.test(id) || id.toLowerCase() !== expectedRoomId ||
-    typeof maxMembers !== 'number' || !Number.isSafeInteger(maxMembers) || maxMembers < 2 || maxMembers > 50
+    !isRoomCapacity(maxMembers)
   ) return null;
   return { room: { id: id.toLowerCase(), maxMembers } };
 }

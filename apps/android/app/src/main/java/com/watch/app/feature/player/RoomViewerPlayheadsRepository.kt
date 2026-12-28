@@ -1,6 +1,7 @@
 package com.watch.app.feature.player
 
 import com.watch.app.core.network.WatchHttpClient
+import com.watch.app.core.contracts.MAX_ROOM_CAPACITY
 import kotlinx.serialization.Serializable
 import java.time.Instant
 
@@ -41,7 +42,7 @@ class RoomViewerPlayheadsRepository(private val http: WatchHttpClient) {
 
     private fun validate(data: ViewerPlayheads, roomId: String, revision: Int): ViewerPlayheads {
         require(data.roomId.equals(roomId, ignoreCase = true) && data.revision == revision && revision > 0)
-        require(data.viewers.size <= 50 && data.viewers.map { it.userId.lowercase() }.distinct().size == data.viewers.size)
+        require(data.viewers.size <= MAX_ROOM_CAPACITY && data.viewers.map { it.userId.lowercase() }.distinct().size == data.viewers.size)
         require(data.viewers.all {
             viewerIdPattern.matches(it.userId) && it.positionMs in 0..MAX_POSITION_MS &&
                 runCatching { Instant.parse(it.observedAt) }.isSuccess

@@ -4,6 +4,8 @@ use reqwest::Method;
 use serde_json::{json, Value};
 use tauri::State;
 
+use crate::room_capacity::MAX_ROOM_MEMBERS;
+
 use crate::{
     current_config, request_json, request_no_content_json, valid_utc_timestamp, validate_room_id,
     ApiError, DesktopApiState,
@@ -46,7 +48,7 @@ fn validate_room_presence(value: &Value) -> Result<(), ApiError> {
     let members = root
         .get("members")
         .and_then(Value::as_array)
-        .filter(|members| root.len() == 1 && members.len() <= 50)
+        .filter(|members| root.len() == 1 && members.len() <= MAX_ROOM_MEMBERS as usize)
         .ok_or_else(ApiError::response)?;
     let mut seen = HashSet::new();
     for member in members {

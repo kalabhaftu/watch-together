@@ -2,6 +2,7 @@ import { readRoomSummary, type RoomSummary } from '../../../../../../packages/co
 import { readCreateRoomRequest, type CreateRoomRequest } from '../../../../../../packages/contracts/room-create';
 import { dateField, ID_PATTERN, isRecord, stringField, type ProxyValidationResult } from './room-proxy-utils';
 import { isRoomInviteToken } from '../../../../../../packages/contracts/room-invite-token';
+import { MAX_ROOM_CAPACITY } from '../../../../../../packages/contracts/room-capacity';
 
 
 export type SummaryRoom = RoomSummary;
@@ -49,7 +50,7 @@ export function roomList(value: unknown): SummaryRoom[] | null {
 export function roomDetail(value: unknown): { room: SummaryRoom & { description: string; locked: boolean }; members: RoomMember[] } | null {
   if (!isRecord(value)) return null;
   const summary = roomSummary(value.room);
-  if (!summary || !isRecord(value.room) || !Array.isArray(value.room.members) || value.room.members.length > 500) {
+  if (!summary || !isRecord(value.room) || !Array.isArray(value.room.members) || value.room.members.length > MAX_ROOM_CAPACITY) {
     return null;
   }
   const description = value.room.description;
@@ -81,7 +82,7 @@ export function roomPresence(value: unknown): { members: Array<{
   presenceHidden: boolean;
   presence: { status: 'online' | 'offline'; lastSeenAt: string | null };
 }> } | null {
-  if (!isRecord(value) || !Array.isArray(value.members) || value.members.length > 50) return null;
+  if (!isRecord(value) || !Array.isArray(value.members) || value.members.length > MAX_ROOM_CAPACITY) return null;
   const members = value.members.map((memberValue) => {
     if (!isRecord(memberValue) || !isRecord(memberValue.presence)) return null;
     const id = stringField(memberValue, 'id', 36);

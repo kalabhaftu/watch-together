@@ -14,7 +14,7 @@ import {
   sessionFromCookieHeader,
   type SessionRequest,
 } from '../auth/session-http.js';
-import { MAX_ROOM_MEMBERS } from './room-limits.js';
+import { isRoomCapacity, MIN_ROOM_CAPACITY, MAX_ROOM_CAPACITY } from '../../../../packages/contracts/room-capacity.js';
 import { RoomCapacityService } from './room-capacity.service.js';
 import { asRoomObject, roomId } from './room-route-input.js';
 
@@ -22,12 +22,9 @@ function requestedCapacity(value: unknown): number {
   const body = asRoomObject(value);
   if (
     Object.keys(body).length !== 1 ||
-    typeof body.maxMembers !== 'number' ||
-    !Number.isInteger(body.maxMembers) ||
-    body.maxMembers < 2 ||
-    body.maxMembers > MAX_ROOM_MEMBERS
+    !isRoomCapacity(body.maxMembers)
   ) {
-    throw new BadRequestException(`Send exactly one integer maxMembers field from 2 to ${MAX_ROOM_MEMBERS}.`);
+    throw new BadRequestException(`Send exactly one integer maxMembers field from ${MIN_ROOM_CAPACITY} to ${MAX_ROOM_CAPACITY}.`);
   }
   return body.maxMembers;
 }

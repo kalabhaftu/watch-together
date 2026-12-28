@@ -1,3 +1,5 @@
+import { MAX_ROOM_CAPACITY } from './room-capacity';
+
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/iu;
 const record = (value: unknown): value is Record<string, unknown> => !!value && typeof value === 'object' && !Array.isArray(value);
 
@@ -22,7 +24,7 @@ export function readRoomMessageReceipts(value: unknown): RoomMessageReceipt[] | 
   const seen = new Set<string>();
   for (const item of value.receipts) {
     if (!record(item) || typeof item.messageId !== 'string' || !UUID.test(item.messageId) || seen.has(item.messageId) ||
-      typeof item.readCount !== 'number' || !Number.isSafeInteger(item.readCount) || item.readCount < 0 || item.readCount > 49) return null;
+      typeof item.readCount !== 'number' || !Number.isSafeInteger(item.readCount) || item.readCount < 0 || item.readCount >= MAX_ROOM_CAPACITY) return null;
     seen.add(item.messageId);
     receipts.push({ messageId: item.messageId, readCount: item.readCount });
   }

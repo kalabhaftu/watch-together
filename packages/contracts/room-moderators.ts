@@ -1,3 +1,5 @@
+import { MAX_ROOM_CAPACITY } from './room-capacity';
+
 export type RoomModeratorMember = { userId: string; username: string; displayName: string; isModerator: boolean };
 export type RoomModerators = { canManage: boolean; isModerator: boolean; members: RoomModeratorMember[] };
 export type UpdateRoomModeratorRequest = { enabled: boolean };
@@ -13,7 +15,7 @@ export function readUpdateRoomModeratorRequest(value: unknown): UpdateRoomModera
 
 export function readRoomModerators(value: unknown): RoomModerators | null {
   if (!record(value) || typeof value.canManage !== 'boolean' || typeof value.isModerator !== 'boolean' ||
-    !Array.isArray(value.members) || value.members.length > 50 || (!value.canManage && !value.isModerator && value.members.length)) return null;
+    !Array.isArray(value.members) || value.members.length > MAX_ROOM_CAPACITY || (!value.canManage && !value.isModerator && value.members.length)) return null;
   const members: RoomModeratorMember[] = [];
   const seen = new Set<string>();
   for (const item of value.members) {

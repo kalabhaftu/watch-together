@@ -41,6 +41,8 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.watch.app.core.contracts.Friend
+import com.watch.app.core.contracts.MIN_ROOM_CAPACITY
+import com.watch.app.core.contracts.MAX_ROOM_CAPACITY
 import com.watch.app.core.contracts.FriendBookResponse
 import com.watch.app.core.contracts.RoomActivityEvent
 import com.watch.app.core.contracts.RoomBanEntry
@@ -272,7 +274,9 @@ private fun InvitesToolPanel(
         scope.launch {
             runCatching { repository.revokeInvite(roomId, inv.id) }
                 .onSuccess {
-                    if (createdInvite?.id == inv.id) createdInvite = null
+                    if (createdInvite?.id == inv.id) {
+                        createdInvite = null
+                    }
                     confirmingInvite = null
                     load()
                     onFeedback("Invite revoked.", false)
@@ -786,11 +790,11 @@ private fun RoomSettingsToolPanel(
                             })
                         }
                         Row(horizontalArrangement = Arrangement.spacedBy(8.dp), verticalAlignment = Alignment.CenterVertically) {
-                            WatchTextField(value = capacityText, onValueChange = { capacityText = it }, label = "Max members (2-50)", modifier = Modifier.weight(1f))
+                            WatchTextField(value = capacityText, onValueChange = { capacityText = it }, label = "Max members ($MIN_ROOM_CAPACITY–$MAX_ROOM_CAPACITY)", modifier = Modifier.weight(1f))
                             WatchSecondaryButton(text = "Set", onClick = {
                                 val cap = capacityText.toIntOrNull()
-                                if (cap == null || cap !in 2..50) {
-                                    onFeedback("Enter a limit from 2 to 50.", true)
+                                if (cap == null || cap !in MIN_ROOM_CAPACITY..MAX_ROOM_CAPACITY) {
+                                    onFeedback("Enter a limit from $MIN_ROOM_CAPACITY to $MAX_ROOM_CAPACITY.", true)
                                 } else {
                                     scope.launch {
                                         runCatching { repository.setCapacity(details.room.id, cap) }

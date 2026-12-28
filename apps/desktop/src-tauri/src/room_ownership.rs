@@ -2,11 +2,9 @@ use reqwest::Method;
 use serde_json::{json, Value};
 use tauri::State;
 
+use crate::room_capacity::{MAX_ROOM_MEMBERS, MIN_ROOM_MEMBERS};
 use crate::validation::validate_room_id;
 use crate::{current_config, request_json, valid_utc_timestamp, ApiError, DesktopApiState};
-
-const MAX_ROOM_MEMBERS: u64 = 50;
-
 #[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_transfer_room_ownership(
     room_id: String,
@@ -79,7 +77,7 @@ fn validate_transfer_response(
         || name.chars().any(char::is_control)
         || !valid_utc_timestamp(created_at)
         || !(1..=MAX_ROOM_MEMBERS).contains(&member_count)
-        || !(2..=MAX_ROOM_MEMBERS).contains(&max_members)
+        || !(MIN_ROOM_MEMBERS..=MAX_ROOM_MEMBERS).contains(&max_members)
         || member_count > max_members
         || role != "member"
     {

@@ -4,6 +4,7 @@ import { useState, type FormEvent } from 'react';
 import type { RoomSummary } from '../../room-contracts';
 import { updateRoomCapacity } from './room-capacity-client';
 import { useAutoDismiss } from './use-auto-dismiss';
+import { isRoomCapacity, MIN_ROOM_CAPACITY, MAX_ROOM_CAPACITY } from '../../../../../../packages/contracts/room-capacity';
 
 export function RoomCapacityPanel({
   room,
@@ -19,7 +20,7 @@ export function RoomCapacityPanel({
   const [hasError, setHasError] = useState(false);
   useAutoDismiss(feedback, () => setFeedback(''), 8_000);
   const isOwner = room.role.toLowerCase() === 'owner';
-  const minimumCapacity = Math.max(2, room.memberCount);
+  const minimumCapacity = Math.max(MIN_ROOM_CAPACITY, room.memberCount);
 
   function cancel() {
     setMaxMembers(String(room.maxMembers));
@@ -31,9 +32,9 @@ export function RoomCapacityPanel({
   async function save(event: FormEvent<HTMLFormElement>) {
     event.preventDefault();
     const requestedCapacity = /^\d+$/.test(maxMembers) ? Number(maxMembers) : Number.NaN;
-    if (!Number.isSafeInteger(requestedCapacity) || requestedCapacity < minimumCapacity || requestedCapacity > 50) {
+    if (!isRoomCapacity(requestedCapacity) || requestedCapacity < minimumCapacity) {
       setHasError(true);
-      setFeedback(`Choose a whole number from ${minimumCapacity} to 50.`);
+      setFeedback(`Choose a whole number from ${minimumCapacity} to ${MAX_ROOM_CAPACITY}.`);
       return;
     }
 
@@ -59,7 +60,7 @@ export function RoomCapacityPanel({
       <div className="room-section-heading">
         <div>
           <h3 id="room-capacity-title">Participant limit</h3>
-          <p>{room.memberCount} of {room.maxMembers} participants. The limit can be set from {minimumCapacity} to 50, including current members.</p>
+          <p>{room.memberCount} of {room.maxMembers} participants. The limit can be set from {minimumCapacity} to {MAX_ROOM_CAPACITY}, including current members.</p>
         </div>
         {isOwner && !editing ? (
           <button className="text-button" type="button" onClick={() => { setFeedback(''); setHasError(false); setEditing(true); }}>
@@ -70,13 +71,13 @@ export function RoomCapacityPanel({
       {editing ? (
         <form className="room-capacity-form" onSubmit={(event) => void save(event)}>
           <div className="form-field">
-            <label htmlFor="roomCapacityLimit">Maximum participants <span>Whole number from {minimumCapacity} to 50</span></label>
+            <label htmlFor="roomCapacityLimit">Maximum participants <span>Whole number from {minimumCapacity} to {MAX_ROOM_CAPACITY}</span></label>
             <input
               id="roomCapacityLimit"
               type="number"
               inputMode="numeric"
               min={minimumCapacity}
-              max={50}
+              max={MAX_ROOM_CAPACITY}
               step={1}
               value={maxMembers}
               onChange={(event) => setMaxMembers(event.currentTarget.value)}

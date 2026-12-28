@@ -1,4 +1,5 @@
 import type { ApiSchema, OperationContract } from './openapi-operation-contracts.js';
+import { MAX_ROOM_CAPACITY } from '../../../../packages/contracts/room-capacity.js';
 
 const object = (properties: Record<string, ApiSchema>, required = Object.keys(properties)): ApiSchema =>
   ({ type: 'object', properties, required, additionalProperties: false });
@@ -17,7 +18,7 @@ const block = object({ userId: uuid, username, displayName, blockedAt: date });
 
 export const socialContracts: Record<string, OperationContract> = {
   'RecentParticipantsController.list': {
-    response: object({ participants: { type: 'array', maxItems: 50, items: object({ ...profile, lastSeenAt: date }) } }),
+    response: object({ participants: { type: 'array', maxItems: MAX_ROOM_CAPACITY, items: object({ ...profile, lastSeenAt: date }) } }),
     description: 'Recent visible co-participants, excluding blocked accounts and guests.',
   },
   'FriendsController.list': {
@@ -55,7 +56,7 @@ export const socialContracts: Record<string, OperationContract> = {
     description: 'Updates presence or leaves a room lease. Leaving requires both roomId and clientId.',
   },
   'PresenceController.roomPresence': {
-    response: object({ members: { type: 'array', maxItems: 50, items: object({
+    response: object({ members: { type: 'array', maxItems: MAX_ROOM_CAPACITY, items: object({
       ...profile, statusText, inRoom: { type: 'boolean' }, presenceHidden: { type: 'boolean' }, presence,
     }) } }),
     description: 'Returns the authorized room roster with presence details redacted for accounts that hide presence.',

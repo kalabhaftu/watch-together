@@ -1,4 +1,6 @@
-export const MAX_ROOM_VIEWER_PLAYHEADS = 50;
+import { MAX_ROOM_CAPACITY } from './room-capacity';
+
+export const MAX_ROOM_VIEWER_PLAYHEADS = MAX_ROOM_CAPACITY;
 export const ROOM_VIEWER_PLAYHEAD_TTL_MS = 15_000;
 const MAX_POSITION_MS = 7 * 24 * 60 * 60 * 1_000;
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;

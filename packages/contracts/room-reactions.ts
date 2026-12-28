@@ -1,5 +1,7 @@
+import { MAX_ROOM_CAPACITY } from './room-capacity';
+
 export const ROOM_REACTION_EMOJIS = ['👍', '❤️', '😂', '🎉', '😮', '👀'] as const;
-export const MAX_ROOM_REACTION_MEMBERS = 50;
+export const MAX_ROOM_REACTION_MEMBERS = MAX_ROOM_CAPACITY;
 
 export type RoomReactionEmoji = (typeof ROOM_REACTION_EMOJIS)[number];
 

@@ -1,4 +1,5 @@
 import { MAX_MESSAGE_ATTACHMENTS, MAX_MESSAGE_ATTACHMENT_BYTES } from '../../../../packages/contracts/message-attachments.js';
+import { MAX_ROOM_CAPACITY } from '../../../../packages/contracts/room-capacity.js';
 import { MAX_ROOM_MESSAGE_LENGTH } from '../../../../packages/contracts/room-messages.js';
 import { MAX_DIRECT_MESSAGE_LENGTH } from '../../../../packages/contracts/direct-messages.js';
 import { MAX_DIRECT_MESSAGE_PINS } from '../../../../packages/contracts/direct-message-pins.js';
@@ -107,7 +108,7 @@ export const messageContracts: Record<string, OperationContract> = {
   },
   'RoomMessageReadPositionsController.receipts': {
     query: idsQuery, response: object({ receipts: { type: 'array', maxItems: 50, items: object({
-      messageId: uuid, readCount: { ...count, maximum: 49 },
+      messageId: uuid, readCount: { ...count, maximum: MAX_ROOM_CAPACITY - 1 },
     }) } }),
   },
   'RoomReactionsController.listMessageReactions': {

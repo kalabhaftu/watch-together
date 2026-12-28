@@ -1,5 +1,6 @@
 import { MAX_ROOM_MEDIA_PICKS } from '../../../../packages/contracts/room-media-picks.js';
 import { MAX_ROOM_VIEWER_PLAYHEADS } from '../../../../packages/contracts/room-viewer-playheads.js';
+import { MAX_ROOM_CAPACITY } from '../../../../packages/contracts/room-capacity.js';
 import type { ApiSchema, OperationContract } from './openapi-operation-contracts.js';
 
 function object(properties: Record<string, ApiSchema>): ApiSchema {
@@ -33,7 +34,7 @@ const picks = object({ items: { type: 'array', maxItems: MAX_ROOM_MEDIA_PICKS, i
 export const roomRealtimeContracts: Record<string, OperationContract> = {
   'RoomLiveKitController.callState': { response: object({
     available: boolean, hostPresent: boolean,
-    participants: { type: 'array', maxItems: 50, items: object({ userId: uuid, displayName: { type: 'string', maxLength: 80 } }) },
+    participants: { type: 'array', maxItems: MAX_ROOM_CAPACITY, items: object({ userId: uuid, displayName: { type: 'string', maxLength: 80 } }) },
   }) },
   'RoomLiveKitController.issueRoomToken': {
     noBody: true, response: object(token), description: 'Issues a short-lived token for an authorized room member.',

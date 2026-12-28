@@ -3,7 +3,7 @@ import { BadRequestException, ConflictException, ForbiddenException, Injectable,
 import { and, eq } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { roomMembers, rooms } from '../database/schema.js';
-import { MAX_ROOM_MEMBERS } from './room-limits.js';
+import { isRoomCapacity, MIN_ROOM_CAPACITY, MAX_ROOM_CAPACITY } from '../../../../packages/contracts/room-capacity.js';
 import { recordRoomActivity } from './room-activity-writer.js';
 
 export type RoomCapacityState = { id: string; maxMembers: number };
@@ -13,8 +13,8 @@ export class RoomCapacityService {
   constructor(private readonly database: DatabaseService) {}
 
   async setCapacity(roomId: string, userId: string, maxMembers: number): Promise<RoomCapacityState> {
-    if (!Number.isInteger(maxMembers) || maxMembers < 2 || maxMembers > MAX_ROOM_MEMBERS) {
-      throw new BadRequestException(`Room capacity must be an integer from 2 to ${MAX_ROOM_MEMBERS}.`);
+    if (!isRoomCapacity(maxMembers)) {
+      throw new BadRequestException(`Room capacity must be an integer from ${MIN_ROOM_CAPACITY} to ${MAX_ROOM_CAPACITY}.`);
     }
     return this.database.db.transaction(async (tx) => {
       // Join, leave, removal, and capacity changes serialize on the room row.

@@ -5,8 +5,8 @@ use tauri::State;
 use crate::validation::validate_room_id;
 use crate::{current_config, request_json, ApiError, DesktopApiState};
 
-const MIN_ROOM_MEMBERS: u64 = 2;
-const MAX_ROOM_MEMBERS: u64 = 50;
+pub(crate) const MIN_ROOM_MEMBERS: u64 = 2;
+pub(crate) const MAX_ROOM_MEMBERS: u64 = 150;
 
 #[tauri::command(rename_all = "camelCase")]
 pub(super) async fn desktop_set_room_capacity(
@@ -17,7 +17,7 @@ pub(super) async fn desktop_set_room_capacity(
     validate_room_id(&room_id)?;
     if !(MIN_ROOM_MEMBERS..=MAX_ROOM_MEMBERS).contains(&max_members) {
         return Err(ApiError::validation(
-            "Room capacity must be between 2 and 50 members.",
+            "Room capacity must be between 2 and 150 members.",
         ));
     }
 

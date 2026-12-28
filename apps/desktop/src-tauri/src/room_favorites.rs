@@ -2,10 +2,10 @@ use reqwest::Method;
 use serde_json::{json, Value};
 use tauri::State;
 
+use crate::room_capacity::{MAX_ROOM_MEMBERS, MIN_ROOM_MEMBERS};
 use crate::validation::validate_room_id;
 use crate::{current_config, request_json, valid_utc_timestamp, ApiError, DesktopApiState};
 
-const MAX_ROOM_MEMBERS: u64 = 50;
 const MAX_ROOM_SUMMARIES: usize = 500;
 
 pub(crate) fn validate_room_list(value: &Value) -> Result<(), ApiError> {
@@ -104,7 +104,7 @@ fn validate_room_summary(
     let max_members = room
         .get("maxMembers")
         .and_then(Value::as_u64)
-        .filter(|limit| (2..=MAX_ROOM_MEMBERS).contains(limit))
+        .filter(|limit| (MIN_ROOM_MEMBERS..=MAX_ROOM_MEMBERS).contains(limit))
         .ok_or_else(ApiError::response)?;
     if member_count > max_members
         || room

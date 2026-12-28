@@ -1,3 +1,5 @@
+import { isRoomCapacity } from './room-capacity';
+
 export type RoomRole = 'owner' | 'member';
 
 export type RoomSummary = {
@@ -54,7 +56,7 @@ export function readRoomSummary(value: unknown): RoomSummary | null {
     typeof ownerId !== 'string' || !UUID_PATTERN.test(ownerId) ||
     !isTimestamp(createdAt) ||
     typeof memberCount !== 'number' || !Number.isSafeInteger(memberCount) || memberCount < 1 ||
-    typeof maxMembers !== 'number' || !Number.isSafeInteger(maxMembers) || maxMembers < 2 || maxMembers > 50 ||
+    !isRoomCapacity(maxMembers) ||
     memberCount > maxMembers ||
     typeof passwordProtected !== 'boolean' ||
     !(coverRevision === undefined || coverRevision === null ||

@@ -1,4 +1,5 @@
 import { sql } from 'drizzle-orm';
+import { DEFAULT_ROOM_CAPACITY, MIN_ROOM_CAPACITY, MAX_ROOM_CAPACITY } from '../../../../packages/contracts/room-capacity.js';
 import {
   AnyPgColumn,
   bigint,
@@ -53,7 +54,7 @@ export const rooms = pgTable(
     bufferingPauseEnabled: boolean('buffering_pause_enabled').notNull().default(false),
     lastBufferingPauseAt: timestamp('last_buffering_pause_at', { withTimezone: true, mode: 'date' }),
     chatEnabled: boolean('chat_enabled').notNull().default(true),
-    maxMembers: integer('max_members').notNull().default(50),
+    maxMembers: integer('max_members').notNull().default(DEFAULT_ROOM_CAPACITY),
     passwordHash: varchar('password_hash', { length: 160 }),
     expiresAt: timestamp('expires_at', { withTimezone: true, mode: 'date' }),
     queueRevision: integer('queue_revision').notNull().default(0),
@@ -67,7 +68,8 @@ export const rooms = pgTable(
     expiration: index('rooms_expiration_idx').on(table.expiresAt).where(sql`${table.expiresAt} IS NOT NULL`),
     nameNotBlank: check('rooms_name_not_blank_check', sql`length(trim(${table.name})) > 0`),
     titleColorFormat: check('rooms_title_color_format_check', sql`${table.titleColor} IS NULL OR ${table.titleColor} ~ '^#[0-9A-F]{6}$'`),
-    memberLimitInRange: check('rooms_max_members_range_check', sql`${table.maxMembers} BETWEEN 2 AND 50`),
+    memberLimitInRange: check('rooms_max_members_range_check',
+      sql`${table.maxMembers} BETWEEN ${sql.raw(String(MIN_ROOM_CAPACITY))} AND ${sql.raw(String(MAX_ROOM_CAPACITY))}`),
     queueRevisionNonNegative: check('rooms_queue_revision_non_negative_check', sql`${table.queueRevision} >= 0`),
     messageSequenceNonNegative: check(
       'rooms_message_sequence_non_negative_check',

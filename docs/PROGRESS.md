@@ -1652,3 +1652,9 @@ The owner start contract accepts an optional duration from 60 seconds to 24 hour
 The supervisor supports operator-approved cloud region and size profiles with a shared VM limit and persistent allocation identities. Room owners can select a profile, session length and supported display preset in the Web start panel. The API stores the requested profile for idempotent retries. Migration 0106 is generated and has not been applied. Web chat names use the theme accent for everyone.
 
 The API and supervisor TypeScript checks, supervisor production build, Drizzle consistency check and focused Web typecheck passed. Cloud provisioning and browser media remain unverified. Cloud infrastructure can incur charges and stays disabled by default. See [the profile decision](decisions/0287-free-cloud-browser-profiles.md) for configuration and rollback requirements.
+
+### Free large rooms
+
+Room owners can configure up to 150 members, with the default remaining 50. API and client validators cover room membership, presence, moderation, viewer playheads and read counts. The existing LiveKit screen share and process-local HLS relay can serve the larger room. Migration 0107 updates the database constraint.
+
+The higher limit does not establish live throughput. Coordinate client releases and apply the migration before using larger rooms. See [large rooms](decisions/0288-free-large-rooms.md) for limits.

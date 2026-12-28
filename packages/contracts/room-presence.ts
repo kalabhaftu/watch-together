@@ -1,3 +1,5 @@
+import { MAX_ROOM_CAPACITY } from './room-capacity';
+
 export type RoomPresenceMember = {
   id: string;
   username: string;
@@ -15,7 +17,7 @@ function record(value: unknown): value is Record<string, unknown> {
 }
 
 export function readRoomPresence(value: unknown): RoomPresenceMember[] | null {
-  if (!record(value) || !Array.isArray(value.members) || value.members.length > 50) return null;
+  if (!record(value) || !Array.isArray(value.members) || value.members.length > MAX_ROOM_CAPACITY) return null;
   const members: RoomPresenceMember[] = [];
   const seen = new Set<string>();
   for (const entry of value.members) {

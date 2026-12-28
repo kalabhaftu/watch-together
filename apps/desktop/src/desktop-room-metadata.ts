@@ -1,6 +1,6 @@
 import { invoke } from '@tauri-apps/api/core';
 import { isValidDesktopRoomName, normalizeDesktopRoomName } from './desktop-room-name';
-import { isValidDesktopRoomCapacity } from './desktop-room-capacity-contract';
+import { isValidDesktopRoomCapacity, MAX_ROOM_MEMBERS } from './desktop-room-capacity-contract';
 
 export type RoomMetadataDraft = {
   name: string;
@@ -46,7 +46,7 @@ function readRoomMetadataUpdate(value: unknown): RoomMetadataUpdate | null {
     !isValidDesktopRoomName(room.name) ||
     typeof room.description !== 'string' || room.description.trim() !== room.description || Array.from(room.description).length > 500 ||
     !isTimestamp(room.createdAt) ||
-    typeof room.memberCount !== 'number' || !Number.isSafeInteger(room.memberCount) || room.memberCount < 1 || room.memberCount > 100 ||
+    typeof room.memberCount !== 'number' || !Number.isSafeInteger(room.memberCount) || room.memberCount < 1 || room.memberCount > MAX_ROOM_MEMBERS ||
     !isValidDesktopRoomCapacity(room.maxMembers) ||
     room.memberCount > room.maxMembers ||
     typeof room.passwordProtected !== 'boolean' ||

@@ -1,14 +1,15 @@
 import { Injectable } from '@nestjs/common';
 import { and, asc, eq, inArray, sql } from 'drizzle-orm';
 import type { RecentParticipantsResponse } from '../../../../packages/contracts/recent-participants.js';
+import { MAX_ROOM_CAPACITY } from '../../../../packages/contracts/room-capacity.js';
 import { DatabaseService } from '../database/database.service.js';
 import { roomMembers, roomPresenceSessions, rooms, users } from '../database/schema.js';
 import { RECENT_PARTICIPANTS_RETENTION_MS } from './recent-participant-policy.js';
 
 const PRESENCE_WINDOW_MS = 90_000;
 const WRITE_INTERVAL_MS = 5 * 60_000;
-const MAX_PEERS_PER_SCAN = 50;
-const MAX_STORED_PER_USER = 100;
+const MAX_PEERS_PER_SCAN = MAX_ROOM_CAPACITY - 1;
+const MAX_STORED_PER_USER = MAX_ROOM_CAPACITY;
 const SCAN_INTERVAL_MS = 60_000;
 const MAX_LOCAL_SCAN_KEYS = 8_192;
 
@@ -108,7 +109,7 @@ export class RecentParticipantsService {
         and not viewer.is_guest and viewer.deleted_at is null and vp.show_presence_to_friends
         and not exists (select 1 from user_blocks where
           (blocker_id = viewer.id and blocked_id = peer.id) or (blocker_id = peer.id and blocked_id = viewer.id))
-      order by rp.last_seen_at desc, peer.id limit 50
+      order by rp.last_seen_at desc, peer.id limit ${MAX_ROOM_CAPACITY}
     `);
     return { participants: result.rows.map((row) => ({
       id: row.id, username: row.username, displayName: row.display_name, lastSeenAt: row.last_seen_at.toISOString(),

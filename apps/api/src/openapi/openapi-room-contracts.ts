@@ -1,6 +1,7 @@
 import type { ApiSchema, OperationContract } from './openapi-operation-contracts.js';
 import { ROOM_PLAYBACK_ACTIVITY_KINDS } from '../../../../packages/contracts/room-playback-activity.js';
 import { roomActivityType } from '../database/rooms.schema.js';
+import { MIN_ROOM_CAPACITY, MAX_ROOM_CAPACITY } from '../../../../packages/contracts/room-capacity.js';
 
 const object = (properties: Record<string, ApiSchema>, required = Object.keys(properties)): ApiSchema =>
   ({ type: 'object', properties, required, additionalProperties: false });
@@ -30,7 +31,7 @@ const playbackPermissions = object({ memberPlaybackEnabled: boolean, canControl:
 const joinPermissions = object({ friendsOnly: boolean, canManage: boolean });
 const lifecycle = object({ expiresAt: nullableTimestamp, canManage: boolean });
 const moderator = object({ userId: uuid, username: { type: 'string' }, displayName: { type: 'string' }, isModerator: boolean });
-const moderators = object({ canManage: boolean, isModerator: boolean, members: { type: 'array', maxItems: 50, items: moderator } });
+const moderators = object({ canManage: boolean, isModerator: boolean, members: { type: 'array', maxItems: MAX_ROOM_CAPACITY, items: moderator } });
 const cover = object({ hasCover: boolean, canManage: boolean, revision: { ...count, nullable: true } });
 const inviteProperties = { id: uuid, createdAt: timestamp, expiresAt: timestamp, maxUses: count, uses: count };
 const activityQuery = [
@@ -79,7 +80,7 @@ export const roomContracts: Record<string, OperationContract> = {
     description: 'The invitation URL is returned only when the link is created.',
   },
   'RoomCapacityController.setCapacity': {
-    body: object({ maxMembers: { type: 'integer', minimum: 2, maximum: 50 } }),
+    body: object({ maxMembers: { type: 'integer', minimum: MIN_ROOM_CAPACITY, maximum: MAX_ROOM_CAPACITY } }),
     response: object({ room: object({ id: uuid, maxMembers: count }) }),
   },
   'RoomFavoritesController.setFavorite': { body: object({ favorite: boolean }), response: roomResponse },

@@ -2,6 +2,7 @@ use reqwest::Method;
 use serde_json::Value;
 use tauri::State;
 
+use crate::room_capacity::{MAX_ROOM_MEMBERS, MIN_ROOM_MEMBERS};
 use crate::validation::{validate_notification_id, validate_room_id};
 use crate::{current_config, request_json, valid_utc_timestamp, ApiError, DesktopApiState};
 
@@ -189,11 +190,11 @@ fn validate_accepted_room(value: Value) -> Result<Value, ApiError> {
         || room
             .get("memberCount")
             .and_then(Value::as_u64)
-            .is_none_or(|count| count == 0 || count > 100)
+            .is_none_or(|count| count == 0 || count > MAX_ROOM_MEMBERS)
         || room
             .get("maxMembers")
             .and_then(Value::as_u64)
-            .is_none_or(|limit| !(2..=50).contains(&limit))
+            .is_none_or(|limit| !(MIN_ROOM_MEMBERS..=MAX_ROOM_MEMBERS).contains(&limit))
         || room
             .get("passwordProtected")
             .and_then(Value::as_bool)
