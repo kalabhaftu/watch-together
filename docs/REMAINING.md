@@ -1,5 +1,13 @@
 # Remaining work
 
+**Discovery OpenAPI coverage**
+
+Verify the served discovery OpenAPI document. Other operation schema coverage remains open.
+
+**Web automatic audio fallback**
+
+Verify sustained slow estimates, recovery, manual overrides, playback position and actual bandwidth on supported first-party HLS. Native and external sources are outside this fallback. See [ADR 0246](decisions/0246-web-automatic-audio-fallback.md).
+
 **Android shared-browser media progress**
 
 Live WebRTC stall detection and recovery remain unverified.

@@ -1,5 +1,13 @@
 # Next steps
 
+**Discovery OpenAPI coverage**
+
+Inspect the served discovery OpenAPI operations and continue remaining operation schemas as needed.
+
+**Web automatic audio fallback**
+
+Verify opt-in switching and recovery with a supported first-party HLS playlist and browser network estimates. See [ADR 0246](decisions/0246-web-automatic-audio-fallback.md).
+
 **Android shared-browser media progress**
 
 Verify video stalls, recovery, input gating and reconnect on an unlocked device with a live browser session.

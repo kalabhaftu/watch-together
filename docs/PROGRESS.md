@@ -1,5 +1,13 @@
 # Progress
 
+**Discovery OpenAPI coverage**
+
+Discovery OpenAPI schemas for trending, search, genres, browse and details are in source. API typecheck and build passed. Served document delivery remains unverified.
+
+**Web automatic audio fallback**
+
+An opt-in player control switches supported first-party HLS video to its authorized audio playlist after 15 seconds of a sustained slow browser estimate. It returns to account quality after 30 seconds of recovery. Manual quality selection disables it. Live behavior remains unverified. See [ADR 0246](decisions/0246-web-automatic-audio-fallback.md).
+
 **Android shared-browser media progress**
 
 The Neko viewer detects stalled video on the foreground page, recovers when playback advances, and disables remote input until media plays. The bundled viewer was rebuilt locally. JavaScript syntax checks, offline assembly, unit checks and lint passed. Live WebRTC recovery remains unverified. See [ADR 0242](decisions/0242-shared-browser-media-recovery.md).

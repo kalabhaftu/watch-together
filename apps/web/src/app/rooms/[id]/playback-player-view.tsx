@@ -676,6 +676,8 @@ export function PlaybackPlayerView({
                   currentLevelBitrateBps={hlsQuality.currentLevelBitrateBps}
                   qualityMode={hlsQuality.qualityMode}
                   audioOnlyAvailable={hlsQuality.audioOnlyAvailable}
+                  automaticAudioFallback={hlsQuality.automaticAudioFallback}
+                  onAutomaticAudioFallbackChange={hlsQuality.setAutomaticAudioFallback}
                   qualitySupport={hlsQuality.qualitySupport}
                   accountQualityMode={accountQuality.mode}
                   networkQualityCap={hlsQuality.networkQualityCap}

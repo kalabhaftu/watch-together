@@ -17,6 +17,7 @@ import {
 } from '../../../../../packages/contracts/hls-playback';
 import type { DataSaverMode } from '../../../../../packages/contracts/account-settings';
 import { useBrowserNetworkEstimate } from './use-browser-network-estimate';
+import { useAutomaticAudioFallback } from './use-automatic-audio-fallback';
 import { firstPartyAudioSources, HlsAudioSourceSwitcher } from './hls-audio-source-switcher';
 
 export type HlsQualitySupport = 'idle' | 'loading' | 'native' | 'hls' | 'unavailable';
@@ -48,6 +49,8 @@ export function useHlsMediaSource({
   networkQualityCap: AdaptiveNetworkQualityCap | null;
   networkCapApplied: boolean;
   audioOnlyAvailable: boolean;
+  automaticAudioFallback: boolean;
+  setAutomaticAudioFallback(enabled: boolean): void;
   setQualityMode(mode: WebHlsQualitySelection): void;
   setAudioTrack(trackId: number): void;
   tryOriginalFallback(): boolean;
@@ -339,6 +342,15 @@ export function useHlsMediaSource({
     };
   }, [enabled, fallbackSourceUrl, sourceUrl, videoRef]);
 
+  const automaticAudio = useAutomaticAudioFallback({
+    sourceUrl, available: audioOnlyAvailable, accountMode: accountQualityMode,
+    qualityMode, network: networkEstimate, select: setQualityMode,
+  });
+  const selectQualityManually = useCallback((mode: WebHlsQualitySelection) => {
+    automaticAudio.cancelForManualSelection();
+    setQualityMode(mode);
+  }, [automaticAudio.cancelForManualSelection, setQualityMode]);
+
   const effectiveMode = qualityMode === 'audio-only' ? null : accountQualitySelection(qualityMode, accountQualityMode);
   const networkCapApplied = effectiveMode !== null && networkCapTightensMode(effectiveMode, networkQualityCap);
   return {
@@ -351,7 +363,9 @@ export function useHlsMediaSource({
     networkQualityCap,
     networkCapApplied,
     audioOnlyAvailable,
-    setQualityMode,
+    automaticAudioFallback: automaticAudio.enabled,
+    setAutomaticAudioFallback: automaticAudio.changeEnabled,
+    setQualityMode: selectQualityManually,
     setAudioTrack,
     tryOriginalFallback,
   };

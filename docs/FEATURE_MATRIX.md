@@ -1,5 +1,13 @@
 # Feature matrix
 
+**Discovery OpenAPI coverage**
+
+Discovery OpenAPI now describes all five discovery operations, including bounded responses and query parameters. API typecheck and build passed. Served delivery remains unverified.
+
+**Web automatic audio fallback**
+
+Room and private-library HLS players offer opt-in audio fallback for supported Watch playlists. Browser estimates drive switching, and manual quality selection disables it. Live behavior remains unverified. See [ADR 0246](decisions/0246-web-automatic-audio-fallback.md).
+
 **Android shared-browser media progress**
 
 The native viewer monitors local video progress and gates remote input during stalls. A reconnect action is available after failure. Offline build, unit checks and lint passed. Live WebRTC recovery remains unverified. See [ADR 0242](decisions/0242-shared-browser-media-recovery.md).

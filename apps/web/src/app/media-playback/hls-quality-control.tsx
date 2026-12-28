@@ -17,6 +17,8 @@ type HlsQualityControlProps = {
   currentLevelBitrateBps: number | null;
   qualityMode: WebHlsQualitySelection;
   audioOnlyAvailable: boolean;
+  automaticAudioFallback: boolean;
+  onAutomaticAudioFallbackChange(enabled: boolean): void;
   qualitySupport: HlsQualitySupport;
   accountQualityMode: DataSaverMode;
   networkQualityCap: AdaptiveNetworkQualityCap | null;
@@ -47,6 +49,8 @@ export function HlsQualityControl({
   currentLevelBitrateBps,
   qualityMode,
   audioOnlyAvailable,
+  automaticAudioFallback,
+  onAutomaticAudioFallbackChange,
   qualitySupport,
   accountQualityMode,
   networkQualityCap,
@@ -99,6 +103,14 @@ export function HlsQualityControl({
         {audioOnlyAvailable && <option value="audio-only">Audio only</option>}
         {qualityLevels.map((level) => <option key={level.id} value={`level:${level.id}`}>{level.label}</option>)}
       </ThemeSelect>
+      {audioOnlyAvailable && accountQualityMode !== 'audio-only' && (
+        <label>
+          <input type="checkbox" checked={automaticAudioFallback}
+            onChange={(event) => onAutomaticAudioFallbackChange(event.currentTarget.checked)} />
+          Switch to audio on a sustained slow connection
+        </label>
+      )}
+      {automaticAudioFallback && <span className="field-hint">Video returns after the connection improves. Choosing a quality manually turns this off.</span>}
       <span className="field-hint">If no rendition meets the target, the lowest available rendition is used; targets are not guaranteed bandwidth caps.</span>
       {dataUseEstimate ? <span className="field-hint">{dataUseEstimate}</span> : null}
       {networkCapApplied && networkQualityCap ? (
