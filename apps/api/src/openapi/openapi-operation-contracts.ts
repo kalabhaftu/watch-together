@@ -6,6 +6,7 @@ import { roomContracts } from './openapi-room-contracts.js';
 import { sharedBrowserContracts } from './openapi-shared-browser-contracts.js';
 import { mediaLibraryContracts } from './openapi-media-library-contracts.js';
 import { screeningContracts } from './openapi-screening-contracts.js';
+import { notificationContracts } from './openapi-notification-contracts.js';
 
 // Schemas describe the HTTP boundary. Runtime validators remain authoritative.
 export type ApiSchema = Record<string, unknown>;
@@ -24,9 +25,6 @@ const token = { ...string(128), writeOnly: true };
 const credentials = object({ email, password });
 const externalSource = object({ sourceUrl: { ...string(2048), format: 'uri' }, title: string(120) }, ['sourceUrl']);
 const enabled = object({ enabled: boolean });
-const notificationPreferences = {
-  friendRequests: boolean, directMessages: boolean, roomMentions: boolean, roomInvitations: boolean,
-};
 const tokenBody = object({ token });
 const fcmToken = object({ token: { type: 'string', minLength: 32, maxLength: 4096, pattern: '^[A-Za-z0-9_:.-]+$', writeOnly: true } });
 
@@ -42,10 +40,6 @@ export type OperationContract = {
   description?: string;
 };
 
-const notificationQuery = ['includeScreenings', 'includeCalls', 'includeMedia', 'includeSecurity'].map((name) => ({
-  name, schema: { type: 'string', enum: ['1'] },
-}));
-
 // Keys are controller and method names. Routes without a schema are still listed
 // from Nest metadata and are explicitly marked as having incomplete schemas.
 export const operationContracts: Record<string, OperationContract> = {
@@ -56,6 +50,7 @@ export const operationContracts: Record<string, OperationContract> = {
   ...sharedBrowserContracts,
   ...mediaLibraryContracts,
   ...screeningContracts,
+  ...notificationContracts,
   'PlaybackEventsController.events': {
     responseMediaType: 'text/event-stream', response: { type: 'string' },
     description: 'Room playback, queue, chat and presence updates as server-sent events. Access is rechecked during the stream.',
@@ -88,17 +83,6 @@ export const operationContracts: Record<string, OperationContract> = {
   'AccountEmailChangeController.request': { body: object({ email, currentPassword: password }) },
   'AccountEmailChangeController.confirm': { body: tokenBody },
   'RoomTargetedInvitationsController.create': { body: object({ roomId: uuid, recipientId: uuid }) },
-  'NotificationsController.list': {
-    query: [{ name: 'page', schema: { type: 'integer', minimum: 1, maximum: 100, default: 1 } }, ...notificationQuery],
-  },
-  'NotificationsController.markAllRead': { query: notificationQuery },
-  'NotificationsController.updatePreferences': {
-    body: { ...object(notificationPreferences, []), minProperties: 1 },
-  },
-  'NotificationsController.updateMediaProcessingPreference': { body: enabled, response: enabled },
-  'NotificationsController.updateAccountSecurityPreference': { body: enabled, response: enabled },
-  'NotificationsController.mediaProcessingPreference': { response: enabled },
-  'NotificationsController.accountSecurityPreference': { response: enabled },
   'FcmDeviceController.status': { response: enabled },
   'FcmDeviceController.save': { body: fcmToken, response: object({ saved: { type: 'boolean', enum: [true] } }) },
   'FcmDeviceController.remove': { body: fcmToken, response: object({ removed: { type: 'boolean', enum: [true] } }) },
