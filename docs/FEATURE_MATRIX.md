@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Desktop room recovery and private playback**
+
+Desktop supports queue endpoint moves, authenticated room presence, realtime playback and queue invalidations with polling fallback, processed private-library HLS, and reaction recovery. Desktop and Web TypeScript and offline desktop Cargo checks passed. Native runtime behavior remains unverified.
+
 **OpenAPI coverage**
 
 The API document includes expanded request and response schemas for identity, rooms, messages, media, calls and provider search. Uncovered operations remain marked partial.

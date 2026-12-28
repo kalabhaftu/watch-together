@@ -81,10 +81,8 @@ export function DesktopMediaAssetList({
                   </div>
                 ) : null}
               </div>
-              {/\.(mp4|webm)$/iu.test(item.fileName) && (
-                <button className="secondary-button" type="button" disabled={busyActionId !== null}
-                  onClick={() => onPlay(item)}>Play privately</button>
-              )}
+              <button className="secondary-button" type="button" disabled={busyActionId !== null}
+                onClick={() => onPlay(item)}>{/\.(mp4|webm)$/iu.test(item.fileName) ? 'Play privately' : 'Open player'}</button>
               <button
                 className="secondary-button"
                 type="button"
@@ -103,8 +101,8 @@ export function DesktopMediaAssetList({
               >
                 {busyActionId === `asset:${item.id}` ? 'Deleting…' : 'Delete'}
               </button>
-              {/\.(mp4|webm)$/iu.test(item.fileName) && <DesktopLibrarySubtitleManager
-                key={`${accountId}:${item.id}`} assetId={item.id} accountId={accountId} onChanged={onLibraryChanged} />}
+              <DesktopLibrarySubtitleManager key={`${accountId}:${item.id}`} assetId={item.id}
+                accountId={accountId} onChanged={onLibraryChanged} />
             </li>
           ))}
         </ul>

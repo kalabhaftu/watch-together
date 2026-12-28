@@ -12,7 +12,7 @@ pub(super) struct Session {
     pub(super) account_id: String,
     pub(super) asset_id: String,
     pub(super) room_id: Option<String>,
-    pub(super) content_type: &'static str,
+    pub(super) content_type: Option<&'static str>,
     pub(super) size: u64,
     pub(super) has_hls: bool,
 }

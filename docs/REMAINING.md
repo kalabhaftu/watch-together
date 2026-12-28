@@ -1,5 +1,9 @@
 # Remaining work
 
+**Desktop room recovery and private playback**
+
+Native realtime recovery, presence lease cleanup, queue moves and processed private-library HLS remain unverified at runtime.
+
 **OpenAPI coverage**
 
 Historical account-export response schemas and any remaining partial operations still need detailed coverage. Runtime behavior is not verified by schema compilation.

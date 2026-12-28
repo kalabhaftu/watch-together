@@ -29,15 +29,18 @@ pub(crate) async fn desktop_open_private_playback(
     let asset = read_media_asset_by_id(&library, &asset_id)?;
     let name = asset.file_name.to_ascii_lowercase();
     let content_type = if name.ends_with(".mp4") {
-        "video/mp4"
+        Some("video/mp4")
     } else if name.ends_with(".webm") {
-        "video/webm"
+        Some("video/webm")
     } else {
-        return Err(ApiError::validation(
-            "Private playback supports MP4 and WebM videos.",
-        ));
+        None
     };
     let has_hls = hls::available(&config, None, &asset_id).await?;
+    if content_type.is_none() && !has_hls {
+        return Err(ApiError::validation(
+            "No adaptive playback version is available yet. Check the video processing status.",
+        ));
+    }
     ensure_active_account(&config, &account_id).await?;
     let capability = new_capability()?;
     state.private_playback.install(
@@ -52,7 +55,7 @@ pub(crate) async fn desktop_open_private_playback(
             has_hls,
         },
     )?;
-    Ok(PlaybackAccess::new(capability, has_hls))
+    Ok(PlaybackAccess::new(capability, has_hls, content_type.is_some()))
 }
 
 #[tauri::command(rename_all = "camelCase")]

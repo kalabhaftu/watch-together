@@ -1,7 +1,9 @@
 import { invoke } from '@tauri-apps/api/core';
 import { readSafeSharedWebVtt, readSharedSubtitleTracksResponse } from '../../../packages/contracts/subtitles';
 
-export type DesktopPrivatePlaybackAccess = { capability: string; url: string; hlsUrl: string | null };
+export type DesktopPrivatePlaybackAccess = {
+  capability: string; url: string; hlsUrl: string | null; originalAvailable: boolean;
+};
 
 export async function openDesktopPrivatePlayback(assetId: string, accountId: string): Promise<DesktopPrivatePlaybackAccess> {
   const result: unknown = await invoke('desktop_open_private_playback', { assetId, expectedAccountId: accountId });
@@ -15,6 +17,7 @@ export async function openDesktopRoomMediaPlayback(roomId: string, assetId: stri
 
 function readDesktopPrivatePlaybackAccess(result: unknown): DesktopPrivatePlaybackAccess {
   if (typeof result !== 'object' || result === null || !('capability' in result) || !('url' in result) ||
+    !('originalAvailable' in result) || typeof result.originalAvailable !== 'boolean' ||
     typeof result.capability !== 'string' || !/^[a-f0-9]{64}$/u.test(result.capability) || typeof result.url !== 'string') {
     throw new Error('Private playback returned invalid access information.');
   }
@@ -24,10 +27,11 @@ function readDesktopPrivatePlaybackAccess(result: unknown): DesktopPrivatePlayba
   ];
   if (!validUrls.includes(result.url)) throw new Error('Private playback returned an invalid URL.');
   const hlsUrl = 'hlsUrl' in result ? result.hlsUrl : null;
-  if (hlsUrl !== null && hlsUrl !== result.url + '/hls/master.m3u8') {
+  if ((hlsUrl !== null && hlsUrl !== result.url + '/hls/master.m3u8') ||
+    (!result.originalAvailable && hlsUrl === null)) {
     throw new Error('Private playback returned an invalid HLS URL.');
   }
-  return { capability: result.capability, url: result.url, hlsUrl };
+  return { capability: result.capability, url: result.url, hlsUrl, originalAvailable: result.originalAvailable };
 }
 
 export async function closeDesktopPrivatePlayback(capability: string) {

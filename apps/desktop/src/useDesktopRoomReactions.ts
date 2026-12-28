@@ -75,7 +75,8 @@ export function useDesktopRoomReactions({
   }, []);
 
   const refreshReactions = useCallback(async () => {
-    if (!enabled || stableMessageIds.length === 0 || document.visibilityState === 'hidden') return;
+    if (!enabled || stableMessageIds.length === 0 || document.visibilityState === 'hidden' ||
+      Object.keys(pendingRef.current).length > 0) return;
     const revision = ++requestRevisionRef.current;
     const groups: RoomMessageReactionGroup[] = [];
     try {
@@ -103,7 +104,7 @@ export function useDesktopRoomReactions({
         }
         return next;
       });
-      setError('');
+      setError((current) => current === 'Reactions could not be refreshed. Try again shortly.' ? '' : current);
     } catch {
       if (mountedRef.current && revision === requestRevisionRef.current) {
         setError('Reactions could not be refreshed. Try again shortly.');
@@ -162,6 +163,7 @@ export function useDesktopRoomReactions({
     const before = reactionsRef.current[messageId] ?? [];
     const previous = before.find((reaction) => reaction.emoji === emoji);
     const active = !previous?.reactedByMe;
+    requestRevisionRef.current += 1;
     setReactionPending(key, true);
     setError('');
     updateReactions((current) => ({
@@ -175,7 +177,6 @@ export function useDesktopRoomReactions({
       if (!response || response.messageId !== messageId.toLowerCase() || response.emoji !== emoji || response.active !== active) {
         throw new Error('The reaction service returned an unexpected response.');
       }
-      if (mountedRef.current && roomIdRef.current === requestRoomId) void refreshRef.current();
     } catch {
       if (!mountedRef.current || roomIdRef.current !== requestRoomId) return;
       updateReactions((current) => ({
@@ -183,9 +184,11 @@ export function useDesktopRoomReactions({
         [messageId]: restoreReaction(current[messageId] ?? [], emoji, previous),
       }));
       setError('Reaction could not be saved. Try again shortly.');
-      void refreshRef.current();
     } finally {
-      if (mountedRef.current && roomIdRef.current === requestRoomId) setReactionPending(key, false);
+      if (mountedRef.current && roomIdRef.current === requestRoomId) {
+        setReactionPending(key, false);
+        if (Object.keys(pendingRef.current).length === 0) void refreshRef.current();
+      }
     }
   }, [enabled, roomId, setReactionPending, stableMessageIds, updateReactions]);
 

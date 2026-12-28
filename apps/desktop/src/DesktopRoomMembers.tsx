@@ -1,6 +1,7 @@
 import { useState } from 'react';
 import type { RoomDetail } from './desktop-contracts';
 import { DesktopProfileAvatar } from './DesktopProfileAvatar';
+import { useDesktopRoomPresence } from './useDesktopRoomPresence';
 
 type DesktopRoomMembersProps = {
   room: RoomDetail;
@@ -12,6 +13,7 @@ type DesktopRoomMembersProps = {
 };
 
 export function DesktopRoomMembers({ room, viewerId, getInitials, moderationPending, onRemoveMember, onBanMember }: DesktopRoomMembersProps) {
+  const presence = useDesktopRoomPresence(room.id);
   const [pendingMemberId, setPendingMemberId] = useState<string | null>(null);
   const [confirmingBanId, setConfirmingBanId] = useState<string | null>(null);
 
@@ -42,10 +44,19 @@ export function DesktopRoomMembers({ room, viewerId, getInitials, moderationPend
           {room.members.map((member) => {
             const canRemove = room.role === 'owner' && member.role !== 'owner' && member.userId !== room.ownerId;
             const isPending = pendingMemberId === member.userId;
+            const memberPresence = presence?.find((entry) => entry.id.toLowerCase() === member.userId.toLowerCase());
+            const presenceLabel = !memberPresence ? null : memberPresence.presenceHidden ? 'Hidden'
+              : memberPresence.inRoom ? 'Here' : memberPresence.presence.status === 'online' ? 'Online' : 'Away';
             return (
               <li key={member.userId} className="member-row" aria-busy={isPending || undefined}>
                 <DesktopProfileAvatar viewerId={viewerId} targetId={member.userId} initials={getInitials(member.displayName)} className="avatar" />
-                <span className="member-copy"><strong>{member.displayName}</strong><small>@{member.username}</small></span>
+                <span className="member-copy">
+                  <strong>{member.displayName}</strong><small>@{member.username}</small>
+                  {memberPresence?.statusText ? <small>{memberPresence.statusText}</small> : null}
+                </span>
+                {presenceLabel ? <span className={`desktop-friend-presence${memberPresence?.presenceHidden ? '' : memberPresence?.presence.status === 'online' ? ' is-online' : ' is-offline'}`}>
+                  <span aria-hidden="true" />{presenceLabel}
+                </span> : null}
                 <span className={`role-badge${member.role === 'owner' ? ' role-owner' : ''}`}>{member.role === 'owner' ? 'Owner' : 'Member'}</span>
                 {canRemove && (
                   <span className="room-member-actions">

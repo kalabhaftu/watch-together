@@ -6,10 +6,11 @@ pub(crate) struct PlaybackAccess {
     capability: String,
     url: String,
     hls_url: Option<String>,
+    original_available: bool,
 }
 
 impl PlaybackAccess {
-    pub(super) fn new(capability: String, has_hls: bool) -> Self {
+    pub(super) fn new(capability: String, has_hls: bool, original_available: bool) -> Self {
         #[cfg(windows)]
         let url = format!("http://watch-private.localhost/{capability}");
         #[cfg(not(windows))]
@@ -19,6 +20,7 @@ impl PlaybackAccess {
             capability,
             url,
             hls_url,
+            original_available,
         }
     }
 }

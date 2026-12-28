@@ -66,6 +66,7 @@ mod room_metadata;
 mod room_ownership;
 mod room_password;
 mod room_playback_permissions;
+mod room_presence;
 mod room_queue_suggestions;
 mod room_reactions;
 mod room_screenings;
@@ -342,6 +343,7 @@ pub fn run() {
             room_targeted_invitations::desktop_decline_room_invitation,
             rooms::desktop_leave_room,
             room_members::desktop_remove_room_member,
+            room_presence::desktop_room_presence,
         ])
         .run(tauri::generate_context!())
         .expect("failed to run the Watch desktop client");

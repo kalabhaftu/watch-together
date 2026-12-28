@@ -23,6 +23,10 @@ export function DesktopPlaybackQueueItemActions({
         aria-label={`Move ${item.title} up`}>Move up</button>
       <button className="text-button" type="button" onClick={() => onMove('down')} disabled={busy || !canMoveDown}
         aria-label={`Move ${item.title} down`}>Move down</button>
+      <button className="text-button" type="button" onClick={() => onMove('first')} disabled={busy || !canMoveUp}
+        aria-label={`Move ${item.title} to first`}>Move to first</button>
+      <button className="text-button" type="button" onClick={() => onMove('last')} disabled={busy || !canMoveDown}
+        aria-label={`Move ${item.title} to last`}>Move to last</button>
       <button className="text-button" type="button" onClick={onRemove} disabled={busy}
         aria-label={`Remove ${item.title} from queue`}>Remove</button>
     </div>

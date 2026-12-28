@@ -1,6 +1,7 @@
 import { invoke } from '@tauri-apps/api/core';
 import { useDesktopRoomPlaybackPermissions } from './useDesktopRoomPlaybackPermissions';
 import { useDesktopPlaybackCompletion } from './useDesktopPlaybackCompletion';
+import { useDesktopRoomPlaybackEvents } from './use-desktop-room-playback-events';
 import { useCallback, useEffect, useRef, useState } from 'react';
 import type { RoomQueueImportRequest } from '../../../packages/contracts/room-queue-import';
 import { shareDesktopLibraryMedia } from './desktop-room-media-share-client';
@@ -34,6 +35,12 @@ function readableError(error: unknown): string {
 export function useDesktopPlaybackController({ roomId, role }: { roomId: string; role: string }) {
   const playbackRef = useRef<PlaybackSnapshot | null>(null);
   const refreshInFlightRef = useRef(false);
+  const pendingRefreshRef = useRef(false);
+  const pendingQueueRef = useRef(false);
+  const currentRoomRef = useRef(roomId.toLowerCase());
+  const loadedRoomRef = useRef(roomId.toLowerCase());
+  const refreshRef = useRef<((includeQueue?: boolean, quiet?: boolean) => Promise<void>) | null>(null);
+  currentRoomRef.current = roomId.toLowerCase();
   const serverOffsetMsRef = useRef(0);
   const pollCountRef = useRef(0);
   const [playback, setPlayback] = useState<PlaybackSnapshot | null>(null);
@@ -64,6 +71,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
   }, []);
 
   const acceptPlayback = useCallback((result: PlaybackResponse, sentAt: number, receivedAt: number) => {
+    if (result.playback && result.playback.roomId.toLowerCase() !== currentRoomRef.current) return;
     const serverTime = Date.parse(result.serverTime);
     if (!Number.isFinite(serverTime)) throw new Error('The playback service returned an invalid update.');
     serverOffsetMsRef.current = serverTime - (sentAt + receivedAt) / 2;
@@ -86,7 +94,7 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     ) {
       throw new Error('The playback service returned an unexpected response.');
     }
-    acceptPlayback(result, sentAt, receivedAt);
+    if (currentRoomRef.current === roomId.toLowerCase()) acceptPlayback(result, sentAt, receivedAt);
   }, [acceptPlayback, roomId]);
 
   const acceptQueue = useCallback((next: QueueState) => {
@@ -94,27 +102,54 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
   }, []);
 
   const loadQueue = useCallback(async () => {
-    acceptQueue(await loadDesktopPlaybackQueue(roomId));
+    const next = await loadDesktopPlaybackQueue(roomId);
+    if (currentRoomRef.current === roomId.toLowerCase()) acceptQueue(next);
   }, [acceptQueue, roomId]);
 
   const refresh = useCallback(async (includeQueue = true, quiet = false) => {
-    if (refreshInFlightRef.current) return;
+    if (refreshInFlightRef.current) {
+      pendingRefreshRef.current = true;
+      pendingQueueRef.current ||= includeQueue;
+      return;
+    }
     refreshInFlightRef.current = true;
     if (!quiet) setRefreshError('');
     try {
       await loadPlayback();
       if (includeQueue) await loadQueue();
-      setSyncState('connected');
-      setRefreshError('');
+      if (currentRoomRef.current === roomId.toLowerCase()) {
+        setSyncState('connected');
+        setRefreshError('');
+      }
     } catch (error) {
-      setSyncState('reconnecting');
-      setRefreshError(readableError(error));
+      if (currentRoomRef.current === roomId.toLowerCase()) {
+        setSyncState('reconnecting');
+        setRefreshError(readableError(error));
+      }
     } finally {
       refreshInFlightRef.current = false;
+      if (pendingRefreshRef.current) {
+        const includePendingQueue = pendingQueueRef.current;
+        pendingRefreshRef.current = false;
+        pendingQueueRef.current = false;
+        queueMicrotask(() => { void refreshRef.current?.(includePendingQueue, true); });
+      }
     }
-  }, [loadPlayback, loadQueue]);
+  }, [loadPlayback, loadQueue, roomId]);
+  refreshRef.current = refresh;
+
+  const resyncFromEvents = useCallback(() => { void refreshRef.current?.(true, true); }, []);
+  const eventStreamConnected = useDesktopRoomPlaybackEvents(roomId, resyncFromEvents);
 
   useEffect(() => {
+    if (loadedRoomRef.current !== roomId.toLowerCase()) {
+      loadedRoomRef.current = roomId.toLowerCase();
+      playbackRef.current = null;
+      setPlayback(null);
+      setQueue(null);
+      setSyncState('loading');
+      setSeekDraft(null);
+    }
     if (!UUID_PATTERN.test(roomId)) {
       setSyncState('reconnecting');
       setRefreshError('This room identifier is invalid.');
@@ -130,14 +165,14 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
     const timer = window.setInterval(() => {
       if (document.visibilityState !== 'visible') return;
       pollCountRef.current += 1;
-      void refresh(pollCountRef.current % 3 === 0, true);
-    }, 5_000);
+      void refresh(eventStreamConnected || pollCountRef.current % 3 === 0, true);
+    }, eventStreamConnected ? 30_000 : 5_000);
     document.addEventListener('visibilitychange', refreshWhenVisible);
     return () => {
       window.clearInterval(timer);
       document.removeEventListener('visibilitychange', refreshWhenVisible);
     };
-  }, [refresh]);
+  }, [eventStreamConnected, refresh]);
 
   async function sendCommand(command: PlaybackCommand, fields: PlaybackCommandFields = {}): Promise<PlaybackActionResult> {
     if (command === 'load' ? !isOwner : !canControlPlayback) return 'ignored';
@@ -256,8 +291,8 @@ export function useDesktopPlaybackController({ roomId, role }: { roomId: string;
   async function moveQueueItem(itemId: string, direction: DesktopQueueMoveDirection) {
     if (!isOwner || !queue || busy || !UUID_PATTERN.test(itemId)) return;
     const index = queue.items.findIndex((item) => item.id === itemId);
-    if (index < 0 || (direction === 'up' && index === 0) ||
-      (direction === 'down' && index === queue.items.length - 1)) return;
+    if (index < 0 || ((direction === 'up' || direction === 'first') && index === 0) ||
+      ((direction === 'down' || direction === 'last') && index === queue.items.length - 1)) return;
     setBusy(true);
     setActionError('');
     try {

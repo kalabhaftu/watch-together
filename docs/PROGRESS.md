@@ -1,5 +1,9 @@
 # Progress
 
+**Desktop room recovery and private playback**
+
+Desktop queues support moving items to either end. Room playback and queue updates use the existing authenticated room event stream, with authoritative refreshes and polling fallback. Room presence uses scoped leases and respects hidden status. The private library can play processed HLS when the original format is unsupported. Reaction refreshes preserve pending writes. Desktop and Web TypeScript checks and offline desktop Cargo check passed. Native playback and realtime behavior remain unverified.
+
 **API contract coverage**
 
 OpenAPI now describes additional identity, room, messaging, media, direct-call and provider-search operations. Runtime validation remains authoritative and some operations still have partial schemas.

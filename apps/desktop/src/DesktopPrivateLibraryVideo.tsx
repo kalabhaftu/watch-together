@@ -17,7 +17,7 @@ export function DesktopPrivateLibraryVideo({ access, title, subtitles, accountQu
   const [original, setOriginal] = useState(false);
   const hlsUrl = original ? null : access.hlsUrl;
   const handleError = () => {
-    if (hlsUrl) setOriginal(true);
+    if (hlsUrl && access.originalAvailable) setOriginal(true);
     else onFailure();
   };
   const hls = useDesktopHlsMediaSource({
@@ -30,7 +30,7 @@ export function DesktopPrivateLibraryVideo({ access, title, subtitles, accountQu
   const selected = subtitles.tracks.find((track) => track.id === subtitles.selectedId);
   return <>
     <video key={hlsUrl ?? access.url} ref={videoRef} controls playsInline preload="metadata"
-      src={hlsUrl ? undefined : access.url} aria-label={title} onError={handleError}>
+      src={!hlsUrl && access.originalAvailable ? access.url : undefined} aria-label={title} onError={handleError}>
       {subtitles.trackUrl && selected && <track key={subtitles.trackUrl} kind="subtitles" src={subtitles.trackUrl}
         srcLang={selected.language} label={selected.label} default
         onLoad={(event) => { event.currentTarget.track.mode = 'showing'; }}

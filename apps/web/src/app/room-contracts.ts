@@ -7,6 +7,7 @@ import {
 
 export { readRoomFromResponse, readRoomList, readRoomSummary };
 export type { RoomSummary };
+export { readRoomPresence, type RoomPresenceMember } from '../../../../packages/contracts/room-presence';
 
 export type RoomMember = {
   userId: string;
@@ -18,16 +19,6 @@ export type RoomMember = {
 };
 
 export type RoomDetails = { room: RoomSummary & { description: string; locked: boolean }; members: RoomMember[] };
-
-export type RoomPresenceMember = {
-  id: string;
-  username: string;
-  displayName: string;
-  statusText: string | null;
-  inRoom: boolean;
-  presenceHidden: boolean;
-  presence: { status: 'online' | 'offline'; lastSeenAt: string | null };
-};
 
 export type RoomInvite = {
   id: string;
@@ -81,44 +72,6 @@ export function readRoomDetails(value: unknown): RoomDetails | null {
     members.push({ userId, username, displayName, role, isModerator: isModerator ?? false, joinedAt });
   }
   return { room, members };
-}
-
-export function readRoomPresence(value: unknown): RoomPresenceMember[] | null {
-  if (!isRecord(value) || !Array.isArray(value.members) || value.members.length > 50) return null;
-  const members = value.members.map((entry): RoomPresenceMember | null => {
-    if (!isRecord(entry) || !isRecord(entry.presence)) return null;
-    const id = entry.id;
-    const username = entry.username;
-    const displayName = entry.displayName;
-    const statusText = entry.statusText;
-    const inRoom = entry.inRoom;
-    const presenceHidden = entry.presenceHidden;
-    const status = entry.presence.status;
-    const lastSeenAt = entry.presence.lastSeenAt;
-    if (
-      !isString(id, 36) || !UUID_PATTERN.test(id) ||
-      !isString(username, 24) || !/^[a-z0-9_]{3,24}$/.test(username) ||
-      !isString(displayName, 50) ||
-      typeof inRoom !== 'boolean' ||
-      typeof presenceHidden !== 'boolean' ||
-      (statusText !== null && (
-        typeof statusText !== 'string' || statusText.length === 0 || statusText !== statusText.trim() ||
-        Array.from(statusText).length > 80 || /[\u0000-\u001f\u007f]/u.test(statusText)
-      )) ||
-      (status !== 'online' && status !== 'offline') ||
-      (lastSeenAt !== null && !isDateString(lastSeenAt))
-    ) return null;
-    return {
-      id,
-      username,
-      displayName,
-      statusText: statusText as string | null,
-      inRoom,
-      presenceHidden,
-      presence: { status, lastSeenAt },
-    };
-  });
-  return members.every((member): member is RoomPresenceMember => member !== null) ? members : null;
 }
 
 export function readInviteFromResponse(value: unknown): RoomInvite | null {

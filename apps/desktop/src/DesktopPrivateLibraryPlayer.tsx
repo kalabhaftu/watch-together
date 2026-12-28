@@ -23,8 +23,12 @@ export function DesktopPrivateLibraryPlayer({ assetId, accountId, title, subtitl
       opened = result.capability;
       if (!active) { void closeDesktopPrivatePlayback(opened).catch(() => undefined); return; }
       setAccess(result);
-    }).catch(() => {
-      if (active) setError('Private playback could not be opened. Check your session and video format.');
+    }).catch((cause: unknown) => {
+      if (!active) return;
+      const message = typeof cause === 'object' && cause !== null && 'message' in cause && typeof cause.message === 'string'
+        ? cause.message : '';
+      setError(message === 'No adaptive playback version is available yet. Check the video processing status.'
+        ? message : 'Private playback could not be opened. Check your session and video format.');
     });
     return () => {
       active = false;

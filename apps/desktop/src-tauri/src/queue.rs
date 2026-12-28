@@ -129,8 +129,8 @@ pub(super) async fn desktop_move_queue_item(
     validate_room_id(&room_id)?;
     validate_room_id(&item_id)?;
     validate_api_revision(expected_revision)?;
-    if direction != "up" && direction != "down" {
-        return Err(ApiError::validation("Queue direction must be up or down."));
+    if !matches!(direction.as_str(), "up" | "down" | "first" | "last") {
+        return Err(ApiError::validation("Queue direction must be up, down, first or last."));
     }
     let result = request_json(
         &current_config(&state)?,

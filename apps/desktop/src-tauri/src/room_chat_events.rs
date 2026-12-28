@@ -4,6 +4,8 @@ use serde_json::{json, Value};
 use tauri::{async_runtime::JoinHandle, AppHandle, Emitter, State};
 
 use crate::api_transport::{open_event_stream, ApiConfig};
+use crate::playback_response::validate_playback_response;
+use crate::queue_response::validate_room_queue;
 use crate::room_chat_message_contract::{read_message_mutation_event, read_messages_changed_event};
 use crate::room_chat_typing_contract::{is_valid_uuid, read_typing_event};
 use crate::sse::BoundedSseParser;
@@ -201,6 +203,26 @@ async fn run_typing_stream(
         };
         for frame in frames {
             match frame.event.as_str() {
+                "snapshot" | "queue" => {
+                    // Forward only a refresh signal after validating the native wire shape.
+                    // The playback controller fetches a fresh authoritative snapshot.
+                    let value = serde_json::from_str::<Value>(&frame.data).ok();
+                    let valid = value.is_some_and(|value| {
+                        if frame.event == "snapshot" {
+                            validate_playback_response(value, &room_id).is_ok()
+                        } else {
+                            validate_room_queue(value, &room_id).is_ok()
+                        }
+                    });
+                    if valid && is_current(&current, &room_id, &stream_id, generation) {
+                        let event = if frame.event == "snapshot" {
+                            "desktop-room-playback-changed"
+                        } else {
+                            "desktop-room-queue-changed"
+                        };
+                        let _ = app.emit(event, json!({ "roomId": room_id, "streamId": stream_id }));
+                    }
+                }
                 "messages" => {
                     let latest_message_sequence = serde_json::from_str::<Value>(&frame.data)
                         .ok()

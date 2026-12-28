@@ -35,10 +35,10 @@ pub(crate) async fn desktop_open_room_media_playback(
             account_id,
             asset_id,
             room_id: Some(room_id),
-            content_type,
+            content_type: Some(content_type),
             size,
             has_hls,
         },
     )?;
-    Ok(PlaybackAccess::new(capability, has_hls))
+    Ok(PlaybackAccess::new(capability, has_hls, true))
 }

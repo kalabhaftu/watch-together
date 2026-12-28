@@ -5,10 +5,11 @@ import {
   readRoomQueue,
 } from '../../../packages/contracts/room-playback';
 import type { PlaybackResponse, QueueState } from './desktop-playback-contracts';
+import { readRoomQueueMoveDirection, type RoomQueueMoveDirection } from '../../../packages/contracts/room-queue-move';
 import { readRoomQueueImportRequest, readRoomQueueImportResponse, type RoomQueueImportRequest } from '../../../packages/contracts/room-queue-import';
 
 const ALLOW_INSECURE_LOCAL_MEDIA = import.meta.env.DEV;
-export type DesktopQueueMoveDirection = 'up' | 'down';
+export type DesktopQueueMoveDirection = RoomQueueMoveDirection;
 
 export async function importDesktopPlaybackQueue(roomId: string, request: RoomQueueImportRequest): Promise<QueueState> {
   const parsed = readRoomQueueImportRequest(request, ALLOW_INSECURE_LOCAL_MEDIA);
@@ -43,7 +44,9 @@ export async function removeDesktopPlaybackQueueItem(roomId: string, itemId: str
 export async function moveDesktopPlaybackQueueItem(
   roomId: string, itemId: string, expectedRevision: number, direction: DesktopQueueMoveDirection,
 ): Promise<QueueState> {
-  const result = await invoke<unknown>('desktop_move_queue_item', { roomId, itemId, expectedRevision, direction });
+  const validDirection = readRoomQueueMoveDirection(direction);
+  if (!validDirection) throw new Error('The queue move direction is invalid.');
+  const result = await invoke<unknown>('desktop_move_queue_item', { roomId, itemId, expectedRevision, direction: validDirection });
   const queue = readRoomQueue(result, roomId.toLowerCase(), ALLOW_INSECURE_LOCAL_MEDIA);
   if (!queue || queue.revision < expectedRevision || !queue.items.some((item) => item.id === itemId)) {
     throw new Error('The queue service returned an unexpected response.');

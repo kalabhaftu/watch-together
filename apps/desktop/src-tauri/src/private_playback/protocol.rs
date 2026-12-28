@@ -116,6 +116,9 @@ async fn serve(app: &tauri::AppHandle, request: &Request<Vec<u8>>) -> Response<V
     let Ok(session) = state.private_playback.session(capability) else {
         return failure(404);
     };
+    let Some(content_type) = session.content_type else {
+        return failure(404);
+    };
     let Some((start, end)) = range_for_request(request, session.size) else {
         return Response::builder()
             .status(416)
@@ -142,7 +145,7 @@ async fn serve(app: &tauri::AppHandle, request: &Request<Vec<u8>>) -> Response<V
                 &config,
                 room_id,
                 &session.asset_id,
-                session.content_type,
+                content_type,
                 start,
                 end,
                 session.size,
@@ -153,7 +156,7 @@ async fn serve(app: &tauri::AppHandle, request: &Request<Vec<u8>>) -> Response<V
             request_playback_range(
                 &config,
                 &session.asset_id,
-                session.content_type,
+                content_type,
                 start,
                 end,
                 session.size,
@@ -169,7 +172,7 @@ async fn serve(app: &tauri::AppHandle, request: &Request<Vec<u8>>) -> Response<V
     }
     Response::builder()
         .status(206)
-        .header("content-type", session.content_type)
+        .header("content-type", content_type)
         .header("content-length", bytes.len())
         .header(
             "content-range",

@@ -1,5 +1,9 @@
 # Next steps
 
+**Desktop room recovery and private playback**
+
+When runtime verification is scheduled, check room event reconnects, queue moves, presence lease cleanup and privacy, and private-library HLS in the native client.
+
 **OpenAPI coverage**
 
 Continue filling explicitly partial operation schemas from their runtime contracts as those domains change.
