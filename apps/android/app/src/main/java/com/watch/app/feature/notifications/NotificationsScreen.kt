@@ -7,25 +7,18 @@ import android.Manifest
 import android.os.Build
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -40,14 +33,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.watch.app.core.design.WatchBanner
 import com.watch.app.core.design.WatchEmptyState
 import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
-import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
@@ -98,6 +89,16 @@ fun NotificationsScreen(
         if (granted) {
             NotificationPollWorker.schedule(context, accountId)
             PushWork.enqueueRegistration(context, accountId)
+        }
+    }
+
+    ObserveNotificationPermission(notificationManager) { granted ->
+        if (granted != hasOsPermission) {
+            hasOsPermission = granted
+            if (granted) {
+                NotificationPollWorker.schedule(context, accountId)
+                PushWork.enqueueRegistration(context, accountId)
+            }
         }
     }
 
@@ -165,13 +166,12 @@ fun NotificationsScreen(
                 }
             }
             Row(horizontalArrangement = Arrangement.spacedBy(4.dp), verticalAlignment = Alignment.CenterVertically) {
-                if (!showPreferences) IconButton(onClick = { load(page = 1) }, enabled = !loading) {
+                if (!showPreferences) IconButton(onClick = { load(page = 1) }, enabled = !loading && !busy) {
                     WatchIcon(WatchIcons.Refresh01, "Refresh notifications")
                 }
                 if (!showPreferences && unreadCount > 0) {
-                    WatchSecondaryButton(
-                        text = "Mark all read",
-                        busy = busy,
+                    IconButton(
+                        enabled = !busy,
                         onClick = {
                             scope.launch {
                                 busy = true
@@ -189,7 +189,9 @@ fun NotificationsScreen(
                                 }
                             }
                         },
-                    )
+                    ) {
+                        WatchIcon(WatchIcons.Tick02, "Mark all notifications read")
+                    }
                 }
             }
         }
@@ -208,25 +210,32 @@ fun NotificationsScreen(
             }
         }
 
-        if (!hasOsPermission && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+        if (!hasOsPermission) {
             WatchSurfaceCard {
-                Row(
+                Column(
                     modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                    verticalArrangement = Arrangement.spacedBy(8.dp),
                 ) {
-                    Column(modifier = Modifier.weight(1f)) {
-                        Text("Device alerts disabled", style = MaterialTheme.typography.titleSmall)
-                        Text(
-                            "Allow notifications so Watch can alert you in the background.",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = WatchColors.textSecondary,
-                        )
-                    }
-                    WatchPrimaryButton(
-                        text = "Allow",
-                        onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                    Text("Device alerts disabled", style = MaterialTheme.typography.titleSmall)
+                    Text(
+                        "Allow notifications so Watch can alert you in the background.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WatchColors.textSecondary,
                     )
+                    Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                            WatchPrimaryButton(
+                                text = "Allow",
+                                onClick = { permissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS) },
+                            )
+                        }
+                        TextButton(onClick = {
+                            if (!openNotificationSettings(context)) {
+                                banner = "Could not open notification settings."
+                                bannerError = true
+                            }
+                        }) { Text("Open settings") }
+                    }
                 }
             }
         }
@@ -254,109 +263,32 @@ fun NotificationsScreen(
                 icon = WatchIcons.Notification02,
             )
         } else {
-            LazyColumn(
-                modifier = Modifier.fillMaxSize(),
-                contentPadding = PaddingValues(bottom = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
-            ) {
-                items(items, key = { it.id }) { item ->
-                    val unread = item.readAt == null
-                    val (title, body) = WatchNotificationManager.formatNotificationCopy(item)
-                    val icon = when (item.kind) {
-                        "friend_request" -> WatchIcons.UserAdd01
-                        "direct_message" -> WatchIcons.Message01
-                        "missed_call" -> WatchIcons.ComputerVideo
-                        "room_invitation" -> WatchIcons.MeetingRoom
-                        "screening_reminder" -> WatchIcons.TimeQuarter
-                        "media_processing_complete" -> WatchIcons.FolderVideo
-                        "account_password_changed", "account_email_changed" -> WatchIcons.SecurityCheck
-                        else -> WatchIcons.Notification02
-                    }
-                    WatchSurfaceCard(
-                        elevated = unread,
-                        borderColor = if (unread) WatchTokens.colorAction.copy(alpha = 0.45f) else WatchTokens.colorBorder,
-                        modifier = Modifier.clickable {
-                            if (unread) {
-                                scope.launch {
-                                    runCatching { repository.markRead(item.id) }.onSuccess { updated ->
-                                        items = items.map { if (it.id == updated.id) updated else it }
-                                        unreadCount = (unreadCount - item.unreadCount).coerceAtLeast(0)
-                                        saveSnapshot()
-                                        onUnreadCountChanged?.invoke(unreadCount)
-                                    }
-                                }
-                            }
-                            onOpenNotification?.invoke(item)
-                        },
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                        ) {
-                            WatchIcon(
-                                icon = icon,
-                                contentDescription = null,
-                                size = 20.dp,
-                                tint = if (unread) WatchTokens.colorTextPrimary else WatchColors.textMuted,
-                            )
-                            Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(6.dp),
-                                ) {
-                                    Text(
-                                        text = title,
-                                        style = MaterialTheme.typography.titleSmall,
-                                        fontWeight = if (unread) FontWeight.SemiBold else FontWeight.Medium,
-                                    )
-                                    if (unread) {
-                                        Surface(shape = CircleShape, color = WatchTokens.colorAction) {
-                                            Box(Modifier.size(7.dp))
-                                        }
-                                    }
-                                }
-                                Text(body, style = MaterialTheme.typography.bodyMedium, color = WatchColors.textSecondary)
-                                Text(
-                                    item.updatedAt.take(16).replace('T', ' '),
-                                    style = MaterialTheme.typography.labelSmall,
-                                    color = WatchColors.textMuted,
-                                )
-                            }
-                            if (unread) {
-                                TextButton(
-                                    onClick = {
-                                        scope.launch {
-                                            try {
-                                                val updated = repository.markRead(item.id)
-                                                items = items.map { if (it.id == updated.id) updated else it }
-                                                unreadCount = (unreadCount - item.unreadCount).coerceAtLeast(0)
-                                                saveSnapshot()
-                                                onUnreadCountChanged?.invoke(unreadCount)
-                                            } catch (e: ApiException) {
-                                                banner = e.message
-                                                bannerError = true
-                                            }
-                                        }
-                                    },
-                                ) {
-                                    Text("Read", color = WatchTokens.colorTextPrimary)
-                                }
+            NotificationInbox(
+                notifications = items,
+                busy = busy,
+                hasOlder = currentPage < totalPages,
+                onOpen = { onOpenNotification?.invoke(it) },
+                onMarkRead = { item ->
+                    if (!busy) {
+                        busy = true
+                        scope.launch {
+                            try {
+                                val updated = repository.markRead(item.id)
+                                items = items.map { if (it.id == updated.id) updated else it }
+                                unreadCount = (unreadCount - item.unreadCount).coerceAtLeast(0)
+                                saveSnapshot()
+                                onUnreadCountChanged?.invoke(unreadCount)
+                            } catch (e: ApiException) {
+                                banner = e.message
+                                bannerError = true
+                            } finally {
+                                busy = false
                             }
                         }
                     }
-                }
-
-                if (currentPage < totalPages) {
-                    item {
-                        WatchSecondaryButton(
-                            text = "Load older notifications",
-                            onClick = { load(page = currentPage + 1, append = true) },
-                            modifier = Modifier.fillMaxWidth(),
-                        )
-                    }
-                }
-            }
+                },
+                onLoadOlder = { load(page = currentPage + 1, append = true) },
+            )
         }
     }
 }

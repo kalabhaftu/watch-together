@@ -344,19 +344,11 @@ private fun InvitesToolPanel(
             }
             if (activeInvites.isNotEmpty()) {
                 items(activeInvites, key = { it.id }) { inv ->
-                    WatchSurfaceCard {
-                        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
-                            Column(Modifier.weight(1f)) {
-                                Text("Uses ${inv.uses}/${inv.maxUses ?: "?"}" + if (inv.allowGuests && friendsOnly == false) " · Guests OK" else "")
-                                Text("Expires ${inv.expiresAt.take(16)}", style = MaterialTheme.typography.bodySmall, color = WatchColors.textMuted)
-                            }
-                            WatchDangerButton(
-                                text = "Revoke",
-                                enabled = revokingId == null,
-                                onClick = { confirmingInvite = inv },
-                            )
-                        }
-                    }
+                    RoomActiveInviteCard(
+                        invite = inv,
+                        canRevoke = revokingId == null,
+                        onRevoke = { confirmingInvite = inv },
+                    )
                 }
             }
         }

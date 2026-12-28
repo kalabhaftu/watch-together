@@ -12,7 +12,6 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.grid.GridCells
 import androidx.compose.foundation.lazy.grid.GridItemSpan
 import androidx.compose.foundation.lazy.grid.rememberLazyGridState
@@ -156,137 +155,144 @@ fun DiscoverScreen(
         }
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxSize()
-            .padding(horizontal = 16.dp, vertical = 12.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+    val gridState = rememberLazyGridState()
+    LazyVerticalGrid(
+        columns = GridCells.Adaptive(148.dp),
+        state = gridState,
+        modifier = Modifier.fillMaxSize(),
+        horizontalArrangement = Arrangement.spacedBy(10.dp),
+        verticalArrangement = Arrangement.spacedBy(10.dp),
+        contentPadding = PaddingValues(horizontal = 16.dp, vertical = 12.dp),
     ) {
-        Text("Discover", style = MaterialTheme.typography.headlineLarge)
+        item(span = { GridItemSpan(maxLineSpan) }) {
+            Column(
+                modifier = Modifier.fillMaxWidth(),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text("Discover", style = MaterialTheme.typography.headlineLarge)
 
-        DiscoverySearchControls(queryDraft, { queryDraft = it.take(120) }) {
-            val q = queryDraft.trim()
-            mode = if (q.isEmpty()) "trending" else "search"
-            activeQuery = q
-            page = 1
-        }
+                DiscoverySearchControls(queryDraft, { queryDraft = it.take(120) }) {
+                    val q = queryDraft.trim()
+                    mode = if (q.isEmpty()) "trending" else "search"
+                    activeQuery = q
+                    page = 1
+                }
 
-        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-            listOf("all" to "Movies & TV", "movie" to "Movies", "tv" to "TV shows").forEach { (value, label) ->
-                FilterChip(
-                    selected = mediaFilter == value,
-                    onClick = { mediaFilter = value; if (mode == "search") page = 1 },
-                    label = { Text(label) },
-                    colors = FilterChipDefaults.filterChipColors(
+                Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                    listOf("all" to "Movies & TV", "movie" to "Movies", "tv" to "TV shows").forEach { (value, label) ->
+                        FilterChip(
+                            selected = mediaFilter == value,
+                            onClick = { mediaFilter = value; if (mode == "search") page = 1 },
+                            label = { Text(label) },
+                            colors = FilterChipDefaults.filterChipColors(
+                                selectedContainerColor = WatchTokens.colorAction,
+                                selectedLabelColor = WatchTokens.colorActionText,
+                            ),
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.horizontalScroll(rememberScrollState()),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    val chipColors = FilterChipDefaults.filterChipColors(
                         selectedContainerColor = WatchTokens.colorAction,
                         selectedLabelColor = WatchTokens.colorActionText,
-                    ),
+                        containerColor = WatchTokens.colorSurface,
+                        labelColor = WatchColors.textSecondary,
+                    )
+                    FilterChip(
+                        selected = mode == "trending" && window == "week",
+                        onClick = { mode = "trending"; window = "week"; page = 1 },
+                        label = { Text("Trending week") },
+                        colors = chipColors,
+                    )
+                    FilterChip(
+                        selected = mode == "trending" && window == "day",
+                        onClick = { mode = "trending"; window = "day"; page = 1 },
+                        label = { Text("Trending today") },
+                        colors = chipColors,
+                    )
+                }
+
+                DiscoveryGenreBrowser(repository, viewerId) { type, genre ->
+                    genreMediaType = type
+                    selectedGenreId = genre.id
+                    selectedGenreName = genre.name
+                    mode = "genre"
+                    page = 1
+                }
+
+                if (mode == "genre" && selectedGenreName.isNotBlank()) {
+                    Text("$selectedGenreName ${if (genreMediaType == "movie") "movies" else "TV shows"}",
+                        style = MaterialTheme.typography.titleMedium)
+                }
+
+                if (error != null) {
+                    WatchBanner(message = error!!, isError = true)
+                    WatchSecondaryButton(text = "Retry discovery", onClick = { refreshVersion += 1 })
+                }
+
+                if (lowMemoryMode && items.isNotEmpty()) {
+                    TextButton(onClick = { artworkRequested = !artworkRequested }) {
+                        Text(if (showArtwork) "Hide catalog artwork" else "Show artwork for this page")
+                    }
+                }
+            }
+        }
+        when {
+            mode == "genre" && selectedGenreId == null -> item(span = { GridItemSpan(maxLineSpan) }) {
+                WatchEmptyState(
+                    title = "Choose a genre",
+                    description = "Select a genre above to browse titles.",
+                    icon = WatchIcons.Compass,
                 )
             }
-        }
-
-        Row(
-            modifier = Modifier.horizontalScroll(rememberScrollState()),
-            horizontalArrangement = Arrangement.spacedBy(8.dp),
-        ) {
-            val chipColors = FilterChipDefaults.filterChipColors(
-                selectedContainerColor = WatchTokens.colorAction,
-                selectedLabelColor = WatchTokens.colorActionText,
-                containerColor = WatchTokens.colorSurface,
-                labelColor = WatchColors.textSecondary,
-            )
-            FilterChip(
-                selected = mode == "trending" && window == "week",
-                onClick = { mode = "trending"; window = "week"; page = 1 },
-                label = { Text("Trending week") },
-                colors = chipColors,
-            )
-            FilterChip(
-                selected = mode == "trending" && window == "day",
-                onClick = { mode = "trending"; window = "day"; page = 1 },
-                label = { Text("Trending today") },
-                colors = chipColors,
-            )
-        }
-
-        DiscoveryGenreBrowser(repository, viewerId) { type, genre ->
-            genreMediaType = type
-            selectedGenreId = genre.id
-            selectedGenreName = genre.name
-            mode = "genre"
-            page = 1
-        }
-
-        if (mode == "genre" && selectedGenreName.isNotBlank()) {
-            Text("$selectedGenreName ${if (genreMediaType == "movie") "movies" else "TV shows"}",
-                style = MaterialTheme.typography.titleMedium)
-        }
-
-        if (error != null) {
-            WatchBanner(message = error!!, isError = true)
-            WatchSecondaryButton(text = "Retry discovery", onClick = { refreshVersion += 1 })
-        }
-
-        if (lowMemoryMode && items.isNotEmpty()) {
-            TextButton(onClick = { artworkRequested = !artworkRequested }) {
-                Text(if (showArtwork) "Hide catalog artwork" else "Show artwork for this page")
+            loading -> item(span = { GridItemSpan(maxLineSpan) }) {
+                Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    CircularProgressIndicator(color = WatchTokens.colorTextPrimary)
+                }
             }
-        }
-
-        when {
-            mode == "genre" && selectedGenreId == null -> WatchEmptyState(
-                title = "Choose a genre",
-                description = "Select a genre above to browse titles.",
-                icon = WatchIcons.Compass,
-            )
-            loading -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                CircularProgressIndicator(color = WatchTokens.colorTextPrimary)
+            !available -> item(span = { GridItemSpan(maxLineSpan) }) {
+                WatchEmptyState(
+                    title = "Discovery unavailable",
+                    description = "TMDB metadata discovery is not configured on this server yet.",
+                    icon = WatchIcons.Compass,
+                )
             }
-            !available -> WatchEmptyState(
-                title = "Discovery unavailable",
-                description = "TMDB metadata discovery is not configured on this server yet.",
-                icon = WatchIcons.Compass,
-            )
-            items.isEmpty() -> WatchEmptyState(
-                title = "No titles found",
-                description = "Try another title or browse trending releases.",
-                icon = WatchIcons.Search01,
-            )
+            items.isEmpty() -> item(span = { GridItemSpan(maxLineSpan) }) {
+                WatchEmptyState(
+                    title = "No titles found",
+                    description = "Try another title or browse trending releases.",
+                    icon = WatchIcons.Search01,
+                )
+            }
             else -> {
-                val gridState = rememberLazyGridState()
-                LazyVerticalGrid(
-                    columns = GridCells.Adaptive(148.dp),
-                    state = gridState,
-                    modifier = Modifier.weight(1f),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp),
-                    contentPadding = PaddingValues(bottom = 12.dp),
-                ) {
-                    items(items, key = { "${it.mediaType}:${it.id}" }) { item ->
-                        DiscoveryResultCard(item, showArtwork) {
-                            detail = null
-                            detailError = null
-                            detailLoading = true
-                            selectedItem = item
-                        }
+                items(items, key = { "${it.mediaType}:${it.id}" }) { item ->
+                    DiscoveryResultCard(item, showArtwork) {
+                        detail = null
+                        detailError = null
+                        detailLoading = true
+                        selectedItem = item
                     }
-                    if (totalPages > 1) {
-                        item(span = { GridItemSpan(maxLineSpan) }) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
-                                horizontalArrangement = Arrangement.SpaceBetween,
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                WatchSecondaryButton(text = "Previous", enabled = page > 1, onClick = {
-                                    page -= 1
-                                    scope.launch { gridState.scrollToItem(0) }
-                                })
-                                Text("Page $page / $totalPages", style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
-                                WatchSecondaryButton(text = "Next", enabled = page < totalPages, onClick = {
-                                    page += 1
-                                    scope.launch { gridState.scrollToItem(0) }
-                                })
-                            }
+                }
+                if (totalPages > 1) {
+                    item(span = { GridItemSpan(maxLineSpan) }) {
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(vertical = 6.dp),
+                            horizontalArrangement = Arrangement.SpaceBetween,
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            WatchSecondaryButton(text = "Previous", enabled = page > 1, onClick = {
+                                page -= 1
+                                scope.launch { gridState.scrollToItem(0) }
+                            })
+                            Text("Page $page / $totalPages", style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
+                            WatchSecondaryButton(text = "Next", enabled = page < totalPages, onClick = {
+                                page += 1
+                                scope.launch { gridState.scrollToItem(0) }
+                            })
                         }
                     }
                 }

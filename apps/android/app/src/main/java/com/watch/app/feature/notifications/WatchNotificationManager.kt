@@ -41,6 +41,7 @@ class WatchNotificationManager(private val context: Context) {
     }
 
     fun hasPostNotificationPermission(): Boolean {
+        if (!NotificationManagerCompat.from(context).areNotificationsEnabled()) return false
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.TIRAMISU) return true
         return ContextCompat.checkSelfPermission(
             context,

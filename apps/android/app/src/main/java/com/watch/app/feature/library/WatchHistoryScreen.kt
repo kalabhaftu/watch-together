@@ -157,6 +157,7 @@ fun WatchHistoryScreen(
             ) {
                 items(filtered, key = { it.id }) { item ->
                     val assetId = privateMediaHistoryAssetId(item.sourceUrl)
+                    val resumePosition = historyResumePosition(item.positionMs, item.durationMs ?: 0L)
                     WatchSurfaceCard(elevated = true) {
                         Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                             Text(
@@ -199,11 +200,16 @@ fun WatchHistoryScreen(
                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                             ) {
                                 WatchPrimaryButton(
-                                    text = if (assetId != null) "Resume" else "Open source",
+                                    text = when {
+                                        assetId == null -> "Open source"
+                                        resumePosition > 0L -> "Resume at ${formatDurationMs(resumePosition)}"
+                                        item.positionMs > 0L && (item.durationMs ?: 0L) > 0L -> "Play again"
+                                        else -> "Play video"
+                                    },
                                     leadingIcon = WatchIcons.Play,
                                     onClick = {
                                         if (assetId != null) {
-                                            onPlayPrivateAsset(assetId, item.title, historyResumePosition(item.positionMs, item.durationMs ?: 0L))
+                                            onPlayPrivateAsset(assetId, item.title, resumePosition)
                                         } else if (!openExternalHistorySource(context, item.sourceUrl)) {
                                             banner = "Unable to open this source."
                                             bannerError = true

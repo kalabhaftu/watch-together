@@ -30,7 +30,6 @@ import com.watch.app.core.design.WatchDangerButton
 import com.watch.app.core.design.WatchIcon
 import com.watch.app.core.design.WatchIcons
 import com.watch.app.core.design.WatchPrimaryButton
-import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTokens
 
@@ -145,42 +144,19 @@ internal fun MediaAssetCard(
                 )
             }
 
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WatchPrimaryButton(
-                    text = if (webPlayable) "Play" else "Open player",
-                    leadingIcon = WatchIcons.Play,
-                    enabled = true,
-                    onClick = onPlay,
-                    modifier = Modifier.weight(1f),
-                )
-                WatchSecondaryButton(
-                    text = "Share",
-                    enabled = true,
-                    onClick = onShare,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WatchSecondaryButton(text = "Processing", onClick = onProcessing, modifier = Modifier.weight(1f))
-                WatchSecondaryButton(
-                    text = "Subtitles",
-                    enabled = webPlayable,
-                    onClick = onSubtitles,
-                    modifier = Modifier.weight(1f),
-                )
-            }
-
-            Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                WatchSecondaryButton(
-                    text = if (downloading) "Downloading…" else "Download",
-                    busy = downloading,
-                    onClick = onDownload,
-                    modifier = Modifier.weight(1f),
-                )
-                WatchSecondaryButton(text = "Schedule", onClick = onSchedule, modifier = Modifier.weight(1f))
-                WatchDangerButton(text = "Delete", onClick = onDelete, modifier = Modifier.weight(1f))
-            }
+            MediaAssetFileDetails(asset.sha256)
+            MediaAssetActions(
+                fileName = asset.fileName,
+                webPlayable = webPlayable,
+                downloading = downloading,
+                onPlay = onPlay,
+                onShare = onShare,
+                onProcessing = onProcessing,
+                onSubtitles = onSubtitles,
+                onDownload = onDownload,
+                onSchedule = onSchedule,
+                onDelete = onDelete,
+            )
             asset.deleteAt?.let { ScheduledDeletionLabel(it) }
         }
     }

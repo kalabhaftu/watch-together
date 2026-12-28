@@ -11,9 +11,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.FilterChip
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
@@ -21,18 +19,18 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.watch.app.core.contracts.RoomScreening
-import com.watch.app.core.design.WatchDangerButton
 import com.watch.app.core.design.WatchPrimaryButton
 import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
@@ -56,6 +54,8 @@ internal fun RoomScreeningsToolPanel(
     var title by remember(roomId) { mutableStateOf("") }
     var startsAt by remember(roomId) { mutableStateOf(LocalDateTime.now().plusHours(1).withSecond(0).withNano(0)) }
     var busy by remember(roomId) { mutableStateOf(false) }
+    var loading by remember(roomId) { mutableStateOf(true) }
+    var visibleCount by remember(roomId) { mutableIntStateOf(SCREENING_PAGE_SIZE) }
     var cancelTarget by remember(roomId) { mutableStateOf<RoomScreening?>(null) }
     var pendingCalendar by remember { mutableStateOf<String?>(null) }
     val exportCalendar = rememberLauncherForActivityResult(ActivityResultContracts.CreateDocument("text/calendar")) { uri ->
@@ -75,9 +75,16 @@ internal fun RoomScreeningsToolPanel(
         }
     }
     suspend fun reload() {
-        runCatching { repository.listScreenings(roomId) }
-            .onSuccess { screenings = it }
-            .onFailure { onFeedback(it.message ?: "Could not load screenings.", true) }
+        loading = true
+        try {
+            screenings = repository.listScreenings(roomId)
+        } catch (error: CancellationException) {
+            throw error
+        } catch (error: Exception) {
+            onFeedback(error.message ?: "Could not load screenings.", true)
+        } finally {
+            loading = false
+        }
     }
     fun mutate(action: suspend () -> Unit) {
         if (busy) return
@@ -86,6 +93,8 @@ internal fun RoomScreeningsToolPanel(
             try {
                 action()
                 reload()
+            } catch (error: CancellationException) {
+                throw error
             } catch (error: Exception) {
                 onFeedback(error.message ?: "Could not update screening.", true)
             } finally {
@@ -94,7 +103,7 @@ internal fun RoomScreeningsToolPanel(
         }
     }
     LaunchedEffect(roomId) { reload() }
-    val dateFormat = remember { DateTimeFormatter.ofLocalizedDateTime(FormatStyle.MEDIUM, FormatStyle.SHORT) }
+    val upcoming = rememberUpcomingRoomScreenings(screenings)
     LazyColumn(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         if (isOwner) {
             item {
@@ -102,10 +111,10 @@ internal fun RoomScreeningsToolPanel(
                     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                         Text("Schedule screening", style = MaterialTheme.typography.titleMedium)
                         WatchTextField(value = title, onValueChange = { title = it }, label = "Screening title")
-                        ScreeningDateTimePicker(startsAt, onChange = { startsAt = it }, enabled = !busy)
+                        ScreeningDateTimePicker(startsAt, onChange = { startsAt = it }, enabled = !busy && !loading)
                         WatchPrimaryButton(
                             text = "Schedule",
-                            enabled = !busy && title.trim().length in 1..120 && startsAt.atZone(ZoneId.systemDefault()).toInstant().isAfter(Instant.now()),
+                            enabled = !busy && !loading && title.trim().length in 1..120 && startsAt.atZone(ZoneId.systemDefault()).toInstant().isAfter(Instant.now()),
                             onClick = {
                                 val instant = startsAt.atZone(ZoneId.systemDefault()).toInstant()
                                 mutate {
@@ -120,35 +129,33 @@ internal fun RoomScreeningsToolPanel(
                 }
             }
         }
-        items(screenings, key = { it.id }) { screening ->
-            WatchSurfaceCard {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text(screening.title, fontWeight = FontWeight.SemiBold)
-                    val localTime = runCatching {
-                        Instant.parse(screening.startsAt).atZone(ZoneId.systemDefault()).toLocalDateTime().format(dateFormat)
-                    }.getOrDefault(screening.startsAt)
-                    Text("$localTime · ${screening.status}", style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
-                    Text("Going: ${screening.counts["going"] ?: 0} · Maybe: ${screening.counts["maybe"] ?: 0}", style = MaterialTheme.typography.bodySmall)
-                    if (screening.status == "scheduled") {
-                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                            listOf("going" to "Going", "maybe" to "Maybe", "declined" to "Decline").forEach { (value, label) ->
-                                FilterChip(
-                                    selected = screening.rsvp == value,
-                                    enabled = !busy,
-                                    onClick = { mutate { repository.rsvpScreening(roomId, screening.id, value) } },
-                                    label = { Text(label) },
-                                )
-                            }
-                        }
-                        TextButton(onClick = {
-                            pendingCalendar = screeningCalendar(screening, roomName)
-                            exportCalendar.launch("watch-screening-${screening.id}.ics")
-                        }) { Text("Save to calendar") }
-                        if (isOwner) WatchDangerButton(text = "Cancel screening", onClick = { cancelTarget = screening })
-                    }
+        item {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                Text("Upcoming screenings", style = MaterialTheme.typography.titleMedium)
+                TextButton(enabled = !busy && !loading, onClick = { scope.launch { reload() } }) {
+                    Text(if (loading) "Refreshing…" else "Refresh")
                 }
             }
         }
+        roomScreeningList(
+            screenings = upcoming,
+            visibleCount = visibleCount,
+            loading = loading,
+            isOwner = isOwner,
+            busy = busy || loading,
+            onRespond = { screening, response ->
+                mutate { repository.rsvpScreening(roomId, screening.id, response) }
+            },
+            onCalendar = { screening ->
+                pendingCalendar = screeningCalendar(screening, roomName)
+                exportCalendar.launch("watch-screening-${screening.id}.ics")
+            },
+            onCancel = { cancelTarget = it },
+            onShowMore = { visibleCount += SCREENING_PAGE_SIZE },
+        )
     }
     cancelTarget?.let { screening ->
         AlertDialog(
