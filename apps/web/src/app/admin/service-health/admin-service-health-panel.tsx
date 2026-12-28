@@ -3,6 +3,7 @@
 import Link from 'next/link';
 import { useViewer } from '../../viewer';
 import { useAdminServiceHealth } from './use-admin-service-health';
+import { ProcessingFailures } from './processing-failures';
 
 export function AdminServiceHealthPanel() {
   const viewer = useViewer();
@@ -50,6 +51,7 @@ function ServiceHealthForViewer() {
             <div><dt>Active processing jobs</dt><dd>{state.health.processing.active.toLocaleString()}</dd></div>
             <div><dt>Failed processing jobs</dt><dd>{state.health.processing.failed.toLocaleString()}</dd></div>
           </dl>
+          <ProcessingFailures failures={state.health.processingFailures} />
           <p className="fine-print">Browser preflight checks Docker and trusted services. Live video, audio and filtering require separate verification. Queue connectivity does not establish that a media worker is running.</p>
         </>
       ) : null}

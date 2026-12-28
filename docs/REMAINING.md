@@ -1,5 +1,9 @@
 # Remaining work
 
+**Processing failure diagnostics**
+
+The breakdown covers current failed jobs, and can shrink when jobs are retried or removed. Database aggregation and Web rendering remain unverified at runtime.
+
 **Release preparation**
 
 Manual packaging workflows remain unexecuted. Windows signing, installation and Web/API activation remain open. Application rollback does not reverse database migrations.

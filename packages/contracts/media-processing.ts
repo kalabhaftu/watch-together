@@ -157,7 +157,7 @@ const JOB_STATES: readonly MediaProcessingState[] = [
 const JOB_STAGES: readonly MediaProcessingStage[] = [
   'capacity', 'dispatch', 'probe', 'transcode', 'thumbnail', 'finalize', 'complete',
 ];
-const ERROR_CODES: readonly MediaProcessingErrorCode[] = [
+export const MEDIA_PROCESSING_ERROR_CODES: readonly MediaProcessingErrorCode[] = [
   'probe_unavailable', 'invalid_media', 'unsupported_codec', 'probe_timeout', 'transcode_timeout', 'storage_limit', 'worker_error',
 ];
 const RENDITION_PROFILES: readonly MediaRenditionProfile[] = MEDIA_RENDITION_PROFILES;
@@ -293,7 +293,7 @@ export function readMediaProbeResult(value: unknown): MediaProbeResult | null {
     };
   }
   if (value.outcome === 'failed' && hasExactKeys(value, ['jobId', 'ownerId', 'assetId', 'attemptId', 'outcome', 'errorCode']) &&
-    typeof value.errorCode === 'string' && ERROR_CODES.includes(value.errorCode as MediaProcessingErrorCode)) {
+    typeof value.errorCode === 'string' && MEDIA_PROCESSING_ERROR_CODES.includes(value.errorCode as MediaProcessingErrorCode)) {
     return { ...ids, outcome: 'failed', errorCode: value.errorCode as MediaProcessingErrorCode };
   }
   if (value.outcome === 'canceled' && hasExactKeys(value, ['jobId', 'ownerId', 'assetId', 'attemptId', 'outcome'])) {
@@ -312,7 +312,7 @@ export function readMediaProcessingJobResponse(value: unknown): MediaProcessingJ
     !(job.progressPercent === null || (Number.isSafeInteger(job.progressPercent) &&
       (job.progressPercent as number) >= 0 && (job.progressPercent as number) <= 100)) ||
     !Number.isSafeInteger(job.attemptCount) || (job.attemptCount as number) < 0 ||
-    !(job.errorCode === null || (typeof job.errorCode === 'string' && ERROR_CODES.includes(job.errorCode as MediaProcessingErrorCode))) ||
+    !(job.errorCode === null || (typeof job.errorCode === 'string' && MEDIA_PROCESSING_ERROR_CODES.includes(job.errorCode as MediaProcessingErrorCode))) ||
     typeof job.createdAt !== 'string' || !Number.isFinite(Date.parse(job.createdAt)) ||
     typeof job.updatedAt !== 'string' || !Number.isFinite(Date.parse(job.updatedAt)) ||
     !(job.completedAt === null || (typeof job.completedAt === 'string' && Number.isFinite(Date.parse(job.completedAt))))) {

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Processing failure diagnostics**
+
+Web admin service health displays bounded failure categories and timestamps from the authorized API. The contract accepts older responses without the breakdown. API and Web typechecks passed; runtime behavior remains unverified.
+
 **Release preparation**
 
 Manual workflows are defined for Windows installers and Web/API bundles. Supervisor build coverage is included in container CI. Workflow execution, installation and activation remain unverified.

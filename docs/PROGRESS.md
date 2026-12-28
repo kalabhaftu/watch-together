@@ -1,5 +1,9 @@
 # Progress
 
+**Administrative processing diagnostics**
+
+Restricted service health now reports current failed processing jobs by sanitized error category, with the latest failure time. It exposes no owner IDs, filenames or raw worker errors. API and Web TypeScript checks passed. Database and browser behavior remain unverified.
+
 **Manual release packaging**
 
 Manual GitHub Actions workflows now prepare Windows NSIS/MSI installers and a Web/API source-and-build bundle with a checksum. Container CI also builds the shared-browser supervisor; its local build passed. The packaging workflows have not been run. No services were deployed or published. See [Web/API packaging](WEB_API_RELEASE_ARTIFACT.md) and [Windows packaging](development/WINDOWS_DESKTOP_PACKAGING.md).

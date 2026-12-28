@@ -1,6 +1,7 @@
 import { ADMIN_AUDIT_ACTIONS, ADMIN_AUDIT_PAGE_SIZE } from '../../../../packages/contracts/admin-audit.js';
 import { ADMIN_FEATURE_KEYS } from '../../../../packages/contracts/admin-feature-flags.js';
 import { HTTP_LATENCY_BOUNDS } from '../../../../packages/contracts/admin-http-metrics.js';
+import { MEDIA_PROCESSING_ERROR_CODES } from '../../../../packages/contracts/media-processing.js';
 import { ROOM_MESSAGE_REPORT_REASONS } from '../../../../packages/contracts/room-message-reports.js';
 import type { ApiSchema, OperationContract } from './openapi-operation-contracts.js';
 
@@ -116,6 +117,12 @@ export const adminContracts: Record<string, OperationContract> = {
       sharedBrowser: { type: 'string', enum: ['ready', 'unavailable', 'disabled'] },
       databasePool: object({ scope: { type: 'string', enum: ['instance'] }, maximum: count, total: count, idle: count, waiting: count }),
       processing: object({ waiting: count, active: count, failed: count }),
+      processingFailures: object({
+        lastFailedAt: nullable(timestamp),
+        byCode: items(object({
+          code: { type: 'string', enum: [...MEDIA_PROCESSING_ERROR_CODES, 'unknown'] }, count, lastFailedAt: timestamp,
+        }), MEDIA_PROCESSING_ERROR_CODES.length + 1),
+      }),
     }, ['checkedAt', 'database', 'mediaQueue', 'processing']),
   },
   'AdminStorageLimitController.get': { response: storageLimit },

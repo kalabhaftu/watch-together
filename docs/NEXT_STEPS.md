@@ -1,5 +1,9 @@
 # Next steps
 
+**Processing failure diagnostics**
+
+When runtime verification is scheduled, check the admin-only breakdown against current failed jobs and confirm access is denied to non-admin accounts.
+
 **Release preparation**
 
 When authorized, dispatch the packaging workflows and inspect their artifacts. Installation and activation require separate verification and approval.
