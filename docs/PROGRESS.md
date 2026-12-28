@@ -1,5 +1,17 @@
 # Progress
 
+Android loads the server's browser display presets and offers the available quality choices, with a low-bandwidth fallback for older servers. Offline debug assembly, unit checks and lint passed for the latest source. No device was connected for this build.
+
+
+
+**Android browser start options**
+
+The room browser stage reads the server's duration limits and lets the owner request a duration in whole minutes. It also lists operator-approved cloud locations and sizes when available. The server default remains available if options cannot be loaded. Start retries retain the request ID, duration and cloud profile.
+
+**Android peer sharing and media sources**
+
+Android source now includes managed direct invitations, room-scoped WebRTC file ranges, opt-in torrent playback, and authenticated HLS relay playback. A local AVC/AAC relay publisher is available for compatible files. The publisher rejects unsupported or reordered samples and retains the LiveKit sharing option. Current build and runtime evidence is tracked in [Android acceptance](ANDROID_ACCEPTANCE.md).
+
 **Android room controls and recovery**
 
 The native client adds room queue search, watchlist title editing, temporary-room extension, compact watchlist actions, direct-call audio routing and expanded Help. Account-scoped tab snapshots remain visible during refresh. Notification suppression and outbox wake-ups were corrected. Offline debug assembly and unit checks passed. The latest debug APK installed and launched on the Tecno device. Earlier device checks also confirmed synthetic video upload, original playback, PiP entry and deletion. Lint and release packaging are being checked. See [Android acceptance evidence](ANDROID_ACCEPTANCE.md) for limits.
@@ -1647,11 +1659,13 @@ The API TypeScript check and supervisor and gateway production compilations pass
 
 The owner start contract accepts an optional duration from 60 seconds to 24 hours, bounded by the configured server maximum. The default lifetime remains unchanged. Migration 0105 records the requested duration for idempotent retries. A room-member options endpoint exposes the configured range through the Web transport. The visual selector remains open. API TypeScript and Drizzle consistency checks passed. The focused Web transport typecheck passed. The full Web check remains blocked by missing local installations of the pinned media packages.
 
+
 ### Free browser profiles and chat colors
 
 The supervisor supports operator-approved cloud region and size profiles with a shared VM limit and persistent allocation identities. Room owners can select a profile, session length and supported display preset in the Web start panel. The API stores the requested profile for idempotent retries. Migration 0106 is generated and has not been applied. Web chat names use the theme accent for everyone.
 
 The API and supervisor TypeScript checks, supervisor production build, Drizzle consistency check and focused Web typecheck passed. Cloud provisioning and browser media remain unverified. Cloud infrastructure can incur charges and stays disabled by default. See [the profile decision](decisions/0287-free-cloud-browser-profiles.md) for configuration and rollback requirements.
+
 
 ### Free large rooms
 

@@ -1,5 +1,15 @@
 # Feature matrix
 
+Android browser display quality uses the server's available presets, with a low-bandwidth fallback for older servers. Offline debug assembly, unit checks and lint passed. Runtime verification remains open.
+
+**Android browser start options**
+
+The room browser stage supports server-bounded duration requests and approved cloud profiles, preserving selections across uncertain starts. Runtime verification against an enabled service remains open.
+
+**Android shared media**
+
+Android has source for room-scoped peer file sharing, opt-in torrent playback, and authenticated HLS relay playback. The HLS publisher remuxes compatible AVC/AAC files and requires ordered samples. LiveKit remains available for other local videos. Cross-client operation and device support for native WebTorrent remain unverified.
+
 **Android room controls and recovery**
 
 Native Android includes queue filtering with original action positions, shared watchlist title edits and temporary-room extension. It also has session-scoped tab snapshots, conversation-aware alerts, direct-call output selection and optional release signing. Debug assembly and unit checks passed. Live authorization, multi-user synchronization, calls and shared-browser delivery remain unverified. See [Android acceptance evidence](ANDROID_ACCEPTANCE.md).

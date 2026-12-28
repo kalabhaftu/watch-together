@@ -1,5 +1,15 @@
 # Next steps
 
+Verify Android browser display selection against servers with different allowed presets and the older-server fallback.
+
+**Android browser start options**
+
+Verify duration bounds, approved cloud profiles and retry behavior with a server that exposes browser options.
+
+**Android shared media**
+
+Verify peer file ranges and seeking, HLS relay publication and playback, and opt-in torrent playback with authorized media and separate client sessions. Verify targeted invitation revocation with a recipient account.
+
 **Android room controls and recovery**
 
 Verify the current room title, queue and lifecycle actions against the live API with authorized accounts. Schedule cross-client playback, calls, browser and notification checks. Configure a private keystore for a signed distribution bundle.

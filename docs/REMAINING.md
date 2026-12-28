@@ -1,5 +1,15 @@
 # Remaining work
 
+Android browser display presets need runtime verification against the configured supervisor. Offline debug assembly, unit checks and lint passed.
+
+**Android browser start options**
+
+Verify server-provided duration limits, cloud profiles and idempotent start retries with an enabled browser service.
+
+**Android shared media**
+
+Peer sharing, torrent playback and HLS relay paths require cross-client runtime verification. The HLS publisher currently supports compatible AVC/AAC samples with ordered timestamps and bounded fragments. Other local formats use the LiveKit sharing path.
+
 **Android room controls and recovery**
 
 Live multi-account and cross-client acceptance remains open, including synchronized playback, calls, projection, shared browser, permissions and notification recovery. Signed distribution requires a private keystore. Accessibility and low-end performance measurements remain open. See [Android acceptance evidence](ANDROID_ACCEPTANCE.md).
