@@ -1,5 +1,9 @@
 # Next steps
 
+**Release preparation**
+
+When authorized, dispatch the packaging workflows and inspect their artifacts. Installation and activation require separate verification and approval.
+
 **Processed room media and export contracts**
 
 When runtime verification is scheduled, check HLS-only room sharing and rendition removal across Web and desktop. Validate versioned export responses against the published schemas.

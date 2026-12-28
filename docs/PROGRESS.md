@@ -1,5 +1,9 @@
 # Progress
 
+**Manual release packaging**
+
+Manual GitHub Actions workflows now prepare Windows NSIS/MSI installers and a Web/API source-and-build bundle with a checksum. Container CI also builds the shared-browser supervisor; its local build passed. The packaging workflows have not been run. No services were deployed or published. See [Web/API packaging](WEB_API_RELEASE_ARTIFACT.md) and [Windows packaging](development/WINDOWS_DESKTOP_PACKAGING.md).
+
 **Processed room media and export contracts**
 
 Web and desktop can share processed MOV, M4V and MKV videos through authenticated HLS when a compatible rendition is ready. The API checks ownership and readiness, and refuses queue playback if an HLS-only share loses its rendition. OpenAPI now describes account exports v2-v10. API, Web and desktop TypeScript and offline desktop Cargo checks passed. Live playback and export responses remain unverified.

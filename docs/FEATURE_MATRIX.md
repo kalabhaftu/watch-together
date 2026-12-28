@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Release preparation**
+
+Manual workflows are defined for Windows installers and Web/API bundles. Supervisor build coverage is included in container CI. Workflow execution, installation and activation remain unverified.
+
 **Processed room media and export contracts**
 
 Web and desktop room sharing supports ready processed non-native videos through authenticated HLS. The API enforces ownership and rendition availability. OpenAPI includes versioned account-export response schemas. API, Web and desktop TypeScript and offline Cargo checks passed. Runtime behavior remains unverified.

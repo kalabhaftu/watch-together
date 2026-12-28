@@ -6,6 +6,7 @@ on:
       - 'apps/media-worker/**'
       - 'apps/shared-browser-gateway/**'
       - 'apps/shared-browser-egress/**'
+      - 'apps/shared-browser-supervisor/**'
       - 'packages/contracts/**'
       - 'scripts/**'
       - 'pnpm-lock.yaml'
@@ -20,6 +21,7 @@ on:
       - 'apps/media-worker/**'
       - 'apps/shared-browser-gateway/**'
       - 'apps/shared-browser-egress/**'
+      - 'apps/shared-browser-supervisor/**'
       - 'packages/contracts/**'
       - 'scripts/**'
       - 'pnpm-lock.yaml'
@@ -44,6 +46,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm --filter @watch/shared-browser-gateway build
       - run: pnpm --filter @watch/shared-browser-egress build
+      - run: pnpm --filter @watch/shared-browser-supervisor typecheck
+      - run: pnpm --filter @watch/shared-browser-supervisor build
       - run: docker build -f apps/media-worker/Dockerfile .
       - run: docker build -f apps/media-processor/Dockerfile .
       - run: docker build apps/shared-browser-gateway

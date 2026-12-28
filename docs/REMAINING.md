@@ -1,5 +1,9 @@
 # Remaining work
 
+**Release preparation**
+
+Manual packaging workflows remain unexecuted. Windows signing, installation and Web/API activation remain open. Application rollback does not reverse database migrations.
+
 **Processed room media and export contracts**
 
 Live HLS-only room sharing, rendition loss and native playback remain unverified. OpenAPI cross-field and aggregate export limits remain enforced by runtime validators.

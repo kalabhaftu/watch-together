@@ -1,0 +1,68 @@
+name: Package Web and API release
+
+# Packaging is deliberately manual. This workflow never connects to a host.
+on:
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  package:
+    runs-on: ubuntu-latest
+    env:
+      CI: 'true'
+      NEXT_TELEMETRY_DISABLED: '1'
+      NEXT_PUBLIC_SOCKET_IO_ENABLED: 'true'
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: pnpm/action-setup@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '26'
+      - run: pnpm install --frozen-lockfile
+      - run: pnpm --filter @watch/api build
+      - run: pnpm --filter @watch/web build
+      - name: Assemble release bundle
+        shell: bash
+        run: |
+          set -euo pipefail
+          release="$(mktemp -d "$RUNNER_TEMP/watch-release.XXXXXX")"
+          artifacts="$RUNNER_TEMP/watch-artifacts"
+          mkdir -p "$artifacts"
+          # Only committed files from these paths enter the source snapshot.
+          git archive HEAD -- apps/api apps/web packages scripts patches package.json pnpm-lock.yaml pnpm-workspace.yaml |
+            tar -x -C "$release" --exclude='*/.data' --exclude='*/node_modules'
+          test -f apps/api/dist/apps/api/src/main.js
+          test -f apps/web/.next/BUILD_ID
+          cp -a apps/api/dist "$release/apps/api/"
+          cp -a apps/web/.next "$release/apps/web/"
+          rm -rf "$release/apps/web/.next/cache"
+          # Exclude environment files and key material even if accidentally tracked.
+          find "$release" -type f \( -name '.env*' -o -name '*.pem' -o -name '*.key' -o -name '*.p12' -o -name '*.pfx' -o -name '*.dump' \) -delete
+          if [ -n "$(find "$release" -type l -print -quit)" ]; then
+            echo 'Release contains a symbolic link; refusing to package.' >&2
+            exit 1
+          fi
+          commit="$(git rev-parse HEAD)"
+          epoch="$(git show -s --format=%ct HEAD)"
+          {
+            echo "commit=$commit"
+            echo "node=$(node --version)"
+            echo "pnpm=$(pnpm --version)"
+            echo 'NEXT_PUBLIC_SOCKET_IO_ENABLED=true'
+            echo 'Includes Web, API, migrations and committed build inputs. No host activation.'
+          } > "$release/RELEASE-METADATA.txt"
+          archive="watch-web-api-$commit.tar.gz"
+          tar --sort=name --mtime="@$epoch" --owner=0 --group=0 --numeric-owner -C "$release" -cf - . |
+            gzip -n > "$artifacts/$archive"
+          (cd "$artifacts" && sha256sum "$archive" > "$archive.sha256")
+      - uses: actions/upload-artifact@v4
+        with:
+          name: watch-web-api-${{ github.sha }}
+          path: ${{ runner.temp }}/watch-artifacts/*
+          if-no-files-found: error
+          retention-days: 7
+          compression-level: 0
