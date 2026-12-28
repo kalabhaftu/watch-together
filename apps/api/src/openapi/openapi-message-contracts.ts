@@ -152,4 +152,12 @@ export const messageContracts: Record<string, OperationContract> = {
     response: object({ messages: messages(directMessage) }),
     query: [{ name: 'ids', required: true, schema: { type: 'string', maxLength: 1849 }, description: 'Comma-separated unique UUIDs.' }],
   },
+  'DirectMessageReactionsController.list': {
+    query: [{ ...idsQuery[0]!, name: 'messageIds' }],
+    response: object({ reactions: { type: 'array', maxItems: 50, items: reactionGroup } }),
+  },
+  'DirectMessageReactionsController.set': {
+    body: object({ emoji, active: boolean }), response: object({ messageId: uuid, emoji, active: boolean }),
+  },
+  'DirectMessageTypingController.setTyping': { body: object({ isTyping: boolean }) },
 };

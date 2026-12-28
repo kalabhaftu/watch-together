@@ -18,6 +18,7 @@ import { adminContracts } from './openapi-admin-contracts.js';
 import { providerSearchContracts } from './openapi-provider-search-contracts.js';
 import { roomRealtimeContracts } from './openapi-room-realtime-contracts.js';
 import { roomQueueContracts } from './openapi-room-queue-contracts.js';
+import { guestAccessContracts } from './openapi-guest-access-contracts.js';
 
 // Schemas describe the HTTP boundary. Runtime validators remain authoritative.
 export type ApiSchema = Record<string, unknown>;
@@ -55,6 +56,7 @@ export type OperationContract = {
 // Keys are controller and method names. Routes without a schema are still listed
 // from Nest metadata and are explicitly marked as having incomplete schemas.
 export const operationContracts: Record<string, OperationContract> = {
+  ...guestAccessContracts,
   ...roomRealtimeContracts,
   ...roomQueueContracts,
   ...providerSearchContracts,
