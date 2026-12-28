@@ -1,5 +1,9 @@
 # Progress
 
+**Android device status bar**
+
+The app window now inherits Android's device-default theme. The system status bar remains visible with no app-defined color or icon styling. Offline assembly, unit checks and lint passed with 0 errors. The APK installed on the Tecno; the locked device prevented visual confirmation.
+
 **Event stream API documentation**
 
 OpenAPI identifies the room and direct-message responses as server-sent event streams. API build and typecheck passed. Live event delivery remains unverified. See [ADR 0219](decisions/0219-event-stream-api-schemas.md).
