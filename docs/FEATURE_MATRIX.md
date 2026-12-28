@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Desktop shared-browser session management**
+
+Desktop has native shared-browser session status and owner controls. The secure viewer and remote input remain open. Desktop checks passed. See [ADR 0251](decisions/0251-desktop-browser-session-management.md).
+
 **Android automatic audio fallback**
 
 Supported first-party HLS players offer session-local automatic audio fallback using Android link bandwidth estimates. Manual quality selection disables it. Offline assembly passed; live behavior remains unverified. See [ADR 0246](decisions/0246-web-automatic-audio-fallback.md).

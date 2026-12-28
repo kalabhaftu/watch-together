@@ -1,5 +1,9 @@
 # Progress
 
+**Desktop shared-browser session management**
+
+Desktop now manages shared-browser sessions through authenticated native commands, with owner start, stop and controller assignment. Desktop TypeScript and offline Cargo checks passed. Viewing and input remain unavailable. See [ADR 0251](decisions/0251-desktop-browser-session-management.md).
+
 **Android automatic audio fallback**
 
 Room and private-library players can opt into audio on supported first-party HLS after 15 seconds of low reported link bandwidth. Video returns after 30 seconds of recovery. Manual selection disables fallback. Offline debug assembly passed. Live playback and bandwidth savings remain unverified. See [ADR 0246](decisions/0246-web-automatic-audio-fallback.md).

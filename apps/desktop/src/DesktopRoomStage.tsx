@@ -1,14 +1,18 @@
 import { lazy, Suspense } from 'react';
 import type { useDesktopPlaybackSettings } from './useDesktopPlaybackSettings';
 import { useDesktopRoomAudio } from './useDesktopRoomAudio';
+import { DesktopSharedBrowserSession } from './DesktopSharedBrowserSession';
+import type { RoomMember } from './desktop-contracts';
 
 const DesktopPlayback = lazy(() => import('./DesktopPlayback').then(({ DesktopPlayback }) => ({ default: DesktopPlayback })));
 const DesktopRoomVoice = lazy(() => import('./DesktopRoomVoice').then(({ DesktopRoomVoice }) => ({ default: DesktopRoomVoice })));
 
-export function DesktopRoomStage({ roomId, role, accountId, playbackSettings }: {
+export function DesktopRoomStage({ roomId, role, accountId, ownerId, members, playbackSettings }: {
   roomId: string;
   role: string;
   accountId: string;
+  ownerId: string;
+  members: RoomMember[];
   playbackSettings: ReturnType<typeof useDesktopPlaybackSettings>;
 }) {
   const voice = useDesktopRoomAudio(roomId);
@@ -25,6 +29,8 @@ export function DesktopRoomStage({ roomId, role, accountId, playbackSettings }: 
         <DesktopRoomVoice voice={voice} accountId={accountId} accountQualityMode={playbackSettings.dataSaverMode}
           accountQualityLoading={playbackSettings.loading} />
       </Suspense>
+      <DesktopSharedBrowserSession key={`${roomId}:${accountId}`} roomId={roomId} isOwner={role === 'owner'}
+        ownerId={ownerId} members={members} />
     </div>
   );
 }

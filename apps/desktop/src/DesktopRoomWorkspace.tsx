@@ -52,7 +52,8 @@ export function DesktopRoomWorkspace(props: DesktopRoomsProps & { selectedRoom: 
       </header>
       <div className="desktop-room-layout">
         <Suspense fallback={<p className="desktop-room-loading" role="status">Loading room stage…</p>}>
-          <DesktopRoomStage key={room.id} roomId={room.id} role={room.role} accountId={userId} playbackSettings={playbackSettings} />
+          <DesktopRoomStage key={room.id} roomId={room.id} role={room.role} accountId={userId}
+            ownerId={room.ownerId} members={room.members} playbackSettings={playbackSettings} />
         </Suspense>
         <aside className="desktop-room-panel" aria-label="Room panel">
           <nav className="desktop-room-panel-nav" aria-label="Room panels">

@@ -1,5 +1,9 @@
 # Next steps
 
+**Desktop shared-browser session management**
+
+Design and implement the desktop shared-browser viewer transport without exposing privileged remote webviews or persisting credentials. See [ADR 0251](decisions/0251-desktop-browser-session-management.md).
+
 **Android automatic audio fallback**
 
 Verify slow-link switching, recovery, position, pause state and manual overrides on a device. Android link estimates may differ from internet throughput.

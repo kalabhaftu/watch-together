@@ -71,6 +71,8 @@ mod room_targeted_invitations;
 mod room_title_color;
 mod rooms;
 mod screening_response;
+mod shared_browser;
+mod shared_browser_response;
 mod social;
 mod sse;
 mod system_tray;
@@ -201,6 +203,10 @@ pub fn run() {
             guest_access::desktop_check_guest_youtube,
             guest_access::desktop_promote_guest_room,
             notifications::desktop_list_notifications,
+            shared_browser::desktop_get_shared_browser,
+            shared_browser::desktop_start_shared_browser,
+            shared_browser::desktop_set_shared_browser_controller,
+            shared_browser::desktop_stop_shared_browser,
             notifications::desktop_mark_notification_read,
             notifications::desktop_mark_all_notifications_read,
             notifications::desktop_get_notification_preferences,
