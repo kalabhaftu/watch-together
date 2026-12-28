@@ -1,6 +1,8 @@
 import { dataSaverModes, youtubeControlsModes } from '../../../../packages/contracts/account-settings.js';
 import { playbackContracts } from './openapi-playback-contracts.js';
 import { messageContracts } from './openapi-message-contracts.js';
+import { identityContracts } from './openapi-identity-contracts.js';
+import { roomContracts } from './openapi-room-contracts.js';
 
 // Schemas describe the HTTP boundary. Runtime validators remain authoritative.
 export type ApiSchema = Record<string, unknown>;
@@ -41,6 +43,8 @@ const notificationQuery = ['includeScreenings', 'includeCalls', 'includeMedia', 
 export const operationContracts: Record<string, OperationContract> = {
   ...playbackContracts,
   ...messageContracts,
+  ...identityContracts,
+  ...roomContracts,
   'HealthController.live': { response: object({ status: { type: 'string', enum: ['ok'] } }) },
   'HealthController.ready': { response: object({ status: { type: 'string', enum: ['ok'] } }) },
   'AuthController.register': { body: object({ email, password, username: string(24), displayName: string(200) }) },
@@ -60,10 +64,6 @@ export const operationContracts: Record<string, OperationContract> = {
   },
   'AccountEmailChangeController.request': { body: object({ email, currentPassword: password }) },
   'AccountEmailChangeController.confirm': { body: tokenBody },
-  'RoomsController.create': {
-    body: object({ name: string(80), initialSource: externalSource, temporary: boolean }, ['name']),
-  },
-  'RoomsController.join': { body: object({ token: { ...string(43), writeOnly: true }, password: { ...string(128), writeOnly: true } }, ['token']) },
   'RoomTargetedInvitationsController.create': { body: object({ roomId: uuid, recipientId: uuid }) },
   'NotificationsController.list': {
     query: [{ name: 'page', schema: { type: 'integer', minimum: 1, maximum: 100, default: 1 } }, ...notificationQuery],

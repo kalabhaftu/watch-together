@@ -1,5 +1,9 @@
 # Progress
 
+**Account and room API schemas**
+
+OpenAPI now describes account authentication responses and room list, creation, joining and detail responses. API build and typecheck passed. Live responses remain unverified. See [ADR 0218](decisions/0218-identity-room-api-schemas.md).
+
 **HTTP error events**
 
 The API records bounded structured server-error events without request bodies, URLs or error messages. Typecheck and build passed. Runtime collection remains unverified. See [ADR 0217](decisions/0217-http-error-events.md).

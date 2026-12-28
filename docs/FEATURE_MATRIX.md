@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Account and room API schemas**
+
+OpenAPI now describes account authentication responses and room list, creation, joining and detail responses. API build and typecheck passed. Live responses remain unverified. See [ADR 0218](decisions/0218-identity-room-api-schemas.md).
+
 **Error tracking:** API server errors produce bounded JSON log events with correlation IDs. Build and typecheck passed; log collection remains unverified. See [ADR 0217](decisions/0217-http-error-events.md).
 
 **Versioned clients:** Web and desktop source use `/v1`; Android uses legacy routes. Builds and offline Rust checking passed. Live migration remains unverified. See [ADR 0216](decisions/0216-versioned-client-transports.md).
