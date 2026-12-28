@@ -47,17 +47,6 @@ enum class CallConnectionStatus {
     ERROR,
 }
 
-enum class CameraQualityProfile(
-    val label: String,
-    val width: Int,
-    val height: Int,
-    val fps: Int,
-) {
-    DATA_SAVER("320p · 15fps", 426, 240, 15),
-    STANDARD("480p · 24fps", 640, 480, 24),
-    HIGH("720p · 30fps", 1280, 720, 30),
-}
-
 data class CallVideoTile(
     val key: String,
     val identity: String,
@@ -91,7 +80,9 @@ data class CallUiState(
     val screenPreviewReady: Boolean = false,
     val screenShareAudioEnabled: Boolean = false,
     val cameraPosition: CameraPosition = CameraPosition.FRONT,
-    val cameraQuality: CameraQualityProfile = CameraQualityProfile.STANDARD,
+    val cameraQuality: CameraQualityMode = CameraQualityMode.AUTOMATIC,
+    val cameraCaptureProfile: CameraCaptureProfile = CameraCaptureProfile.MEDIUM,
+    val cameraQualityUsesAccount: Boolean = true,
     val screenShareQuality: ScreenShareQualityMode = ScreenShareQualityMode.AUTOMATIC,
     val pushToTalkEnabled: Boolean = false,
     val pushToTalkActive: Boolean = false,
@@ -141,6 +132,12 @@ class LiveKitCallManager(
     private var poorNetworkJob: Job? = null
     private var lastLocalQuality: ConnectionQuality? = null
     private var screenQualityOverridden = false
+    private var cameraNetwork: CameraNetworkEstimate? = null
+    private var cameraQualityJob: Job? = null
+    private val cameraNetworkMonitor = CameraNetworkMonitor(appContext) { estimate ->
+        cameraNetwork = estimate
+        updateCameraCaptureProfile()
+    }
     private var manuallyLeft = false
 
     private val participantVolumes = mutableMapOf<String, Float>()
@@ -210,6 +207,7 @@ class LiveKitCallManager(
                 observeRoomEvents(room)
 
                 room.connect(session.serverUrl, session.token, ConnectOptions())
+                cameraNetworkMonitor.start()
                 val enableMic = !joinMuted && !_state.value.pushToTalkEnabled
                 runCatching { setLocalMicrophone(room, enableMic) }
 
@@ -332,7 +330,7 @@ class LiveKitCallManager(
                         cameraEnabled = room.localParticipant.isCameraEnabled,
                         notice = null,
                     )
-                    applyCameraOptionsIfActive()
+                    if (next) applyCameraOptionsIfActive()
                     lastLocalQuality?.let(::handleLocalConnectionQuality)
                     rebuildParticipantSnapshot()
                 }
@@ -356,6 +354,10 @@ class LiveKitCallManager(
     }
 
     fun setAccountQualityMode(mode: String) {
+        if (_state.value.cameraQualityUsesAccount) {
+            _state.value = _state.value.copy(cameraQuality = cameraQualityForAccount(mode))
+            updateCameraCaptureProfile()
+        }
         if (!screenQualityOverridden && !_state.value.screenShareEnabled) {
             _state.value = _state.value.copy(screenShareQuality = screenShareQualityForAccount(mode))
         }
@@ -378,25 +380,42 @@ class LiveKitCallManager(
         )
     }
 
-    fun setCameraQuality(profile: CameraQualityProfile) {
-        _state.value = _state.value.copy(cameraQuality = profile)
-        applyCameraOptionsIfActive()
+    fun setCameraQuality(mode: CameraQualityMode) {
+        _state.value = _state.value.copy(cameraQuality = mode, cameraQualityUsesAccount = false)
+        updateCameraCaptureProfile()
+    }
+
+    private fun updateCameraCaptureProfile() {
+        val mode = _state.value.cameraQuality
+        val profile = cameraCaptureProfile(mode, cameraNetwork)
+        cameraQualityJob?.cancel()
+        if (profile == _state.value.cameraCaptureProfile) return
+        cameraQualityJob = scope.launch {
+            if (mode == CameraQualityMode.AUTOMATIC && _state.value.cameraEnabled) delay(4_000)
+            if (_state.value.cameraQuality != mode) return@launch
+            _state.value = _state.value.copy(cameraCaptureProfile = profile)
+            if (_state.value.cameraEnabled) applyCameraOptionsIfActive()
+        }
     }
 
     private fun applyCameraOptionsIfActive() {
         val localTrack = liveKitRoom?.localParticipant
             ?.getTrackPublication(Track.Source.CAMERA)?.track as? LocalVideoTrack ?: return
-        val profile = _state.value.cameraQuality
-        localTrack.restartTrack(
-            LocalVideoTrackOptions(
-                position = _state.value.cameraPosition,
-                captureParams = VideoCaptureParameter(
-                    width = profile.width,
-                    height = profile.height,
-                    maxFps = profile.fps,
+        val profile = _state.value.cameraCaptureProfile
+        runCatching {
+            localTrack.restartTrack(
+                LocalVideoTrackOptions(
+                    position = _state.value.cameraPosition,
+                    captureParams = VideoCaptureParameter(
+                        width = profile.width,
+                        height = profile.height,
+                        maxFps = profile.fps,
+                    ),
                 ),
-            ),
-        )
+            )
+        }.onFailure { error ->
+            _state.value = _state.value.copy(notice = error.message ?: "Camera quality could not be applied.")
+        }
     }
 
     fun prepareScreenShare(permissionIntent: Intent, includeAudio: Boolean) {
@@ -663,6 +682,10 @@ class LiveKitCallManager(
     }
 
     private fun cleanupRoom() {
+        cameraNetworkMonitor.close()
+        cameraQualityJob?.cancel()
+        cameraQualityJob = null
+        cameraNetwork = null
         screenShareGeneration++
         screenPreview.cancel()
         val shared = sharedScreenTrack

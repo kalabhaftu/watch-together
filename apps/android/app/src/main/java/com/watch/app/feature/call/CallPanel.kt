@@ -340,15 +340,16 @@ fun CallPanel(
                     }
                     if (bluetoothDenied) Text("Bluetooth permission was denied. Watch will use a built-in or wired output.")
 
+                    Text("Camera quality", style = MaterialTheme.typography.titleSmall)
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        CameraQualityProfile.entries.forEach { profile ->
+                        CameraQualityMode.entries.forEach { mode ->
                             FilterChip(
-                                selected = state.cameraQuality == profile,
-                                onClick = { callManager.setCameraQuality(profile) },
-                                label = { Text(profile.label) },
+                                selected = state.cameraQuality == mode,
+                                onClick = { callManager.setCameraQuality(mode) },
+                                label = { Text(mode.label) },
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = WatchTokens.colorAction,
                                     selectedLabelColor = WatchTokens.colorActionText,
@@ -356,6 +357,12 @@ fun CallPanel(
                             )
                         }
                     }
+                    Text(
+                        "Target ${state.cameraCaptureProfile.label}" +
+                            if (state.cameraQualityUsesAccount) " · Account default" else "",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WatchColors.textSecondary,
+                    )
 
                     Text("Screen-share quality", style = MaterialTheme.typography.titleSmall)
                     Row(

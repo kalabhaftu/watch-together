@@ -1,5 +1,9 @@
 # Progress
 
+**Android camera capture quality**
+
+Room calls now follow the account media setting for camera capture, with automatic network estimates and per-room overrides. Offline assembly, unit checks and lint passed with no errors. The APK installed on the Tecno. Live camera behavior remains unverified.
+
 **Message API schemas**
 
 OpenAPI now describes room and direct-message requests, history and search responses, and query parameters. API typecheck and build passed. Other routes still have partial schema coverage. See [ADR 0214](decisions/0214-message-api-schemas.md).

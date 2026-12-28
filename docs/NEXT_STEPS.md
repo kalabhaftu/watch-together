@@ -1,5 +1,9 @@
 # Next steps
 
+**Android camera capture quality**
+
+Verify account defaults, automatic profile changes and manual overrides with a live call on an unlocked device.
+
 **API schema coverage**
 
 Extend remaining operation schemas alongside feature work. Message routes now have request and response descriptions.

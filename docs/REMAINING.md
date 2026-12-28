@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android camera capture quality**
+
+Capture targets and account defaults are in source. Verify actual camera dimensions, switching and network changes during a call.
+
 **API schema coverage**
 
 Continue documenting remaining operations, including streams and query parameters.
