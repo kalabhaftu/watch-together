@@ -1,5 +1,7 @@
 # Feature matrix
 
+**OpenAPI:** The API generates route documentation with cookie security and selected schemas. Build and local document inspection passed. Remaining schema coverage is partial. See [ADR 0209](decisions/0209-generated-openapi.md).
+
 **Desktop notifications:** Media and security alerts, preferences and export v9 are implemented in source. Build and offline Cargo check passed; interactive behavior remains unverified. See [ADR 0208](decisions/0208-desktop-notification-parity.md).
 
 **Room chat retention:** Optional configured expiry preserves reported messages and message sequence tombstones. It defaults to disabled. Typecheck and migration consistency passed. Runtime cleanup remains unverified. See [ADR 0206](decisions/0206-room-chat-retention.md).

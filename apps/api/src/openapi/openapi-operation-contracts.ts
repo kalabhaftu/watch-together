@@ -1,0 +1,80 @@
+import { dataSaverModes, youtubeControlsModes } from '../../../../packages/contracts/account-settings.js';
+import { playbackContracts } from './openapi-playback-contracts.js';
+
+// Schemas describe the HTTP boundary. Runtime validators remain authoritative.
+export type ApiSchema = Record<string, unknown>;
+
+const string = (maxLength: number): ApiSchema => ({ type: 'string', maxLength });
+const boolean: ApiSchema = { type: 'boolean' };
+const uuid: ApiSchema = { type: 'string', format: 'uuid' };
+
+function object(properties: Record<string, ApiSchema>, required: string[] = Object.keys(properties), additionalProperties = false): ApiSchema {
+  return { type: 'object', properties, required, additionalProperties };
+}
+
+const email = string(320);
+const password = { ...string(1024), format: 'password', writeOnly: true };
+const token = { ...string(128), writeOnly: true };
+const credentials = object({ email, password });
+const externalSource = object({ sourceUrl: { ...string(2048), format: 'uri' }, title: string(120) }, ['sourceUrl']);
+const enabled = object({ enabled: boolean });
+const notificationPreferences = {
+  friendRequests: boolean, directMessages: boolean, roomMentions: boolean, roomInvitations: boolean,
+};
+const tokenBody = object({ token });
+const fcmToken = object({ token: { type: 'string', minLength: 32, maxLength: 4096, pattern: '^[A-Za-z0-9_:.-]+$', writeOnly: true } });
+
+export type OperationContract = {
+  body?: ApiSchema;
+  response?: ApiSchema;
+  query?: { name: string; schema: ApiSchema; description?: string }[];
+  description?: string;
+};
+
+const notificationQuery = ['includeScreenings', 'includeCalls', 'includeMedia', 'includeSecurity'].map((name) => ({
+  name, schema: { type: 'string', enum: ['1'] },
+}));
+
+// Keys are controller and method names. Routes without a schema are still listed
+// from Nest metadata and are explicitly marked as having incomplete schemas.
+export const operationContracts: Record<string, OperationContract> = {
+  ...playbackContracts,
+  'HealthController.live': { response: object({ status: { type: 'string', enum: ['ok'] } }) },
+  'HealthController.ready': { response: object({ status: { type: 'string', enum: ['ok'] } }) },
+  'AuthController.register': { body: object({ email, password, username: string(24), displayName: string(200) }) },
+  'AuthController.login': { body: credentials, description: 'Creates an account session cookie on success.' },
+  'AuthController.resendVerification': { body: object({ email }) },
+  'AuthController.requestPasswordReset': { body: object({ email }) },
+  'AuthController.resetPassword': { body: object({ token, password }) },
+  'AuthController.verifyEmail': { body: tokenBody },
+  'GuestAccountController.upgrade': { body: credentials },
+  'AccountController.updateProfile': { body: { ...object({ username: string(24), displayName: string(200) }, []), minProperties: 1 } },
+  'AccountController.updateSettings': {
+    body: { ...object({
+      showPresenceToFriends: boolean,
+      customStatus: { type: 'string', maxLength: 80, nullable: true },
+      dataSaverMode: { type: 'string', enum: [...dataSaverModes] }, youtubeControlsMode: { type: 'string', enum: [...youtubeControlsModes] },
+    }, []), minProperties: 1 },
+  },
+  'AccountEmailChangeController.request': { body: object({ email, currentPassword: password }) },
+  'AccountEmailChangeController.confirm': { body: tokenBody },
+  'RoomsController.create': {
+    body: object({ name: string(80), initialSource: externalSource, temporary: boolean }, ['name']),
+  },
+  'RoomsController.join': { body: object({ token: { ...string(43), writeOnly: true }, password: { ...string(128), writeOnly: true } }, ['token']) },
+  'RoomTargetedInvitationsController.create': { body: object({ roomId: uuid, recipientId: uuid }) },
+  'NotificationsController.list': {
+    query: [{ name: 'page', schema: { type: 'integer', minimum: 1, maximum: 100, default: 1 } }, ...notificationQuery],
+  },
+  'NotificationsController.markAllRead': { query: notificationQuery },
+  'NotificationsController.updatePreferences': {
+    body: { ...object(notificationPreferences, []), minProperties: 1 },
+  },
+  'NotificationsController.updateMediaProcessingPreference': { body: enabled, response: enabled },
+  'NotificationsController.updateAccountSecurityPreference': { body: enabled, response: enabled },
+  'NotificationsController.mediaProcessingPreference': { response: enabled },
+  'NotificationsController.accountSecurityPreference': { response: enabled },
+  'FcmDeviceController.status': { response: enabled },
+  'FcmDeviceController.save': { body: fcmToken, response: object({ saved: { type: 'boolean', enum: [true] } }) },
+  'FcmDeviceController.remove': { body: fcmToken, response: object({ removed: { type: 'boolean', enum: [true] } }) },
+};

@@ -1,5 +1,9 @@
 # Progress
 
+**Generated API documentation**
+
+The API publishes OpenAPI 3.0 from Nest route metadata at `/openapi.json`. Selected operations have request and response schemas. The build and typecheck passed, and local document inspection found 208 paths with internal routes excluded. See [ADR 0209](decisions/0209-generated-openapi.md).
+
 **Desktop notification and export parity**
 
 Desktop source supports media and account-security alerts, independent preferences and export v9. The production build and offline Cargo check passed. Interactive behavior remains unverified. See [ADR 0208](decisions/0208-desktop-notification-parity.md).

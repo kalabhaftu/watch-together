@@ -1,5 +1,9 @@
 # Next steps
 
+**API documentation**
+
+Extend request, response and query schemas for remaining operations alongside feature work. Streaming responses need additional descriptions. See [ADR 0209](decisions/0209-generated-openapi.md).
+
 **Desktop notifications**
 
 Interactive verification of media and security alerts and export v9 remains open. See [ADR 0208](decisions/0208-desktop-notification-parity.md).

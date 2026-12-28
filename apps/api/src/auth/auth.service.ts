@@ -16,10 +16,8 @@ import { AuthRateLimiter } from './rate-limiter.js';
 import { emailRateLimitKey, normalizeEmail, validatePassword } from './auth-validation.js';
 import { getPublicUserWith } from './auth-user-query.js';
 import type { AuthResult, LoginInput, PublicUser } from './auth.types.js';
-import { AUTH_SESSION_LIFETIME_MS } from './auth.constants.js';
+import { AUTH_SESSION_LIFETIME_MS, DEV_SESSION_COOKIE, PROD_SESSION_COOKIE } from './auth.constants.js';
 
-const DEV_SESSION_COOKIE = 'watch_session';
-const PROD_SESSION_COOKIE = '__Host-watch_session';
 const INVALID_CREDENTIALS_MESSAGE = 'Email or password is incorrect.';
 const DUMMY_PASSWORD_HASH = [
   'scrypt',

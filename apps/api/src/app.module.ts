@@ -1,3 +1,4 @@
+import { OpenApiModule } from './openapi/openapi.module.js';
 import {
   Controller,
   Get,
@@ -45,6 +46,7 @@ class HealthController {
 @Module({
   imports: [
     DatabaseModule,
+    OpenApiModule,
     ObservabilityModule,
     AuthModule,
     AdminModule,

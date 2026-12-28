@@ -1,5 +1,9 @@
 # Remaining work
 
+**API documentation**
+
+Complete schema coverage for remaining operations, including streaming and query parameters. Route discovery is available. See [ADR 0209](decisions/0209-generated-openapi.md).
+
 **Desktop notifications**
 
 Verify the new alert navigation, preference controls and export v9 in the desktop client. See [ADR 0208](decisions/0208-desktop-notification-parity.md).
