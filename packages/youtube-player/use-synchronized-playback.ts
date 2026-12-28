@@ -109,6 +109,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     const lastObservedAtRef = useRef(0);
     const lastObservedPlayingRef = useRef(false);
     const hasSynchronizedRef = useRef(false);
+    const playedRevisionRef = useRef<number | null>(null);
     const pendingNativeSeekRef = useRef<{ position: number; expiresAt: number } | null>(null);
     const lastTimePaintRef = useRef(0);
     const lastVolumeRef = useRef(1);
@@ -127,6 +128,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     const [apiUnavailable, setApiUnavailable] = useState(false);
     const [autoplayBlocked, setAutoplayBlocked] = useState(false);
     const [isPlaying, setIsPlaying] = useState(false);
+    const [buffering, setBuffering] = useState<{ videoId: string; revision: number } | null>(null);
     const [currentTime, setCurrentTime] = useState(0);
     const [duration, setDuration] = useState(0);
     const [volume, setVolume] = useState(1);
@@ -149,6 +151,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       lastObservedAtRef.current = 0;
       lastObservedPlayingRef.current = false;
       hasSynchronizedRef.current = false;
+      playedRevisionRef.current = null;
       pendingNativeSeekRef.current = null;
       pendingLocalPlaybackRef.current = null;
       localCatchUpUntilRef.current = 0;
@@ -211,6 +214,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       setSynchronizedRevision(null);
       setError(message);
       setIsPlaying(false);
+      setBuffering(null);
     }, [dispose]);
 
     const onStateChange = useCallback((player: YouTubePlayer, state: number, generation: number) => {
@@ -229,6 +233,15 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       if (programmaticSeek) programmaticSeekTargetRef.current = null;
       const options = latestRef.current;
       const snapshot = options.getPlaybackSnapshot();
+      const matchingPlayback = snapshot?.isPlaying && snapshot.source.kind === 'url' && videoId &&
+        youtubeVideoIdFromUrl(snapshot.source.url) === videoId ? snapshot : null;
+      if (state === 1) playedRevisionRef.current = matchingPlayback?.revision ?? null;
+      if (state === 0 || state === 2 || state === -1 || state === 5) playedRevisionRef.current = null;
+      const bufferingRevision = state === 3 && hasSynchronizedRef.current && matchingPlayback &&
+        playedRevisionRef.current === matchingPlayback.revision ? matchingPlayback.revision : null;
+      setBuffering((current) => bufferingRevision !== null && videoId
+        ? current?.videoId === videoId && current.revision === bufferingRevision ? current : { videoId, revision: bufferingRevision }
+        : null);
       const pendingPlayback = pendingLocalPlaybackRef.current;
       const reportsPlaybackState = state === 1 || state === 2;
       const suppressOwnerPlaybackCommand = Boolean(
@@ -352,6 +365,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         }
         refreshPlayerReadouts(player);
         const currentState = player.getPlayerState();
+        if (currentState === 1 && snapshot.isPlaying) playedRevisionRef.current = snapshot.revision;
         const playerDuration = player.getDuration();
         const rates = validRates(player);
         if (rates.length > 0) {
@@ -600,6 +614,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       setError('');
       setAutoplayBlocked(false);
       setIsPlaying(false);
+      setBuffering(null);
       setProgressFlushSequence(0);
       setCurrentTime(0);
       setDuration(0);
@@ -625,6 +640,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       setError('');
       setAutoplayBlocked(false);
       setIsPlaying(false);
+      setBuffering(null);
       if (expectedPosition !== null && Number.isFinite(expectedPosition)) setCurrentTime(Math.max(0, expectedPosition));
       setProgressFlushSequence(0);
     }, [dispose, videoId]);
@@ -695,6 +711,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       setError('');
       setAutoplayBlocked(false);
       setIsPlaying(false);
+      setBuffering(null);
       setCurrentTime(0);
       setDuration(0);
       setVolume(1);
@@ -793,6 +810,8 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
       apiUnavailable,
       autoplayBlocked,
       isPlaying,
+      bufferingRevision: phase === 'ready' && loadedVideoId === videoId && buffering?.videoId === videoId &&
+        buffering.revision === playback?.revision && playback?.isPlaying ? buffering.revision : null,
       currentTime,
       duration,
       volume,

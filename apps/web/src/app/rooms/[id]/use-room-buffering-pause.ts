@@ -5,13 +5,14 @@ import { getBufferingPausePolicy, onBufferingPausePolicyChanged, reportBuffering
 
 const WAIT_BEFORE_PAUSE_MS = 2_500;
 
-export function useRoomBufferingPause({ roomId, videoRef, sourceKey, revision, playing, available }: {
+export function useRoomBufferingPause({ roomId, videoRef, sourceKey, revision, playing, available, providerBuffering }: {
   roomId: string;
   videoRef: RefObject<HTMLVideoElement | null>;
   sourceKey: string | null;
   revision: number;
   playing: boolean;
   available: boolean;
+  providerBuffering?: boolean;
 }) {
   const [policy, setPolicy] = useState<{ roomId: string; enabled: boolean } | null>(null);
   const reported = useRef<string | null>(null);
@@ -47,24 +48,29 @@ export function useRoomBufferingPause({ roomId, videoRef, sourceKey, revision, p
   const enabled = available && policy?.roomId === roomId && policy.enabled;
   useEffect(() => {
     const video = videoRef.current;
-    if (!enabled || !playing || !video || !sourceKey || revision < 1) return;
-    const key = `${roomId}:${revision}`;
+    if (!enabled || !playing || (!video && !providerBuffering) || !sourceKey || revision < 1) return;
+    const key = `${roomId}:${revision}:${sourceKey}`;
     let timer: number | null = null;
     const clear = () => {
       if (timer !== null) window.clearTimeout(timer);
       timer = null;
     };
     const waiting = () => {
-      if (timer !== null || reported.current === key || video.paused || video.ended) return;
+      if (timer !== null || reported.current === key || (!providerBuffering && (!video || video.paused || video.ended))) return;
       timer = window.setTimeout(() => {
         timer = null;
-        if (video.paused || video.ended || video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA) return;
+        if (!providerBuffering && (!video || video.paused || video.ended || video.readyState >= HTMLMediaElement.HAVE_FUTURE_DATA)) return;
         reported.current = key;
         void reportBufferingPause(roomId, revision).catch(() => {
           if (reported.current === key) reported.current = null;
         });
       }, WAIT_BEFORE_PAUSE_MS);
     };
+    if (providerBuffering) {
+      waiting();
+      return clear;
+    }
+    if (!video) return;
     video.addEventListener('waiting', waiting);
     video.addEventListener('stalled', waiting);
     video.addEventListener('playing', clear);
@@ -79,5 +85,5 @@ export function useRoomBufferingPause({ roomId, videoRef, sourceKey, revision, p
       video.removeEventListener('canplay', clear);
       video.removeEventListener('pause', clear);
     };
-  }, [enabled, playing, revision, roomId, sourceKey, videoRef]);
+  }, [enabled, playing, providerBuffering, revision, roomId, sourceKey, videoRef]);
 }

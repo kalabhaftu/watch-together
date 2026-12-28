@@ -191,7 +191,8 @@ export function PlaybackPlayerView({
   useRoomBufferingPause({
     roomId, videoRef, sourceKey: playback ? playbackSourceKey(playback.source) : null,
     revision: playback?.revision ?? 0, playing: playback?.isPlaying ?? false,
-    available: Boolean(localVideoVolumeEnabled && mediaUrl && playback),
+    available: Boolean(!usingHostPlayback && playback && ((localVideoVolumeEnabled && mediaUrl) || youtubePlayerReady)),
+    providerBuffering: youtubePlayerReady && !usingHostPlayback && youtubePlayback.bufferingRevision === playback?.revision,
   });
   const touchSeekAvailable = localVideoVolumeEnabled && canControlPlayback && Boolean(playback);
   const touchSeekEnabled = touchSeekAvailable && !busy;
