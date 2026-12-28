@@ -11,6 +11,7 @@ const dataSaverOptions: { mode: DataSaverMode; label: string }[] = [
   { mode: 'balanced', label: 'Balanced' },
   { mode: 'data-saver', label: 'Data Saver' },
   { mode: 'extreme', label: 'Extreme Data Saver' },
+  { mode: 'audio-only', label: 'Audio only' },
 ];
 
 export function AccountMediaQualitySettings({
@@ -52,7 +53,7 @@ export function AccountMediaQualitySettings({
     <section className="account-edit-form" aria-labelledby="data-saver-title">
       <h3 id="data-saver-title">Media data use</h3>
       <div className="form-field">
-        <label htmlFor="dataSaverMode">Default video quality</label>
+        <label htmlFor="dataSaverMode">Default playback quality</label>
         <ThemeSelect
           className="button-secondary"
           id="dataSaverMode"
@@ -67,7 +68,7 @@ export function AccountMediaQualitySettings({
           ))}
         </ThemeSelect>
         <span className="field-hint">
-          Applies to HLS video, camera and screen sharing. Camera and screen quality can be changed in each room.
+          Audio only uses separate Watch audio playlists when available. Other sources target low video quality where supported. Camera and screen sharing keep their own controls.
         </span>
       </div>
       {message ? (

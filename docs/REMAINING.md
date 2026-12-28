@@ -4,9 +4,9 @@
 
 Live WebRTC stall detection and recovery remain unverified.
 
-**Web audio-only default**
+**Account audio-only playback preference**
 
-Live audio playback and bandwidth savings remain unverified. The preference is browser-local and does not synchronize across devices. See [ADR 0244](decisions/0244-web-audio-only-default.md).
+Apply migration 0097 before deploying the API and update clients together. Verify audio output, position and paused state, manual overrides, fallback and measured bandwidth on each platform. Existing single-track assets may require reprocessing. See [ADR 0245](decisions/0245-account-audio-only-preference.md).
 
 **Web outbox identity recovery**
 

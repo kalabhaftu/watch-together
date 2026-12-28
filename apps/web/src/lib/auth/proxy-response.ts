@@ -1,3 +1,4 @@
+import { isDataSaverMode, isYouTubeControlsMode, type DataSaverMode, type YouTubeControlsMode } from '../../../../../packages/contracts/account-settings';
 import { NextRequest, NextResponse } from 'next/server';
 import { readAccountDeletionConflict } from '../../../../../packages/contracts/account-deletion';
 import { readAccountSessionsResponse } from '../../../../../packages/contracts/account-sessions';
@@ -6,8 +7,6 @@ import { requestPublicOrigin } from '../../app/api/proxy-http';
 
 import { readPublicUser } from '../../../../../packages/contracts/account-viewer';
 
-type DataSaverMode = 'auto' | 'high' | 'balanced' | 'data-saver' | 'extreme';
-type YouTubeControlsMode = 'watch' | 'native';
 
 export function authProxyJson(body: unknown, status = 200): NextResponse {
   return NextResponse.json(body, {
@@ -171,11 +170,11 @@ function validCustomStatus(value: unknown): value is string | null {
 }
 
 function validDataSaverMode(value: unknown): value is DataSaverMode {
-  return value === 'auto' || value === 'high' || value === 'balanced' || value === 'data-saver' || value === 'extreme';
+  return isDataSaverMode(value);
 }
 
 function validYouTubeControlsMode(value: unknown): value is YouTubeControlsMode {
-  return value === 'watch' || value === 'native';
+  return isYouTubeControlsMode(value);
 }
 
 function accountSettings(value: unknown): {

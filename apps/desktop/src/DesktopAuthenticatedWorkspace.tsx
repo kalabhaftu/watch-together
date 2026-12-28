@@ -216,7 +216,7 @@ export function DesktopAuthenticatedWorkspace({
                 <h1 id="media-library-page-title" className="section-title">Media library</h1>
               </div>
               <Suspense fallback={<p className="section-description" role="status">Loading media library…</p>}>
-                <DesktopMediaLibrary key={user.id} accountId={user.id} />
+                <DesktopMediaLibrary key={user.id} accountId={user.id} accountQualityMode={playbackSettings.dataSaverMode} />
               </Suspense>
             </section>
           ) : view === 'messages' ? (

@@ -19,7 +19,6 @@ import { AccountExportPanel } from './account-export-panel';
 import { AccountDeletionPanel } from './account-deletion-panel';
 import { AccountSessionsPanel } from './account-sessions-panel';
 import { AccountMediaQualitySettings } from './account-media-quality-settings';
-import { AccountAudioOnlySetting } from './account-audio-only-setting';
 import { AccountYouTubeControlsSettings } from './account-youtube-controls-settings';
 import { AccountPresenceSettings } from './account-presence-settings';
 import { AccountProfileEditor } from './account-profile-editor';
@@ -191,7 +190,6 @@ export function AccountPanel() {
                         initialMode={settings.dataSaverMode}
                         onSessionExpired={handleSessionExpired}
                       />
-                      <AccountAudioOnlySetting />
                       <AccountYouTubeControlsSettings
                         initialMode={settings.youtubeControlsMode}
                         onSessionExpired={handleSessionExpired}

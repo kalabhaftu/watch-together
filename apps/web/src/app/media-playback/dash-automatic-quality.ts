@@ -4,6 +4,6 @@ import type { AdaptiveNetworkQualityCap } from '../../../../../packages/contract
 /** Limit automatic selection while leaving manual quality choices available. */
 export function dashAutomaticMaxHeight(mode: DataSaverMode, cap: AdaptiveNetworkQualityCap | null): number {
   if (mode === 'high') return Infinity;
-  const modeLimit = mode === 'balanced' ? 720 : mode === 'data-saver' ? 480 : mode === 'extreme' ? 240 : Infinity;
+  const modeLimit = mode === 'balanced' ? 720 : mode === 'data-saver' ? 480 : mode === 'extreme' || mode === 'audio-only' ? 240 : Infinity;
   return Math.min(modeLimit, cap?.maxHeight ?? Infinity);
 }

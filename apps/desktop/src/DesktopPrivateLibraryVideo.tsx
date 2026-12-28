@@ -1,14 +1,16 @@
 import { useRef, useState } from 'react';
+import type { DataSaverMode } from '../../../packages/contracts/account-settings';
 import type { DesktopPrivatePlaybackAccess } from './desktop-private-playback-client';
 import type { useDesktopPrivateSubtitles } from './useDesktopPrivateSubtitles';
 import { useDesktopHlsMediaSource } from './useDesktopHlsMediaSource';
 import { DesktopHlsAudioOnlyControl } from './DesktopHlsAudioOnlyControl';
 import { DesktopHlsAudioTrackControl } from './DesktopHlsAudioTrackControl';
 
-export function DesktopPrivateLibraryVideo({ access, title, subtitles, onFailure }: {
+export function DesktopPrivateLibraryVideo({ access, title, subtitles, accountQualityMode, onFailure }: {
   access: DesktopPrivatePlaybackAccess;
   title: string;
   subtitles: ReturnType<typeof useDesktopPrivateSubtitles>;
+  accountQualityMode: DataSaverMode;
   onFailure(): void;
 }) {
   const videoRef = useRef<HTMLVideoElement>(null);
@@ -22,7 +24,7 @@ export function DesktopPrivateLibraryVideo({ access, title, subtitles, onFailure
     sourceUrl: hlsUrl,
     enabled: Boolean(hlsUrl),
     videoRef,
-    accountQualityMode: 'auto',
+    accountQualityMode,
     onPlaybackError: handleError,
   });
   const selected = subtitles.tracks.find((track) => track.id === subtitles.selectedId);

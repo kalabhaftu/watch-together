@@ -20,7 +20,7 @@ private val profile = exportRecord(
     "username" to exportString(24), "displayName" to exportString(50),
     "bio" to exportNullable(text), "showPresenceToFriends" to exportBoolean,
     "customStatus" to exportNullable(text),
-    "dataSaverMode" to exportEnum("auto", "high", "balanced", "data-saver", "extreme"),
+    "dataSaverMode" to exportEnum("auto", "high", "balanced", "data-saver", "extreme", "audio-only"),
     "createdAt" to exportDate, "updatedAt" to exportDate,
 )
 private val account = exportRecord(

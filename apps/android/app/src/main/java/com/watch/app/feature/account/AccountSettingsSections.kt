@@ -32,7 +32,7 @@ import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 
-private val DATA_SAVER_MODES = listOf("auto", "high", "balanced", "data-saver", "extreme")
+private val DATA_SAVER_MODES = listOf("auto", "high", "balanced", "data-saver", "extreme", "audio-only")
 private val YOUTUBE_MODES = listOf("watch", "native", "youtube")
 
 @Composable
@@ -176,7 +176,7 @@ internal fun PlaybackSettingsCard(
                         selected = settings.dataSaverMode == mode,
                         enabled = !busy,
                         onClick = { onSelectDataSaver(mode) },
-                        label = { Text(mode) },
+                        label = { Text(if (mode == "audio-only") "Audio only" else mode) },
                         colors = FilterChipDefaults.filterChipColors(
                             selectedContainerColor = WatchTokens.colorAction,
                             selectedLabelColor = WatchTokens.colorActionText,

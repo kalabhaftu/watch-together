@@ -18,7 +18,6 @@ import {
 import type { DataSaverMode } from '../../../../../packages/contracts/account-settings';
 import { useBrowserNetworkEstimate } from './use-browser-network-estimate';
 import { firstPartyAudioSources, HlsAudioSourceSwitcher } from './hls-audio-source-switcher';
-import { useWebAudioOnlyPreference } from './web-audio-only-preference';
 
 export type HlsQualitySupport = 'idle' | 'loading' | 'native' | 'hls' | 'unavailable';
 export type WebHlsQualitySelection = HlsQualitySelection | 'audio-only';
@@ -54,7 +53,7 @@ export function useHlsMediaSource({
   tryOriginalFallback(): boolean;
 } {
   const networkEstimate = useBrowserNetworkEstimate(Boolean(enabled && sourceUrl && isHlsMediaSourceUrl(sourceUrl)));
-  const preferAudioOnly = useWebAudioOnlyPreference();
+  const preferAudioOnly = accountQualityMode === 'audio-only';
   const networkQualityCap = useMemo(() => readAdaptiveNetworkQualityCap(networkEstimate), [networkEstimate]);
   const onPlaybackErrorRef = useRef(onPlaybackError);
   onPlaybackErrorRef.current = onPlaybackError;
@@ -81,7 +80,11 @@ export function useHlsMediaSource({
   const [audioTracks, setAudioTracks] = useState<HlsAudioTrack[]>([]);
   const [selectedAudioTrackId, setSelectedAudioTrackId] = useState<number | null>(null);
 
-  const setQualityMode = useCallback((mode: WebHlsQualitySelection) => {
+  const appliedAudioPreference = useRef(false);
+  const audioPreferenceFailed = useRef(false);
+
+  const setQualityMode = useCallback((mode: WebHlsQualitySelection, automatic = false) => {
+    appliedAudioPreference.current = automatic;
     const previous = qualityModeRef.current;
     const player = hlsPlayerRef.current;
     const switcher = switcherRef.current;
@@ -92,6 +95,7 @@ export function useHlsMediaSource({
       qualityModeRef.current = mode;
       setQualityModeState(mode);
       switcher.switchTo(url, () => {
+        audioPreferenceFailed.current = true;
         qualityModeRef.current = 'account';
         setQualityModeState('account');
         if (sourceUrlRef.current) switcher.switchTo(sourceUrlRef.current, () => {
@@ -108,20 +112,22 @@ export function useHlsMediaSource({
       });
       return;
     }
-    const effectiveMode = mode === 'account' ? accountQualityModeRef.current : mode;
+    const effectiveMode = accountQualitySelection(mode, accountQualityModeRef.current);
     if (player) applyQualityMode(player, qualityLevelsRef.current, effectiveMode, networkQualityCapRef.current);
   }, [tryOriginalFallback]);
 
-  const appliedAudioPreference = useRef(false);
   useEffect(() => {
-    if (preferAudioOnly && audioOnlyAvailable && qualityModeRef.current === 'account') {
-      setQualityMode('audio-only');
-      appliedAudioPreference.current = true;
+    audioPreferenceFailed.current = false;
+  }, [accountQualityMode, sourceUrl]);
+
+  useEffect(() => {
+    if (preferAudioOnly && audioOnlyAvailable && qualityMode === 'account' && !audioPreferenceFailed.current) {
+      setQualityMode('audio-only', true);
     } else if (!preferAudioOnly && appliedAudioPreference.current) {
       if (qualityModeRef.current === 'audio-only') setQualityMode('account');
       appliedAudioPreference.current = false;
     }
-  }, [preferAudioOnly, audioOnlyAvailable, setQualityMode]);
+  }, [preferAudioOnly, audioOnlyAvailable, qualityMode, setQualityMode]);
 
   const setAudioTrack = useCallback((trackId: number) => {
     const player = hlsPlayerRef.current;
@@ -133,6 +139,7 @@ export function useHlsMediaSource({
       setSelectedAudioTrackId(selectedAudioRef.current);
       const switcher = switcherRef.current;
       switcher.switchTo(url, () => {
+        audioPreferenceFailed.current = true;
         qualityModeRef.current = 'account';
         setQualityModeState('account');
         if (sourceUrlRef.current) switcher.switchTo(sourceUrlRef.current, () => {
@@ -277,6 +284,7 @@ export function useHlsMediaSource({
           player.on(Hls.Events.ERROR, (_event, error) => {
             if (!error.fatal) return;
             if (qualityModeRef.current === 'audio-only' && switcherRef.current) {
+              audioPreferenceFailed.current = true;
               qualityModeRef.current = 'account';
               setQualityModeState('account');
               switcherRef.current.switchTo(sourceUrl, fatalError);

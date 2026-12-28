@@ -11,6 +11,7 @@ const modeLabels: Record<DataSaverMode, string> = {
   balanced: 'Balanced · target 720p',
   'data-saver': 'Data Saver · target 480p',
   extreme: 'Extreme Data Saver · target 240p',
+  'audio-only': 'Audio only when available',
 };
 
 export function DesktopPlaybackSettings({ settings }: DesktopPlaybackSettingsProps) {
@@ -19,7 +20,7 @@ export function DesktopPlaybackSettings({ settings }: DesktopPlaybackSettingsPro
       <div>
         <h3 id="desktop-playback-settings-title">Playback data use</h3>
       </div>
-      <label className="field-label" htmlFor="desktop-data-saver-mode">Default video quality</label>
+      <label className="field-label" htmlFor="desktop-data-saver-mode">Default playback data use</label>
       <select
         id="desktop-data-saver-mode"
         value={settings.dataSaverMode}
@@ -28,7 +29,7 @@ export function DesktopPlaybackSettings({ settings }: DesktopPlaybackSettingsPro
       >
         {dataSaverModes.map((mode) => <option key={mode} value={mode}>{modeLabels[mode]}</option>)}
       </select>
-      <p className="field-hint">This preference is shared with your account and used as the default HLS quality on web and desktop when the source exposes selectable renditions.</p>
+      <p className="field-hint">This account preference is used for supported HLS playback. Audio only uses a separate audio stream when available and otherwise targets low video quality. You can override it in the player.</p>
       <label className="field-label" htmlFor="desktop-youtube-controls-mode">YouTube controls</label>
       <select id="desktop-youtube-controls-mode" value={settings.youtubeControlsMode}
         disabled={settings.loading || settings.saving || Boolean(settings.error)}

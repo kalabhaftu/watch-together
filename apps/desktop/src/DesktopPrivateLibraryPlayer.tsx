@@ -1,12 +1,13 @@
 import { useEffect, useState } from 'react';
+import type { DataSaverMode } from '../../../packages/contracts/account-settings';
 import {
   closeDesktopPrivatePlayback, openDesktopPrivatePlayback, type DesktopPrivatePlaybackAccess,
 } from './desktop-private-playback-client';
 import { useDesktopPrivateSubtitles } from './useDesktopPrivateSubtitles';
 import { DesktopPrivateLibraryVideo } from './DesktopPrivateLibraryVideo';
 
-export function DesktopPrivateLibraryPlayer({ assetId, accountId, title, subtitleRevision, onClose }: {
-  assetId: string; accountId: string; title: string; subtitleRevision: number; onClose(): void;
+export function DesktopPrivateLibraryPlayer({ assetId, accountId, title, subtitleRevision, accountQualityMode, onClose }: {
+  assetId: string; accountId: string; title: string; subtitleRevision: number; accountQualityMode: DataSaverMode; onClose(): void;
 }) {
   const [access, setAccess] = useState<DesktopPrivatePlaybackAccess | null>(null);
   const [error, setError] = useState('');
@@ -38,7 +39,7 @@ export function DesktopPrivateLibraryPlayer({ assetId, accountId, title, subtitl
     </header>
     {error ? <p role="alert">{error} <button className="text-button" type="button" onClick={() => setRevision((n) => n + 1)}>Retry</button></p>
       : !access ? <p role="status">Opening private video…</p> : <>
-        <DesktopPrivateLibraryVideo key={access.capability} access={access} title={title} subtitles={subtitles}
+        <DesktopPrivateLibraryVideo key={access.capability} access={access} title={title} subtitles={subtitles} accountQualityMode={accountQualityMode}
           onFailure={() => setError('The video could not be played. Its format or session may be unavailable.')} />
         <label>Saved subtitles
           <select value={subtitles.selectedId} disabled={subtitles.loading || !subtitles.tracks.length}

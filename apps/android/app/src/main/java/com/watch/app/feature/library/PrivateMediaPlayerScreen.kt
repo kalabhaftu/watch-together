@@ -107,6 +107,7 @@ fun PrivateMediaPlayerScreen(
     var error by remember(assetId) { mutableStateOf<String?>(null) }
     val audioOnlyPlayback = remember(player) { PlaybackAudioOnly(player) { playback ->
         error = "Audio-only playback stalled. Switching back to video."
+        playback.suppressAccountPreference()
         playback.exit()
     } }
     val audioOnly by audioOnlyPlayback.state.collectAsState()
@@ -115,6 +116,7 @@ fun PrivateMediaPlayerScreen(
     var usingHls by remember(assetId) { mutableStateOf(false) }
     var renditions by remember(assetId) { mutableStateOf<List<Int>>(emptyList()) }
     var quality by remember(assetId) { mutableStateOf<Int?>(null) }
+    var qualityOverridden by remember(assetId) { mutableStateOf(false) }
     var accountQualityMode by remember(assetId) { mutableStateOf("auto") }
     var networkQualityCap by remember(assetId) { mutableStateOf<Int?>(null) }
     var audioTracks by remember(assetId) { mutableStateOf<List<AudioTrackOption>>(emptyList()) }
@@ -171,7 +173,15 @@ fun PrivateMediaPlayerScreen(
     }
 
     fun setQuality(height: Int?) {
+        qualityOverridden = true
         quality = height
+        if (audioOnlyPlayback.state.value.active) audioOnlyPlayback.exit()
+    }
+
+    fun useAccountQuality() {
+        if (!qualityOverridden) return
+        qualityOverridden = false
+        quality = null
         if (audioOnlyPlayback.state.value.active) audioOnlyPlayback.exit()
     }
 
@@ -181,8 +191,10 @@ fun PrivateMediaPlayerScreen(
         onDispose { monitor.close() }
     }
 
-    LaunchedEffect(player, quality, accountQualityMode, networkQualityCap) {
-        applyPlaybackHeightLimit(player, quality ?: automaticPlaybackMaxHeight(accountQualityMode, networkQualityCap))
+    LaunchedEffect(player, quality, qualityOverridden, accountQualityMode, networkQualityCap) {
+        val mode = if (qualityOverridden) "auto" else accountQualityMode
+        applyPlaybackHeightLimit(player, quality ?: automaticPlaybackMaxHeight(mode, networkQualityCap))
+        audioOnlyPlayback.applyAccountPreference(!qualityOverridden && accountQualityMode == "audio-only")
     }
 
     fun loadSource(hls: Boolean, start: Long, play: Boolean) {
@@ -205,6 +217,7 @@ fun PrivateMediaPlayerScreen(
         val listener = object : Player.Listener {
             override fun onTimelineChanged(timeline: androidx.media3.common.Timeline, reason: Int) {
                 audioOnlyPlayback.refresh()
+                audioOnlyPlayback.applyAccountPreference(!qualityOverridden && accountQualityMode == "audio-only")
             }
 
             override fun onPlaybackStateChanged(playbackState: Int) {
@@ -213,7 +226,8 @@ fun PrivateMediaPlayerScreen(
 
             override fun onTracksChanged(tracks: Tracks) {
                 audioOnlyPlayback.refresh()
-                audioTracks = playbackAudioTracks(tracks)
+                audioOnlyPlayback.applyAccountPreference(!qualityOverridden && accountQualityMode == "audio-only")
+                audioTracks = playbackAudioTracks(player.currentTracks)
                 manualAudioSelection = hasManualAudioSelection(player)
             }
 
@@ -224,6 +238,7 @@ fun PrivateMediaPlayerScreen(
             override fun onPlayerError(exception: PlaybackException) {
                 if (audioOnlyPlayback.state.value.active) {
                     error = "Audio-only playback failed. Switching back to video."
+                    audioOnlyPlayback.suppressAccountPreference()
                     audioOnlyPlayback.exit()
                 } else if (usingHls) {
                     error = "Adaptive playback failed. Switching to the original video."
@@ -263,7 +278,8 @@ fun PrivateMediaPlayerScreen(
         renditions = if (status?.job?.state == "ready") status.renditions.map { it.height }.filter { it > 0 }.distinct().sortedDescending() else emptyList()
         val settings = withTimeoutOrNull(4_000L) { runCatching { http.get<AccountSettingsResponse>("/auth/settings") }.getOrNull() }
         accountQualityMode = settings?.settings?.dataSaverMode ?: "auto"
-        setQuality(null)
+        quality = null
+        qualityOverridden = false
         loadSource(renditions.isNotEmpty(), if (reload == 0L) initialPositionMs else player.currentPosition, true)
     }
 
@@ -308,12 +324,16 @@ fun PrivateMediaPlayerScreen(
         if (usingHls) {
             Text("Playback quality", style = MaterialTheme.typography.titleSmall)
             Row(Modifier.horizontalScroll(rememberScrollState()), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                FilterChip(selected = quality == null && !audioOnly.active, onClick = { setQuality(null) }, label = { Text("Auto") })
+                FilterChip(selected = !qualityOverridden && !audioOnly.active, onClick = { useAccountQuality() }, label = { Text("Account") })
+                FilterChip(selected = qualityOverridden && quality == null && !audioOnly.active, onClick = { setQuality(null) }, label = { Text("Auto") })
                 renditions.forEach { height ->
                     FilterChip(selected = quality == height && !audioOnly.active, onClick = { setQuality(height) }, label = { Text("${height}p") })
                 }
                 if (audioOnly.selectedId != null) {
-                    FilterChip(selected = audioOnly.active, onClick = { audioOnlyPlayback.enter() }, label = { Text("Audio only") })
+                    FilterChip(selected = audioOnly.active, onClick = {
+                        qualityOverridden = true
+                        audioOnlyPlayback.enter()
+                    }, label = { Text("Audio only") })
                 }
             }
         }

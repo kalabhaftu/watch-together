@@ -1,4 +1,5 @@
 import { useState } from 'react';
+import type { DataSaverMode } from '../../../packages/contracts/account-settings';
 import { DesktopPrivateLibraryPlayer } from './DesktopPrivateLibraryPlayer';
 import type { MediaAsset } from './desktop-media-library-contracts';
 import { DesktopMediaUploadList } from './DesktopMediaUploadList';
@@ -9,7 +10,7 @@ import { MAX_MEDIA_LIBRARY_BYTES } from './desktop-media-library-contracts';
 import { useDesktopMediaLibrary } from './useDesktopMediaLibrary';
 import { useDesktopMediaDownload } from './useDesktopMediaDownload';
 
-export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
+export function DesktopMediaLibrary({ accountId, accountQualityMode }: { accountId: string; accountQualityMode: DataSaverMode }) {
   const [playing, setPlaying] = useState<{ accountId: string; asset: MediaAsset } | null>(null);
   const [subtitleRevision, setSubtitleRevision] = useState(0);
   const library = useDesktopMediaLibrary(accountId);
@@ -33,7 +34,7 @@ export function DesktopMediaLibrary({ accountId }: { accountId: string }) {
 
       <p className="desktop-media-library-description">Videos in this library are private to your account.</p>
       {playing?.accountId === accountId && <DesktopPrivateLibraryPlayer key={playing.asset.id}
-        assetId={playing.asset.id} accountId={accountId} title={playing.asset.fileName}
+        assetId={playing.asset.id} accountId={accountId} title={playing.asset.fileName} accountQualityMode={accountQualityMode}
         subtitleRevision={subtitleRevision} onClose={() => setPlaying(null)} />}
       {library.state === 'ready' ? <div className="desktop-media-library-storage">
         <div className="desktop-media-library-storage-label"><span>Storage reserved</span><span>{formatMediaBytes(reservedBytes)} / {formatMediaBytes(MAX_MEDIA_LIBRARY_BYTES)}</span></div>

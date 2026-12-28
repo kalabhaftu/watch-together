@@ -51,6 +51,8 @@ internal class PlaybackAudioOnly(private val player: Player, private val onStall
     private var original: MediaItem? = null
     private var pendingPosition: Long? = null
     private var restoreTrack: AudioOnlyTrack? = null
+    private var accountOwned = false
+    private var accountFailed = false
     private val handler = Handler(Looper.getMainLooper())
     private val timeout = Runnable { if (original != null) onStalled(this) }
 
@@ -80,7 +82,29 @@ internal class PlaybackAudioOnly(private val player: Player, private val onStall
         selectPlaybackAudioTrack(player, option)
     }
 
+    /** Apply the account preference once a supported rendition is available. */
+    fun applyAccountPreference(enabled: Boolean) {
+        if (!enabled) {
+            accountFailed = false
+            if (accountOwned) exit()
+            return
+        }
+        if (accountFailed || original != null) return
+        accountOwned = true
+        if (!start()) accountOwned = false
+    }
+
+    /** Prevent an unavailable rendition from being retried on every track change. */
+    fun suppressAccountPreference() {
+        accountFailed = true
+    }
+
     fun enter(): Boolean {
+        accountOwned = false
+        return start()
+    }
+
+    private fun start(): Boolean {
         if (original != null) return true
         val item = player.currentMediaItem ?: return false
         val track = state.value.tracks.firstOrNull { it.id == state.value.selectedId } ?: return false
@@ -98,6 +122,7 @@ internal class PlaybackAudioOnly(private val player: Player, private val onStall
     }
 
     fun exit(): Boolean {
+        accountOwned = false
         val item = original ?: return false
         handler.removeCallbacks(timeout)
         restoreTrack = state.value.tracks.firstOrNull { it.id == state.value.selectedId }
@@ -118,6 +143,8 @@ internal class PlaybackAudioOnly(private val player: Player, private val onStall
         original = null
         pendingPosition = null
         restoreTrack = null
+        accountOwned = false
+        accountFailed = false
         mutableState.value = AudioOnlyState()
     }
 

@@ -19,7 +19,7 @@ type HlsAudioTrackMetadata = {
   lang?: string;
 };
 
-export type HlsQualityMode = DataSaverMode | `level:${number}`;
+export type HlsQualityMode = Exclude<DataSaverMode, 'audio-only'> | `level:${number}`;
 export type HlsQualitySelection = 'account' | HlsQualityMode;
 
 export type HlsQualityLevel = {
@@ -131,7 +131,8 @@ export function accountQualitySelection(
   mode: HlsQualitySelection,
   accountMode: DataSaverMode,
 ): HlsQualityMode {
-  return mode === 'account' ? accountMode : mode;
+  // Audio-only requires a separate authorized source. Video players use the lowest target when it is unavailable.
+  return mode === 'account' ? (accountMode === 'audio-only' ? 'extreme' : accountMode) : mode;
 }
 
 function applyAutomaticLevelCap(

@@ -4,9 +4,9 @@
 
 The Neko viewer detects stalled video on the foreground page, recovers when playback advances, and disables remote input until media plays. The bundled viewer was rebuilt locally. JavaScript syntax checks, offline assembly, unit checks and lint passed. Live WebRTC recovery remains unverified. See [ADR 0242](decisions/0242-shared-browser-media-recovery.md).
 
-**Web audio-only default**
+**Account audio-only playback preference**
 
-A browser-local preference enables audio-only playback for supported Watch HLS playlists, with per-player overrides. Web typecheck, build and asset budgets passed. Live playback and bandwidth savings remain unverified. See [ADR 0244](decisions/0244-web-audio-only-default.md).
+The account Data Saver setting now includes Audio only across Web, desktop and Android. Supported first-party HLS uses a separate authorized audio playlist, with per-player overrides and video recovery. Other adaptive sources target low video quality where supported. API build, typecheck and migration consistency, Web typecheck/build/asset budgets, and desktop TypeScript/offline Cargo checks passed. Android debug assembly passed. Live playback and bandwidth savings remain unverified. Migration 0097 is required. See [ADR 0245](decisions/0245-account-audio-only-preference.md).
 
 **Web outbox identity recovery**
 

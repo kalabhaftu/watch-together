@@ -4,9 +4,9 @@
 
 Verify video stalls, recovery, input gating and reconnect on an unlocked device with a live browser session.
 
-**Web audio-only default**
+**Account audio-only playback preference**
 
-Verify supported HLS playback, position preservation, per-player overrides and fallback. See [ADR 0244](decisions/0244-web-audio-only-default.md).
+Review migration 0097 and coordinated client rollout. Verify first-party audio playback, overrides, recovery and data use on Web, desktop and Android. See [ADR 0245](decisions/0245-account-audio-only-preference.md).
 
 **Web outbox identity recovery**
 

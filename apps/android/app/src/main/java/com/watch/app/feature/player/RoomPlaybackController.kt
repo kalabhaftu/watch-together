@@ -577,14 +577,26 @@ class RoomPlaybackController(
 
     fun setAccountQualityMode(mode: String) {
         accountQualityMode = mode
-        if (_state.value.videoQuality == "account") applyVideoQuality("account")
+        if (_state.value.videoQuality == "account") {
+            applyVideoQuality("account")
+            audioOnly.applyAccountPreference(mode == "audio-only")
+        }
     }
 
     fun selectVideoQuality(mode: String) {
         if (mode !in setOf("account", "auto", "1080", "720", "480", "240", "audio-only")) return
-        if (mode == "audio-only" && (!_state.value.audioOnlyAvailable || !audioOnly.enter())) return
-        if (mode != "audio-only" && _state.value.videoQuality == "audio-only") audioOnly.exit()
+        if (mode == "audio-only" && !_state.value.audioOnlyAvailable) return
+        val previous = _state.value.videoQuality
         _state.value = _state.value.copy(videoQuality = mode)
+        if (mode == "audio-only") {
+            if (!audioOnly.enter()) {
+                _state.value = _state.value.copy(videoQuality = "account")
+                return
+            }
+        } else {
+            if (audioOnly.state.value.active && (mode != "account" || previous == "audio-only")) audioOnly.exit()
+            audioOnly.applyAccountPreference(mode == "account" && accountQualityMode == "audio-only")
+        }
         applyVideoQuality(mode)
     }
 
@@ -597,6 +609,7 @@ class RoomPlaybackController(
 
     private fun recoverAudioOnly() {
         if (!audioOnly.state.value.active) return
+        audioOnly.suppressAccountPreference()
         _state.value = _state.value.copy(videoQuality = "account", error = "Audio-only playback failed. Switching back to video.")
         audioOnly.exit()
         applyVideoQuality("account")
@@ -706,9 +719,10 @@ class RoomPlaybackController(
     }
 
 
-    private fun updateAudioTracks(tracks: Tracks) {
+    private fun updateAudioTracks(@Suppress("UNUSED_PARAMETER") tracks: Tracks) {
         audioOnly.refresh()
-        val audioTracks = playbackAudioTracks(tracks)
+        audioOnly.applyAccountPreference(_state.value.videoQuality == "account" && accountQualityMode == "audio-only")
+        val audioTracks = playbackAudioTracks(exoPlayer.currentTracks)
         _state.value = _state.value.copy(
             audioTracks = audioTracks,
             manualAudioSelection = hasManualAudioSelection(exoPlayer),

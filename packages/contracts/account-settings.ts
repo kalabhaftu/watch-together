@@ -1,4 +1,4 @@
-export const dataSaverModes = ['auto', 'high', 'balanced', 'data-saver', 'extreme'] as const;
+export const dataSaverModes = ['auto', 'high', 'balanced', 'data-saver', 'extreme', 'audio-only'] as const;
 export type DataSaverMode = (typeof dataSaverModes)[number];
 
 export const youtubeControlsModes = ['watch', 'native', 'youtube'] as const;

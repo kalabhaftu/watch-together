@@ -27,6 +27,7 @@ const accountModeLabel: Record<DataSaverMode, string> = {
   balanced: 'Balanced',
   'data-saver': 'Data Saver',
   extreme: 'Extreme Data Saver',
+  'audio-only': 'Audio only when available',
 };
 
 const networkCapReasonLabel: Record<AdaptiveNetworkQualityCap['reason'], string> = {

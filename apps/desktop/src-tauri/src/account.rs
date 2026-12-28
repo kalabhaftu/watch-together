@@ -158,7 +158,7 @@ pub(super) async fn desktop_update_data_saver_mode(
 ) -> Result<Value, ApiError> {
     if !matches!(
         data_saver_mode.as_str(),
-        "auto" | "high" | "balanced" | "data-saver" | "extreme"
+        "auto" | "high" | "balanced" | "data-saver" | "extreme" | "audio-only"
     ) {
         return Err(ApiError::validation("Choose a supported Data Saver mode."));
     }
@@ -273,7 +273,7 @@ fn validate_account_settings(value: Value) -> Result<Value, ApiError> {
         .is_some_and(|mode| {
             matches!(
                 mode,
-                "auto" | "high" | "balanced" | "data-saver" | "extreme"
+                "auto" | "high" | "balanced" | "data-saver" | "extreme" | "audio-only"
             )
         })
     {

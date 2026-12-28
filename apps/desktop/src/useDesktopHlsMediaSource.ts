@@ -78,6 +78,7 @@ export function useDesktopHlsMediaSource({
   const [selectedAudioTrackId, setSelectedAudioTrackId] = useState<number | null>(null);
   const [audioOnlyAvailable, setAudioOnlyAvailable] = useState(false);
   const [audioOnly, setAudioOnlyState] = useState(false);
+  const [audioOnlyOverride, setAudioOnlyOverride] = useState<boolean | null>(null);
   const effectiveQualityMode = accountQualitySelection(qualityMode, accountQualityMode);
   const networkCapApplied = networkCapTightensMode(effectiveQualityMode, networkQualityCap);
 
@@ -90,19 +91,35 @@ export function useDesktopHlsMediaSource({
     }
   }, []);
 
-  const setAudioOnly = useCallback((enabled: boolean) => {
-    if (enabled === audioOnlyRef.current) return;
-    if (!enabled) { returnToVideo(); return; }
+  const handleAudioFailure = useCallback(() => {
+    // Do not retry an unavailable audio stream on every preference refresh.
+    setAudioOnlyOverride(false);
+    returnToVideo();
+  }, [returnToVideo]);
+
+  const switchToAudio = useCallback(() => {
+    if (audioOnlyRef.current) return;
     const url = audioSourcesRef.current.get(selectedAudioRef.current ?? -1) ?? audioSourcesRef.current.values().next().value;
     if (!url || !switcherRef.current) return;
     audioOnlyRef.current = true;
     setAudioOnlyState(true);
-    switcherRef.current.switchTo(url, returnToVideo);
-  }, [returnToVideo]);
+    switcherRef.current.switchTo(url, handleAudioFailure);
+  }, [handleAudioFailure]);
+
+  const setAudioOnly = useCallback((enabled: boolean) => {
+    setAudioOnlyOverride(enabled);
+  }, []);
+
+  useEffect(() => {
+    const useAudio = audioOnlyOverride ?? (qualityMode === 'account' && accountQualityMode === 'audio-only');
+    if (useAudio && audioOnlyAvailable) switchToAudio();
+    else if (!useAudio && audioOnlyRef.current) returnToVideo();
+  }, [accountQualityMode, audioOnlyAvailable, audioOnlyOverride, qualityMode, returnToVideo, switchToAudio]);
 
   const setQualityMode = useCallback((mode: HlsQualitySelection) => {
     qualityModeRef.current = mode;
     setQualityModeState(mode);
+    setAudioOnlyOverride(null);
     if (audioOnlyRef.current) { returnToVideo(); return; }
     const player = playerRef.current;
     const levels = qualityLevelsRef.current;
@@ -124,13 +141,13 @@ export function useDesktopHlsMediaSource({
       if (!url || !switcherRef.current) return;
       selectedAudioRef.current = trackId === -1 ? null : trackId;
       setSelectedAudioTrackId(selectedAudioRef.current);
-      switcherRef.current.switchTo(url, returnToVideo);
+      switcherRef.current.switchTo(url, handleAudioFailure);
       return;
     }
     player.audioTrack = trackId;
     selectedAudioRef.current = trackId === -1 ? null : trackId;
     setSelectedAudioTrackId(trackId === -1 ? null : trackId);
-  }, [returnToVideo]);
+  }, [handleAudioFailure]);
 
   useEffect(() => {
     const player = playerRef.current;
@@ -150,6 +167,7 @@ export function useDesktopHlsMediaSource({
     selectedAudioRef.current = null;
     restoreAudioRef.current = null;
     setAudioOnlyState(false);
+    setAudioOnlyOverride(null);
     setAudioOnlyAvailable(false);
     qualityModeRef.current = 'account';
     setQualityLevels([]);
@@ -250,7 +268,7 @@ export function useDesktopHlsMediaSource({
           });
           player.on(HlsConstructor.Events.ERROR, (_event, error) => {
             if (cancelled || !error.fatal) return;
-            if (audioOnlyRef.current) { returnToVideo(); return; }
+            if (audioOnlyRef.current) { handleAudioFailure(); return; }
             if (error.type === HlsConstructor.ErrorTypes.MEDIA_ERROR && !recoveredMediaError) {
               recoveredMediaError = true;
               player.recoverMediaError();
@@ -296,7 +314,7 @@ export function useDesktopHlsMediaSource({
         video.load();
       }
     };
-  }, [enabled, sourceUrl, videoRef]);
+  }, [enabled, sourceUrl, videoRef, handleAudioFailure]);
 
   return {
     isHlsMediaSource,

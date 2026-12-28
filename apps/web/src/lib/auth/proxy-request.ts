@@ -1,3 +1,4 @@
+import { isDataSaverMode, isYouTubeControlsMode, type DataSaverMode, type YouTubeControlsMode } from '../../../../../packages/contracts/account-settings';
 import type { NextRequest } from 'next/server';
 import { readAccountSessionMutation } from '../../../../../packages/contracts/account-sessions';
 import { readAccountDeletionRequest } from '../../../../../packages/contracts/account-deletion';
@@ -203,14 +204,13 @@ function validCustomStatus(value: unknown): value is string | null {
   );
 }
 
-type DataSaverMode = 'auto' | 'high' | 'balanced' | 'data-saver' | 'extreme';
 
 function validDataSaverMode(value: unknown): value is DataSaverMode {
-  return value === 'auto' || value === 'high' || value === 'balanced' || value === 'data-saver' || value === 'extreme';
+  return isDataSaverMode(value);
 }
 
-function validYouTubeControlsMode(value: unknown): value is 'watch' | 'native' {
-  return value === 'watch' || value === 'native';
+function validYouTubeControlsMode(value: unknown): value is YouTubeControlsMode {
+  return isYouTubeControlsMode(value);
 }
 
 function validateSettingsBody(body: string): void {

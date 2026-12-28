@@ -14,7 +14,7 @@ internal fun automaticPlaybackMaxHeight(mode: String, networkCap: Int?): Int? {
     val accountCap = when (mode) {
         "balanced" -> 720
         "data-saver" -> 480
-        "extreme" -> 240
+        "extreme", "audio-only" -> 240
         else -> null
     }
     return listOfNotNull(accountCap, networkCap).minOrNull()

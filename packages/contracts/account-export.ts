@@ -1,3 +1,5 @@
+import { isDataSaverMode, type DataSaverMode } from './account-settings';
+
 export const ACCOUNT_EXPORT_PAGE_SIZE = 100;
 export const ACCOUNT_EXPORT_MAX_RECORDS_PER_COLLECTION = 1_000;
 export const ACCOUNT_EXPORT_MAX_RECORDS = 10_000;
@@ -9,7 +11,7 @@ export type AccountExportProfile = {
   bio: string | null;
   showPresenceToFriends: boolean;
   customStatus: string | null;
-  dataSaverMode: 'auto' | 'high' | 'balanced' | 'data-saver' | 'extreme';
+  dataSaverMode: DataSaverMode;
   createdAt: string;
   updatedAt: string;
 };
@@ -131,7 +133,6 @@ export function countAccountExportRecords(exportData: AccountExportResponse): nu
 
 const uuidPattern = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const datePattern = /^\d{4}-\d{2}-\d{2}T\d{2}:\d{2}:\d{2}\.\d{3}Z$/;
-const dataSaverModes = new Set(['auto', 'high', 'balanced', 'data-saver', 'extreme']);
 const notificationKinds = new Set(['friend_request', 'direct_message', 'room_mention', 'room_invitation']);
 const roomActivityTypes = new Set([
   'room_created', 'member_joined', 'member_left', 'member_removed', 'member_banned', 'member_unbanned',
@@ -178,7 +179,7 @@ function isAccount(value: unknown): value is AccountExportResponse['account'] {
     (typeof profile.bio === 'string' || profile.bio === null) &&
     typeof profile.showPresenceToFriends === 'boolean' &&
     (typeof profile.customStatus === 'string' || profile.customStatus === null) &&
-    typeof profile.dataSaverMode === 'string' && dataSaverModes.has(profile.dataSaverMode) &&
+    isDataSaverMode(profile.dataSaverMode) &&
     isDateTime(profile.createdAt) && isDateTime(profile.updatedAt);
 }
 

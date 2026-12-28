@@ -18,6 +18,7 @@ export const dataSaverModeEnum = pgEnum('data_saver_mode', [
   'balanced',
   'data-saver',
   'extreme',
+  'audio-only',
 ]);
 
 export const youtubeControlsModeEnum = pgEnum('youtube_controls_mode', [

@@ -1,0 +1,1 @@
+ALTER TYPE "public"."data_saver_mode" ADD VALUE 'audio-only';
