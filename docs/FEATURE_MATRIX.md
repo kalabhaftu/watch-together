@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Shared-browser API documentation**
+
+The generated OpenAPI document now describes browser start, status, control, stop and join responses. Join credentials remain in an HttpOnly cookie. API typecheck and build passed. See [ADR 0226](decisions/0226-shared-browser-openapi.md).
+
 **Web touch seeking**
 
 Local room video supports authorized touch double-taps and horizontal swipes to seek. Web typecheck, production build and asset budgets passed. Touch interaction remains unverified on devices. See [ADR 0225](decisions/0225-web-touch-seek.md).
