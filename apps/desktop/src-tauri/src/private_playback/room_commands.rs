@@ -26,7 +26,8 @@ pub(crate) async fn desktop_open_room_media_playback(
     // The HLS endpoint verifies membership and the live share. Non-native shares
     // have no original playback endpoint, so retain only the HLS capability.
     let has_hls = hls::available(&config, Some(&room_id), &asset_id).await?;
-    let (content_type, size) = match request_room_playback_info(&config, &room_id, &asset_id).await {
+    let (content_type, size) = match request_room_playback_info(&config, &room_id, &asset_id).await
+    {
         Ok((content_type, size)) => (Some(content_type), size),
         Err(error) if has_hls && error.status == Some(404) => (None, 0),
         Err(error) => return Err(error),
@@ -43,7 +44,12 @@ pub(crate) async fn desktop_open_room_media_playback(
             content_type,
             size,
             has_hls,
+            is_room_relay: false,
         },
     )?;
-    Ok(PlaybackAccess::new(capability, has_hls, content_type.is_some()))
+    Ok(PlaybackAccess::new(
+        capability,
+        has_hls,
+        content_type.is_some(),
+    ))
 }

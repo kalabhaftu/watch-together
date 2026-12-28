@@ -53,9 +53,14 @@ pub(crate) async fn desktop_open_private_playback(
             content_type,
             size: asset.file_size_bytes,
             has_hls,
+            is_room_relay: false,
         },
     )?;
-    Ok(PlaybackAccess::new(capability, has_hls, content_type.is_some()))
+    Ok(PlaybackAccess::new(
+        capability,
+        has_hls,
+        content_type.is_some(),
+    ))
 }
 
 #[tauri::command(rename_all = "camelCase")]
@@ -72,6 +77,9 @@ pub(crate) async fn desktop_private_subtitle_list(
     state: State<'_, DesktopApiState>,
 ) -> Result<serde_json::Value, ApiError> {
     let session = state.private_playback.session(&capability)?;
+    if session.is_room_relay {
+        return Err(ApiError::response());
+    }
     let _guard = state
         .private_playback
         .acquire()
@@ -100,6 +108,9 @@ pub(crate) async fn desktop_private_subtitle_content(
 ) -> Result<String, ApiError> {
     validate_room_id(&subtitle_id)?;
     let session = state.private_playback.session(&capability)?;
+    if session.is_room_relay {
+        return Err(ApiError::response());
+    }
     let _guard = state
         .private_playback
         .acquire()

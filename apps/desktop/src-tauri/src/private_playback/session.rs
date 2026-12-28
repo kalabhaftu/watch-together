@@ -15,6 +15,7 @@ pub(super) struct Session {
     pub(super) content_type: Option<&'static str>,
     pub(super) size: u64,
     pub(super) has_hls: bool,
+    pub(super) is_room_relay: bool,
 }
 
 #[derive(Default)]

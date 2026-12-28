@@ -75,7 +75,7 @@ fn segment_name(file: &str, prefix: &str) -> bool {
         .is_some_and(|index| index.len() == 5 && index.bytes().all(|byte| byte.is_ascii_digit()))
 }
 
-fn allowed_origin(origin: &str) -> bool {
+pub(super) fn allowed_origin(origin: &str) -> bool {
     matches!(
         origin,
         "http://tauri.localhost" | "https://tauri.localhost" | "tauri://localhost"

@@ -101,12 +101,21 @@ async fn serve(app: &tauri::AppHandle, request: &Request<Vec<u8>>) -> Response<V
     if !valid_request(request) {
         return failure(404);
     }
+
     if let Some((capability, suffix)) = request
         .uri()
         .path()
         .strip_prefix('/')
         .and_then(|path| path.split_once("/hls/"))
     {
+        let state = app.state::<DesktopApiState>();
+        if state
+            .private_playback
+            .session(capability)
+            .is_ok_and(|s| s.is_room_relay)
+        {
+            return super::relay::serve(app, request, capability, suffix).await;
+        }
         return super::hls::serve(app, request, capability, suffix).await;
     }
     let Some(capability) = capability_from_request(request) else {

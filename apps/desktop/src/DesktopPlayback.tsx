@@ -36,9 +36,11 @@ import type { RoomActivityKind } from '../../../packages/contracts/room-activiti
 import { useDesktopRoomMediaPlayback } from './useDesktopRoomMediaPlayback';
 import { useDesktopQueuePlaybackSubtitles } from './useDesktopQueuePlaybackSubtitles';
 import { DesktopQueueSubtitleManager } from './DesktopQueueSubtitleManager';
+import { useDesktopPeerPlayback } from './useDesktopPeerPlayback';
+import { DesktopPeerPlaybackControls } from './DesktopPeerPlaybackControls';
 
-export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voiceConnected, remoteSpeaking }: {
-  roomId: string; role: string; accountId: string; playbackSettings: DesktopPlaybackSettingsState;
+export function DesktopPlayback({ roomId, role, accountId, ownerId, playbackSettings, voiceConnected, remoteSpeaking }: {
+  roomId: string; role: string; accountId: string; ownerId: string; playbackSettings: DesktopPlaybackSettingsState;
   voiceConnected: boolean; remoteSpeaking: boolean;
 }) {
   const room = useDesktopPlaybackController({ roomId, role });
@@ -49,6 +51,12 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
   const ducking = useDesktopPlaybackDucking(roomId, voiceConnected, remoteSpeaking);
   const shouldDuck = ducking.ducking && room.playback?.isPlaying === true;
   const localFile = useDesktopLocalFilePlayback(room.playback);
+  const peer = useDesktopPeerPlayback({
+    roomId, ownerId, isOwner: room.isOwner,
+    fingerprint: room.playback?.source.kind === 'local-file' ? room.playback.source.fingerprint.digestHex : null,
+    revision: room.playback?.source.kind === 'local-file' ? room.playback.revision : null,
+    file: localFile.isMatchingFile ? localFile.selection?.file ?? null : null,
+  });
   const youtubeVideoId = room.playback?.source.kind === 'url'
     ? youtubeVideoIdFromUrl(room.playback.source.url)
     : null;
@@ -86,7 +94,7 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
   const queueSubtitles = useDesktopQueuePlaybackSubtitles(roomId, queueSubtitleItemId, accountId, queueSubtitleRevision);
   const media = useDesktopLocalMedia({
     playback: room.playback,
-    localFileUrl: localFile.objectUrl,
+    localFileUrl: peer.mediaUrl ?? localFile.objectUrl,
     roomMedia: { isRoomMedia: roomMedia.isRoomMedia, url: roomMedia.url },
     getPlaybackSnapshot: room.getPlaybackSnapshot,
     getServerOffsetMs: room.getServerOffsetMs,
@@ -256,6 +264,9 @@ export function DesktopPlayback({ roomId, role, accountId, playbackSettings, voi
         getExpectedPositionSeconds={room.getExpectedPositionSeconds}
       /> : null}
 
+      {room.playback?.source.kind === 'local-file' ? (
+        <DesktopPeerPlaybackControls owner={room.isOwner} hasFile={localFile.isMatchingFile} peer={peer} />
+      ) : null}
       {room.playback?.source.kind === 'local-file' ? (
         <DesktopPlaybackStreamControls
           isOwner={room.isOwner}

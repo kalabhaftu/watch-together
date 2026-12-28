@@ -37,6 +37,8 @@ mod playback_completion;
 mod playback_request;
 mod playback_response;
 mod playback_stream;
+mod peer_range_bridge;
+mod peer_signaling;
 mod private_playback;
 mod profile_photos;
 mod queue;
@@ -124,6 +126,11 @@ pub fn run() {
     tauri::Builder::default()
         .register_asynchronous_uri_scheme_protocol("watch-private", |context, request, responder| {
             private_playback::protocol::handle_protocol(
+                context.app_handle().clone(), context.webview_label() == "main", request, responder,
+            );
+        })
+        .register_asynchronous_uri_scheme_protocol("watch-peer", |context, request, responder| {
+            peer_range_bridge::handle_protocol(
                 context.app_handle().clone(), context.webview_label() == "main", request, responder,
             );
         })
@@ -236,6 +243,12 @@ pub fn run() {
             shared_browser::desktop_stop_shared_browser,
             shared_browser_bridge::desktop_open_shared_browser_viewer,
             shared_browser_bridge::desktop_close_shared_browser_viewer,
+            peer_signaling::desktop_send_peer_signal,
+            peer_signaling::desktop_receive_peer_signals,
+            peer_range_bridge::desktop_open_peer_range,
+            peer_range_bridge::desktop_close_peer_range,
+            peer_range_bridge::desktop_respond_peer_range,
+            private_playback::relay::desktop_open_room_hls_relay,
             notifications::desktop_mark_notification_read,
             notifications::desktop_mark_all_notifications_read,
             notifications::desktop_get_notification_preferences,

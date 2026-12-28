@@ -6,7 +6,7 @@ Reference features are available without a paid plan or subscription. Keep check
 
 Direct file sharing uses WebRTC data channels with Redis-backed room signaling. It requires a secure browser context, service-worker control and compatible media codecs. Configure `P2P_STUN_URLS`, `P2P_TURN_URLS` and `P2P_TURN_SHARED_SECRET` for networks that need relay connectivity. The API issues short-lived TURN credentials after room authorization. Direct sharing may reveal peer network addresses.
 
-Owners can explicitly publish a selected local file through the bounded HLS relay. The current relay is confined to one API process and expires after inactivity. Browser capture and WebCodecs support vary. Torrent playback is opt-in per device, uses fixed public trackers and may upload verified pieces to peers. Use only content you have permission to share.
+Owners can explicitly publish a selected local file through the bounded HLS relay. The relay defaults to one API process and expires after inactivity. Set `HLS_RELAY_REDIS_URL` on every API instance to share relay storage. Web and Android have publishing paths. Desktop can consume the room relay through its native authenticated bridge. Browser capture and WebCodecs support vary. Torrent playback is opt-in per device, uses fixed public trackers and may upload verified pieces to peers. Use only content you have permission to share.
 
 ## Cloud browser adapters
 

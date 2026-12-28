@@ -24,7 +24,7 @@
       }
     ],
     "security": {
-      "csp": "default-src 'self'; script-src 'self' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/; style-src 'self'; img-src 'self' data: https://image.tmdb.org https://www.themoviedb.org https://archive.org; font-src 'self'; media-src 'self' blob: https: watch-private: http://watch-private.localhost; worker-src 'self' blob:; connect-src http://127.0.0.1:* ws://127.0.0.1:* ipc: http://ipc.localhost http://localhost:3402 http://127.0.0.1:3402 ws://localhost:3402 ws://127.0.0.1:3402 watch-private: http://watch-private.localhost https: wss:; frame-src https://www.youtube-nocookie.com https://www.youtube.com"
+      "csp": "default-src 'self'; script-src 'self' https://www.youtube.com/iframe_api https://www.youtube.com/s/player/; style-src 'self'; img-src 'self' data: https://image.tmdb.org https://www.themoviedb.org https://archive.org; font-src 'self'; media-src 'self' blob: https: watch-private: http://watch-private.localhost watch-peer: http://watch-peer.localhost; worker-src 'self' blob:; connect-src http://127.0.0.1:* ws://127.0.0.1:* ipc: http://ipc.localhost http://localhost:3402 http://127.0.0.1:3402 ws://localhost:3402 ws://127.0.0.1:3402 watch-private: http://watch-private.localhost https: wss:; frame-src https://www.youtube-nocookie.com https://www.youtube.com"
     }
   },
   "bundle": {

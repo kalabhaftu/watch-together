@@ -22,7 +22,7 @@ export function DesktopRoomStage({ roomId, role, accountId, ownerId, members, pl
   return (
     <div className="desktop-room-stage">
       <Suspense fallback={<p className="desktop-room-loading" role="status">Loading player…</p>}>
-        <DesktopPlayback roomId={roomId} role={role} accountId={accountId} playbackSettings={playbackSettings}
+        <DesktopPlayback roomId={roomId} role={role} accountId={accountId} ownerId={ownerId} playbackSettings={playbackSettings}
           voiceConnected={voice.state === 'connected'} remoteSpeaking={remoteSpeaking} />
       </Suspense>
       <Suspense fallback={<p className="desktop-room-loading" role="status">Loading call controls…</p>}>

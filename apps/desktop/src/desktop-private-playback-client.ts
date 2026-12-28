@@ -15,6 +15,11 @@ export async function openDesktopRoomMediaPlayback(roomId: string, assetId: stri
   return readDesktopPrivatePlaybackAccess(result);
 }
 
+export async function openDesktopRoomHlsRelay(roomId: string, relayId: string, accountId: string): Promise<DesktopPrivatePlaybackAccess> {
+  const result: unknown = await invoke('desktop_open_room_hls_relay', { roomId, relayId, expectedAccountId: accountId });
+  return readDesktopPrivatePlaybackAccess(result);
+}
+
 function readDesktopPrivatePlaybackAccess(result: unknown): DesktopPrivatePlaybackAccess {
   if (typeof result !== 'object' || result === null || !('capability' in result) || !('url' in result) ||
     !('originalAvailable' in result) || typeof result.originalAvailable !== 'boolean' ||

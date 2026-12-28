@@ -42,6 +42,7 @@ pub(crate) struct DesktopApiState {
     config: Mutex<Option<ApiConfig>>,
     pub(crate) private_playback: crate::private_playback::PrivatePlaybackState,
     pub(crate) shared_browser_bridge: crate::shared_browser_bridge::BridgeState,
+    pub(crate) peer_ranges: crate::peer_range_bridge::PeerRangeState,
 }
 
 #[derive(Debug, Serialize)]
@@ -219,6 +220,7 @@ pub(crate) fn configure_api(state: &DesktopApiState, base_url: Url) -> Result<St
         .map_err(|_| ApiError::internal())?;
 
     state.private_playback.revoke();
+    state.peer_ranges.revoke();
     state.shared_browser_bridge.revoke();
     // Replacing the client also drops its in-memory cookie jar and any prior session.
     *config = Some(ApiConfig {
