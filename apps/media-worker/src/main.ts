@@ -10,6 +10,8 @@ import { MediaProbeDispatcher } from './media-probe-dispatcher.js';
 const rootEnvFile = resolve(__dirname, '../../../.env');
 if (existsSync(rootEnvFile)) loadEnvFile(rootEnvFile);
 
+const CANCELED_ATTEMPT_CLEANUP_INTERVAL_MS = 30_000;
+
 async function bootstrap(): Promise<void> {
   const config = mediaWorkerConfig();
   await ensureMediaProcessingIpcDirectories(config.ipcRoot);
@@ -46,11 +48,26 @@ async function bootstrap(): Promise<void> {
     console.error(`[media-worker] job exhausted retry budget (${safeErrorName(error)})`);
   });
 
+  let cleanup: Promise<void> | undefined;
+  const reconcileCanceledAttempts = () => {
+    if (cleanup) return;
+    cleanup = dispatcher.reconcileCanceledAttempts()
+      .catch((error: unknown) => {
+        console.error(`[media-worker] canceled attempt cleanup failed (${safeErrorName(error)})`);
+      })
+      .finally(() => { cleanup = undefined; });
+  };
+  const cleanupTimer = setInterval(reconcileCanceledAttempts, CANCELED_ATTEMPT_CLEANUP_INTERVAL_MS);
+  cleanupTimer.unref();
+  reconcileCanceledAttempts();
+
   let closing: Promise<void> | undefined;
   const close = (): Promise<void> => {
     if (closing) return closing;
     closing = (async () => {
+      clearInterval(cleanupTimer);
       await worker.close();
+      await cleanup;
       await database.end();
     })();
     return closing;

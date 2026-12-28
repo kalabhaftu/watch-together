@@ -24,6 +24,7 @@ const PROCESSING_TIMEOUT_MS = readMediaProbeTimeoutMs(process.env.MEDIA_PROBE_TI
   readMediaTranscodeTimeoutMs(process.env.MEDIA_TRANSCODE_TIMEOUT_MS) + MEDIA_TRANSCODE_COORDINATOR_GRACE_MS;
 const CANCELLATION_POLL_INTERVAL_MS = 250;
 const CANCELLATION_ACK_TIMEOUT_MS = 5_000;
+const CANCELED_CLEANUP_BATCH_SIZE = 64;
 const MAX_PROGRESS_TEMP_SCAN_ENTRIES = 4_096;
 const JOB_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 
@@ -64,11 +65,12 @@ export class MediaProbeDispatcher {
       const currentJob = await this.readCurrentJob(payload);
       if (currentJob?.state !== 'probing' || currentJob.activeAttemptId !== attemptId) {
         await this.writeCancelMarker(payload.jobId, attemptId);
-        await this.waitForAttemptResultUntilAcknowledged(payload, attemptId);
+        const acknowledged = await this.waitForAttemptResult(payload, attemptId);
         if (currentJob?.state === 'cancel_requested' && currentJob.activeAttemptId === attemptId) {
           await this.markCanceled(payload, attemptId);
         }
-        await this.cleanupAttempt(payload.jobId, attemptId);
+        // Keep the marker and input until the isolated processor acknowledges the stop.
+        if (acknowledged) await this.cleanupAttempt(payload.jobId, attemptId);
         return;
       }
 
@@ -97,10 +99,34 @@ export class MediaProbeDispatcher {
     }
 
     await this.writeCancelMarker(payload.jobId, attemptId);
-    await this.waitForAttemptResultUntilAcknowledged(payload, attemptId);
+    const acknowledged = await this.waitForAttemptResult(payload, attemptId);
     await this.resetForRetry(payload, attemptId);
-    await this.cleanupAttempt(payload.jobId, attemptId);
+    if (acknowledged) await this.cleanupAttempt(payload.jobId, attemptId);
     throw new Error('MEDIA_PROCESSOR_TIMEOUT');
+  }
+
+  /** Remove abandoned attempts only after the isolated processor has published a result. */
+  async reconcileCanceledAttempts(): Promise<void> {
+    const inputRoot = join(this.storageRoot, '.processing-input');
+    const entries = await readdir(inputRoot, { withFileTypes: true });
+    let cleaned = 0;
+    for (const entry of entries) {
+      if (cleaned >= CANCELED_CLEANUP_BATCH_SIZE) break;
+      if (!entry.isDirectory() || entry.isSymbolicLink()) continue;
+      const [jobId, attemptId, extra] = entry.name.toLowerCase().split('.');
+      if (extra !== undefined || !jobId || !attemptId || !JOB_ID_PATTERN.test(jobId) || !JOB_ID_PATTERN.test(attemptId)) continue;
+      const marker = join(this.ipcRoot, 'cancel', jobId, `cancel.${attemptId}`);
+      const result = join(this.ipcRoot, 'outbox', `result.${jobId}.${attemptId}.json`);
+      if (!(await regularFileExists(marker)) || !(await regularFileExists(result))) continue;
+      const { rows } = await this.database.query<{ active_attempt_id: string | null }>(
+        'SELECT active_attempt_id FROM media_processing_jobs WHERE id = $1',
+        [jobId],
+      );
+      // A still-owned attempt may be finalizing or recovering after a worker restart.
+      if (rows[0]?.active_attempt_id === attemptId) continue;
+      await this.cleanupAttempt(jobId, attemptId);
+      cleaned += 1;
+    }
   }
 
   async recordExhaustedJob(job: Job<unknown> | undefined): Promise<void> {
@@ -216,7 +242,7 @@ export class MediaProbeDispatcher {
       if (currentJob?.state === 'cancel_requested' && currentJob.activeAttemptId === attemptId) {
         await this.markCanceled(payload, attemptId);
       }
-      await this.cleanupAttempt(jobId, attemptId, !acknowledged);
+      if (acknowledged) await this.cleanupAttempt(jobId, attemptId);
     }
   }
 
@@ -232,13 +258,6 @@ export class MediaProbeDispatcher {
       await delay(CANCELLATION_POLL_INTERVAL_MS);
     }
     return false;
-  }
-
-  private async waitForAttemptResultUntilAcknowledged(payload: MediaProbeJobPayload, attemptId: string): Promise<void> {
-    while (true) {
-      if (await this.waitForAttemptResult(payload, attemptId)) return;
-      await this.writeCancelMarker(payload.jobId, attemptId);
-    }
   }
 
   private async readCurrentState(payload: MediaProbeJobPayload): Promise<string | null> {
@@ -400,18 +419,18 @@ export class MediaProbeDispatcher {
     );
   }
 
-  private async cleanupAttempt(jobId: string, attemptId: string, preserveCancelMarker = false): Promise<void> {
+  private async cleanupAttempt(jobId: string, attemptId: string): Promise<void> {
     const inputDirectory = this.inputDirectory(jobId, attemptId);
-    const files: string[] = [];
-    if (!preserveCancelMarker) files.push(join(this.ipcRoot, 'cancel', jobId.toLowerCase(), `cancel.${attemptId}`));
-    files.push(join(this.ipcRoot, 'outbox', `result.${jobId.toLowerCase()}.${attemptId}.json`));
-    files.push(join(this.ipcRoot, 'outbox', `progress.${jobId.toLowerCase()}.${attemptId}.json`));
+    // Remove the input first so the processor cannot pick it up after the result is removed.
+    await rm(inputDirectory, { recursive: true, force: true });
+    const files = [
+      join(this.ipcRoot, 'cancel', jobId.toLowerCase(), `cancel.${attemptId}`),
+      join(this.ipcRoot, 'outbox', `result.${jobId.toLowerCase()}.${attemptId}.json`),
+      join(this.ipcRoot, 'outbox', `progress.${jobId.toLowerCase()}.${attemptId}.json`),
+    ];
     for (const filePath of files) await removeRegularFile(filePath);
-    if (!preserveCancelMarker) {
-      await cleanupProgressTemporaryFiles(join(this.ipcRoot, 'outbox'), jobId, attemptId);
-    }
-    if (!preserveCancelMarker) await rm(inputDirectory, { recursive: true, force: true });
-    if (!preserveCancelMarker) await cleanupRenditionAttempt(this.ipcRoot, jobId, attemptId);
+    await cleanupProgressTemporaryFiles(join(this.ipcRoot, 'outbox'), jobId, attemptId);
+    await cleanupRenditionAttempt(this.ipcRoot, jobId, attemptId);
   }
 
   private async resetForRetry(payload: MediaProbeJobPayload, attemptId: string): Promise<void> {
@@ -460,6 +479,16 @@ async function removeRegularFile(filePath: string): Promise<void> {
   }
   if (!info.isFile() || info.isSymbolicLink()) return;
   await rm(filePath, { force: true });
+}
+
+async function regularFileExists(filePath: string): Promise<boolean> {
+  try {
+    const info = await lstat(filePath);
+    return info.isFile() && !info.isSymbolicLink();
+  } catch (error) {
+    if (hasCode(error, 'ENOENT')) return false;
+    throw error;
+  }
 }
 
 async function cleanupProgressTemporaryFiles(outbox: string, jobId: string, attemptId: string): Promise<void> {

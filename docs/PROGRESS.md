@@ -1,5 +1,9 @@
 # Progress
 
+**Media worker cancellation recovery**
+
+The worker bounds its wait for an isolated processor acknowledgement and reconciles abandoned acknowledged attempts. Worker typecheck and build passed. Live recovery remains unverified See [ADR 0231](decisions/0231-media-worker-cancellation.md).
+
 **Shared-browser read-only health checks**
 
 Supervisor health checks verify existing networks and policy volumes without recreating missing resources. Typecheck and diff checks passed. Live Docker behavior remains unverified See [ADR 0230](decisions/0230-read-only-browser-health.md).
