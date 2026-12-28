@@ -2,6 +2,7 @@ import type { ApiSchema, OperationContract } from './openapi-operation-contracts
 import { MAX_ROOM_QUEUE_IMPORT_ITEMS } from '../../../../packages/contracts/room-queue-import.js';
 import { PLAYBACK_LOCAL_FILE_FINGERPRINT_ALGORITHM } from '../../../../packages/contracts/room-playback.js';
 import { MAX_PLAYBACK_POSITION_MS } from '../../../../packages/contracts/room-playback-completion.js';
+import { roomQueueItemResponse, roomQueueResponse } from './openapi-room-queue-contracts.js';
 
 function object(properties: Record<string, ApiSchema>, required = Object.keys(properties)): ApiSchema {
   return { type: 'object', properties, required, additionalProperties: false };
@@ -62,16 +63,19 @@ export const playbackContracts: Record<string, OperationContract> = {
     description: 'The room owner completes a playing, non-looping source. Advances to the next queued item or pauses at the supplied end position. An optional version 4 requestId supports idempotency.',
   },
   'RoomQueueController.importQueue': {
+    response: roomQueueResponse,
     body: object({
       expectedRevision: { ...revision, maximum: 2147483646 },
       items: { type: 'array', minItems: 1, maxItems: MAX_ROOM_QUEUE_IMPORT_ITEMS, items: externalSource },
     }),
   },
   'RoomQueueController.addQueueItem': {
+    response: roomQueueItemResponse,
     body: object({ sourceUrl: url, title, localFileName: { type: 'string' } }, ['sourceUrl']),
   },
-  'RoomQueueController.removeQueueItem': { body: object({ expectedRevision: revision }) },
+  'RoomQueueController.removeQueueItem': { body: object({ expectedRevision: revision }), response: roomQueueResponse },
   'RoomQueueController.moveQueueItem': {
     body: object({ expectedRevision: revision, direction: { type: 'string', enum: ['up', 'down', 'first', 'last'] } }),
+    response: roomQueueResponse,
   },
 };
