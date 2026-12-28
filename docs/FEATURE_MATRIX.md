@@ -1169,6 +1169,6 @@ All product capabilities remain free. See [free feature porting](FREE_FEATURE_PO
 | --- | --- | --- |
 | Direct peer file ranges | Host and viewer through native range bridge | Pending |
 | Room HLS relay playback | Authenticated native playlist and segment bridge | Pending |
-| Room HLS relay publishing | Web and Android source only | Pending |
+| Room HLS relay publishing | Desktop local-file publishing through authenticated native transport and WebCodecs | Pending |
 
 Desktop TypeScript and offline locked Cargo checks passed.

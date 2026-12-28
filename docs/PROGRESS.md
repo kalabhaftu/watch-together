@@ -1696,3 +1696,7 @@ Desktop can host and receive direct peer file ranges through room-authorized sig
 ### Peer signaling recovery
 
 Redis signaling connections and commands now have bounded deadlines. A stalled connection fails the request and later requests can reconnect. The API TypeScript check passed. Runtime Redis recovery remains unverified. See [bounded peer signaling](decisions/0291-bounded-peer-signaling.md).
+
+### Desktop relay publishing
+
+Desktop owners can publish playable local files to the room HLS relay and restore the original source when stopping. Native transport validates identifiers and file bounds, and playback validation accepts only room-scoped relay paths. The desktop TypeScript and offline locked Cargo checks passed. MediaBunny integrity matches the Web lockfile. Offline pnpm supply-chain verification lacked cached metadata. WebView capture and cross-client playback remain unverified. See [desktop relay publishing](decisions/0292-desktop-room-relay-publishing.md).

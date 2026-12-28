@@ -32,6 +32,9 @@ importers:
       livekit-client:
         specifier: 2.26.1
         version: 2.26.1(@types/dom-mediacapture-record@1.0.22)
+      mediabunny:
+        specifier: 1.61.3
+        version: 1.61.3
       react:
         specifier: 19.3.1
         version: 19.3.1
@@ -556,6 +559,15 @@ packages:
       use-sync-external-store:
         optional: true
 
+  '@types/dom-mediacapture-transform@0.1.12':
+    resolution: {integrity: sha512-d7/QsLRwF864A5mgIM/YrfiglHoYn7zgCcAoJgW404r+2DwnNr7EBbLnCWpmOMgH8y0te73L1AV6H1bmauaWFw==}
+
+  '@types/dom-webcodecs@0.1.13':
+    resolution: {integrity: sha512-O5hkiFIcjjszPIYyUSyvScyvrBoV3NOEEZx/pMlsu44TKzWNkLVBBxnxJz42in5n3QIolYOcBYFCPZZ0h8SkwQ==}
+
+  mediabunny@1.61.3:
+    resolution: {integrity: sha512-kUqLKVXQVwHR62GkOJxYosAmXERJbqnXBgJDTtRlxHEYviVkMg/Evhl9XN6kedqS5LP1tV4kFKyzY/V4a4ofow==}
+
 snapshots:
 
   '@bufbuild/protobuf@1.10.1': {}
@@ -882,3 +894,14 @@ snapshots:
     optionalDependencies:
       '@types/react': 19.3.3
       react: 19.3.1
+
+  '@types/dom-mediacapture-transform@0.1.12':
+    dependencies:
+      '@types/dom-webcodecs': 0.1.13
+
+  '@types/dom-webcodecs@0.1.13': {}
+
+  mediabunny@1.61.3:
+    dependencies:
+      '@types/dom-mediacapture-transform': 0.1.12
+      '@types/dom-webcodecs': 0.1.13

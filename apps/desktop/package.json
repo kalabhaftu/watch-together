@@ -16,6 +16,7 @@
     "@m1k1o/neko": "3.2.0",
     "hls.js": "1.7.4",
     "livekit-client": "2.26.1",
+    "mediabunny": "1.61.3",
     "react": "19.3.1",
     "react-dom": "19.3.1"
   },

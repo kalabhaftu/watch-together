@@ -16,7 +16,7 @@ const PLAYLIST_TYPE: &str = "application/vnd.apple.mpegurl";
 const MAX_PLAYLIST_BYTES: usize = 64 * 1024;
 const MAX_SEGMENT_BYTES: usize = 4 * 1024 * 1024;
 
-fn file_type(file: &str) -> Option<(&'static str, usize)> {
+pub(super) fn file_type(file: &str) -> Option<(&'static str, usize)> {
     if file == "master.m3u8" {
         return Some((PLAYLIST_TYPE, MAX_PLAYLIST_BYTES));
     }

@@ -38,6 +38,7 @@ import { useDesktopQueuePlaybackSubtitles } from './useDesktopQueuePlaybackSubti
 import { DesktopQueueSubtitleManager } from './DesktopQueueSubtitleManager';
 import { useDesktopPeerPlayback } from './useDesktopPeerPlayback';
 import { DesktopPeerPlaybackControls } from './DesktopPeerPlaybackControls';
+import { DesktopRoomHlsPublishPanel } from './DesktopRoomHlsPublishPanel';
 
 export function DesktopPlayback({ roomId, role, accountId, ownerId, playbackSettings, voiceConnected, remoteSpeaking }: {
   roomId: string; role: string; accountId: string; ownerId: string; playbackSettings: DesktopPlaybackSettingsState;
@@ -141,9 +142,9 @@ export function DesktopPlayback({ roomId, role, accountId, ownerId, playbackSett
   const playbackSourceUrl = room.playback?.source.kind === 'url' ? room.playback.source.url : null;
   useDesktopWatchHistoryRecording({
     videoRef: media.videoRef,
-    enabled: Boolean(playbackSourceUrl && media.localPlayerReady && !youtubeVideoId),
+    enabled: Boolean(playbackSourceUrl && !roomMedia.isRoomMedia && media.localPlayerReady && !youtubeVideoId),
     expectedAccountId: accountId,
-    sourceUrl: media.localPlayerReady && !youtubeVideoId ? playbackSourceUrl : null,
+    sourceUrl: media.localPlayerReady && !roomMedia.isRoomMedia && !youtubeVideoId ? playbackSourceUrl : null,
     title: media.localPlayerReady && playbackSourceUrl ? room.playback?.title ?? null : null,
   });
   useDesktopYouTubeWatchHistoryRecording({
@@ -267,6 +268,8 @@ export function DesktopPlayback({ roomId, role, accountId, ownerId, playbackSett
       {room.playback?.source.kind === 'local-file' ? (
         <DesktopPeerPlaybackControls owner={room.isOwner} hasFile={localFile.isMatchingFile} peer={peer} />
       ) : null}
+      {room.isOwner && <DesktopRoomHlsPublishPanel roomId={roomId} accountId={accountId} room={room}
+        file={localFile.isMatchingFile ? localFile.selection?.file ?? null : null} videoRef={media.videoRef} />}
       {room.playback?.source.kind === 'local-file' ? (
         <DesktopPlaybackStreamControls
           isOwner={room.isOwner}

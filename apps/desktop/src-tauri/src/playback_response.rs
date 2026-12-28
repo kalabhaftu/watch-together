@@ -42,7 +42,7 @@ fn validate_playback_snapshot(value: &Value, expected_room_id: &str) -> Result<(
         .filter(|value| *value <= 2_147_483_646)
         .ok_or_else(ApiError::response)?;
     let source = playback.get("source").ok_or_else(ApiError::response)?;
-    normalize_playback_source(source).map_err(|_| ApiError::response())?;
+    normalize_playback_source(source, expected_room_id).map_err(|_| ApiError::response())?;
     let title = playback
         .get("title")
         .and_then(Value::as_str)
@@ -90,7 +90,30 @@ fn validate_playback_snapshot(value: &Value, expected_room_id: &str) -> Result<(
     Ok(())
 }
 
-pub(super) fn normalize_playback_source(value: &Value) -> Result<Value, ApiError> {
+fn room_hls_path(value: &str, expected_room_id: &str) -> Option<String> {
+    if value.len() > 128 {
+        return None;
+    }
+    let parts: Vec<_> = value.split('/').collect();
+    if parts.len() != 6
+        || parts[0] != ""
+        || parts[1] != "api"
+        || parts[2] != "room-hls"
+        || parts[5] != "master.m3u8"
+        || !parts[3].eq_ignore_ascii_case(expected_room_id)
+        || validate_room_id(parts[3]).is_err()
+        || validate_room_id(parts[4]).is_err()
+    {
+        return None;
+    }
+    Some(format!(
+        "/api/room-hls/{}/{}/master.m3u8",
+        parts[3].to_ascii_lowercase(),
+        parts[4].to_ascii_lowercase()
+    ))
+}
+
+pub(super) fn normalize_playback_source(value: &Value, room_id: &str) -> Result<Value, ApiError> {
     let source = value
         .as_object()
         .ok_or_else(|| ApiError::validation("Playback source is invalid."))?;
@@ -100,7 +123,10 @@ pub(super) fn normalize_playback_source(value: &Value) -> Result<Value, ApiError
                 .get("url")
                 .and_then(Value::as_str)
                 .ok_or_else(|| ApiError::validation("Playback source is invalid."))?;
-            let url = validate_media_url(url)?;
+            let url = match room_hls_path(url, room_id) {
+                Some(path) => path,
+                None => validate_media_url(url)?,
+            };
             Ok(json!({ "kind": "url", "url": url }))
         }
         Some("local-file")

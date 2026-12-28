@@ -45,8 +45,10 @@ pub(super) async fn desktop_control_playback(
                 && playback_rate.is_none()
                 && loop_value.is_none() =>
         {
-            let source =
-                normalize_playback_source(source.as_ref().ok_or_else(ApiError::response)?)?;
+            let source = normalize_playback_source(
+                source.as_ref().ok_or_else(ApiError::response)?,
+                &room_id,
+            )?;
             let title = title.unwrap_or_default();
             validate_media_title(&title)?;
             json!({ "expectedRevision": expected_revision, "command": "load", "source": source, "title": title })
