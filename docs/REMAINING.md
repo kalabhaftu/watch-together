@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android adaptive room navigation**
+
+Visual inspection of the latest room navigation remains open.
+
 **Android deletion schedules and browser search**
 
 Live scheduling, cancellation and shared-browser search remain unverified. Scheduled deletion requires the updated API and migration.

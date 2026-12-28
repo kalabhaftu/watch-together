@@ -3,6 +3,7 @@ package com.watch.app.feature.rooms
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -10,6 +11,7 @@ import androidx.compose.material3.Badge
 import androidx.compose.material3.BadgedBox
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -31,8 +33,14 @@ internal fun RoomSideNavigation(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier) {
-        val showLabels = maxWidth >= 460.dp
-        Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        val names = RoomSideTab.entries.map { tab ->
+            val count = counts[tab] ?: 0
+            val countLabel = if (count > 99) "99+" else count.toString()
+            (if (count > 0) "${tab.label} ($countLabel)" else tab.label) to tab.label
+        }
+        val labels = roomNavigationLabels(maxWidth, names)
+        val iconsOnly = labels == RoomNavigationLabels.ICONS
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = if (iconsOnly) Arrangement.spacedBy(4.dp) else Arrangement.SpaceBetween) {
             RoomSideTab.entries.forEach { tab ->
                 val count = counts[tab] ?: 0
                 val icon = when (tab) {
@@ -43,7 +51,7 @@ internal fun RoomSideNavigation(
                 }
                 Surface(
                     onClick = { onSelect(tab) },
-                    modifier = Modifier.weight(1f).heightIn(min = 44.dp).semantics {
+                    modifier = (if (iconsOnly) Modifier.weight(1f) else Modifier).heightIn(min = 44.dp).semantics {
                         role = Role.Tab
                         this.selected = selectedTab == tab
                         contentDescription = if (count > 0) "${tab.label}, $count" else tab.label
@@ -52,17 +60,19 @@ internal fun RoomSideNavigation(
                     color = if (selectedTab == tab) WatchTokens.colorElevated else WatchTokens.colorBackground,
                 ) {
                     Row(
-                        Modifier.padding(horizontal = 4.dp, vertical = 8.dp),
-                        horizontalArrangement = Arrangement.Center,
+                        Modifier.padding(horizontal = 6.dp, vertical = 8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         BadgedBox(badge = {
-                            if (tab == RoomSideTab.CHAT && count > 0) Badge { Text(if (count > 99) "99+" else count.toString()) }
+                            if (labels != RoomNavigationLabels.FULL && tab == RoomSideTab.CHAT && count > 0) Badge { Text(if (count > 99) "99+" else count.toString()) }
                         }) {
                             WatchIcon(icon, null, size = 20.dp)
                         }
-                        if (showLabels) {
-                            Text(if (count > 0) " ${tab.label} ($count)" else " ${tab.label}", maxLines = 1)
+                        if (!iconsOnly) {
+                            val name = names[RoomSideTab.entries.indexOf(tab)]
+                            Text(if (labels == RoomNavigationLabels.FULL) name.first else name.second,
+                                style = MaterialTheme.typography.labelLarge, maxLines = 1)
                         }
                     }
                 }

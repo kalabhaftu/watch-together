@@ -1,5 +1,9 @@
 # Next steps
 
+**Android adaptive room navigation**
+
+Inspect the installed room navigation at phone and expanded widths with different font scales.
+
 **Android deletion schedules and browser search**
 
 Verify scheduling and cancellation against the updated API and verify both search providers in a live shared-browser session.

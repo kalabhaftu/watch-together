@@ -1,5 +1,9 @@
 # Progress
 
+**Android adaptive room navigation**
+
+Stage and side navigation measure labels at the current font scale and choose full labels, short labels or icons as space permits. Accessible names remain available. Offline debug assembly and Tecno installation passed. Visual inspection of the latest layout remains open.
+
 **Android deletion schedules and browser search**
 
 Private library videos can schedule or remove permanent deletion using local date and time pickers. The shared browser accepts addresses and searches with a saved DuckDuckGo or Google preference. Offline debug assembly passed and the APK was installed on the Tecno. Live API and browser behavior remain unverified.

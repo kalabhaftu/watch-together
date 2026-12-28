@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android adaptive room navigation**
+
+Room stage and side controls adapt to measured text width and font scale, with icons and accessible names retained in compact layouts. Offline debug assembly and device installation passed. Visual inspection remains open.
+
 **Android deletion schedules and browser search**
 
 Native private-library controls support scheduled deletion and cancellation. Shared-browser navigation supports address entry and a locally saved search provider. Offline debug assembly and installation passed; live behavior remains unverified.

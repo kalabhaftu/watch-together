@@ -4,12 +4,14 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -41,6 +43,13 @@ private val stageTabs = listOf(
     StageTab(RoomStageMode.SHARED_BROWSER, WatchIcons.Browser),
 )
 
+private fun RoomStageMode.shortLabel(): String = when (this) {
+    RoomStageMode.ACTIVITY -> "Activity"
+    RoomStageMode.CALL_MEDIA -> "Call"
+    RoomStageMode.SHARED_BROWSER -> "Browser"
+    else -> label
+}
+
 @Composable
 internal fun RoomStageNavigation(
     mode: RoomStageMode,
@@ -49,13 +58,15 @@ internal fun RoomStageNavigation(
     modifier: Modifier = Modifier,
 ) {
     BoxWithConstraints(modifier) {
-        val showLabels = maxWidth >= 600.dp
+        val labels = roomNavigationLabels(maxWidth, stageTabs.map { it.mode.label to it.mode.shortLabel() }, 48.dp)
+        val iconsOnly = labels == RoomNavigationLabels.ICONS
         val selectedMode = if (mode == RoomStageMode.DIRECTORY) RoomStageMode.CATALOG else mode
-        Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = if (iconsOnly) Arrangement.spacedBy(4.dp) else Arrangement.SpaceBetween) {
             stageTabs.forEach { tab ->
                 val selected = selectedMode == tab.mode
                 Surface(
-                    modifier = (if (showLabels) Modifier else Modifier.weight(1f)).height(44.dp).semantics {
+                    modifier = (if (iconsOnly) Modifier.weight(1f) else Modifier).height(44.dp).semantics {
                         role = Role.Tab
                         this.selected = selected
                         contentDescription = tab.mode.label
@@ -63,11 +74,14 @@ internal fun RoomStageNavigation(
                     shape = RoundedCornerShape(8.dp),
                     color = if (selected) WatchTokens.colorElevated else WatchTokens.colorSurface,
                 ) {
-                    Row(Modifier.padding(horizontal = 8.dp), verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.Center) {
+                    Row(Modifier.padding(horizontal = if (iconsOnly) 4.dp else 6.dp), verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(4.dp, Alignment.CenterHorizontally)) {
                         WatchIcon(tab.icon, null, size = 20.dp,
                             tint = if (selected) WatchTokens.colorTextPrimary else WatchTokens.colorTextSecondary)
-                        if (showLabels) Text(" ${tab.mode.label}", color = WatchTokens.colorTextPrimary, maxLines = 1)
+                        if (!iconsOnly) Text(
+                            if (labels == RoomNavigationLabels.FULL) tab.mode.label else tab.mode.shortLabel(),
+                            style = MaterialTheme.typography.labelLarge, color = WatchTokens.colorTextPrimary, maxLines = 1,
+                        )
                     }
                 }
             }
