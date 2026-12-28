@@ -1,5 +1,7 @@
 # Android acceptance evidence
 
+The latest source aligns discovery scrolling, compact catalog controls, library actions, screening and invitation cards, and notification grouping and settings with Web. Offline debug assembly, unit checks and lint passed. No device was connected for this build. Physical layout and notification settings behavior still require device verification.
+
 Offline debug assembly, unit checks and lint passed for the integrated changes. The HLS conversion path streams AVC/AAC from device codecs with bounded buffers and restarts the relay after seeks. Unsupported device codecs, protected media and audio beyond mono/stereo are rejected. Screen audio is mixed with the active microphone and stops when it is muted. Live device behavior remains unverified.
 
 Android requests the server's available browser display presets and offers the same quality choices as Web. Older servers retain the low-bandwidth fallback. Offline debug assembly, unit checks and lint passed. Live preset selection remains unverified.

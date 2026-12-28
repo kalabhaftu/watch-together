@@ -1,5 +1,7 @@
 # Next steps
 
+Verify the updated Android discovery pagination, library actions, screening and invitation cards, and notification settings on a narrow physical device.
+
 Verify Android HLS conversion, seek and pause recovery, and screen-audio gain on physical devices with authorized room participants.
 
 Verify Android browser display selection against servers with different allowed presets and the older-server fallback.

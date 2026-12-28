@@ -1,5 +1,7 @@
 # Feature matrix
 
+Android source follows Web discovery scrolling and compact catalog controls, library action menus, history resume labels, upcoming screenings, invitation metadata and grouped notification actions. Device layout and settings behavior remain unverified.
+
 Android source includes phone room-header icon actions, pending-request blocking, labeled playback settings, screen-audio gain, and a MediaCodec HLS conversion fallback. Device codec behavior and live calls remain unverified.
 
 Android browser display quality uses the server's available presets, with a low-bandwidth fallback for older servers. Offline debug assembly, unit checks and lint passed. Runtime verification remains open.

@@ -1,5 +1,7 @@
 # Remaining work
 
+Android discovery, catalog, library, screening, invitation and notification UI changes need physical-device verification, including returning from system notification settings.
+
 Android native codec conversion and screen-audio gain need physical-device verification. Confirm relay seeking, audio alignment, rotation and device codec compatibility.
 
 Android browser display presets need runtime verification against the configured supervisor. Offline debug assembly, unit checks and lint passed.
