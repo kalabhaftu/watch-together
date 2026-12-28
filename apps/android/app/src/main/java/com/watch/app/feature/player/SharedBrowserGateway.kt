@@ -3,6 +3,7 @@ package com.watch.app.feature.player
 import com.watch.app.core.contracts.SharedBrowserSession
 import com.watch.app.core.contracts.SharedBrowserOptions
 import com.watch.app.core.contracts.SharedBrowserCloudProfiles
+import com.watch.app.core.contracts.SharedBrowserScreenPresets
 import com.watch.app.core.contracts.SharedBrowserSessionResponse
 import com.watch.app.core.contracts.SharedBrowserStartRequest
 import com.watch.app.core.contracts.SharedBrowserScreenPreset
@@ -37,6 +38,11 @@ internal class SharedBrowserGateway(private val http: WatchHttpClient, private v
     suspend fun options(): SharedBrowserOptions =
         http.get<SharedBrowserOptions>("/rooms/$roomId/shared-browser/options").also {
             require(it.isValid()) { "The server returned invalid browser options." }
+        }
+
+    suspend fun screenPresets(): SharedBrowserScreenPresets =
+        http.get<SharedBrowserScreenPresets>("/rooms/$roomId/shared-browser/screen-presets").also {
+            require(it.isValid()) { "The server returned invalid browser display options." }
         }
 
     suspend fun cloudProfiles(): SharedBrowserCloudProfiles =

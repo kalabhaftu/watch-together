@@ -39,6 +39,12 @@ data class SharedBrowserCloudProfiles(val profiles: List<SharedBrowserCloudProfi
 }
 
 @Serializable
+data class SharedBrowserScreenPresets(val screenPresets: List<SharedBrowserScreenPreset>) {
+    fun isValid() = screenPresets.isNotEmpty() && screenPresets.size <= SharedBrowserScreenPreset.entries.size &&
+        screenPresets.zipWithNext().all { (a, b) -> a.ordinal < b.ordinal }
+}
+
+@Serializable
 data class SharedBrowserOptions(
     val defaultDurationSeconds: Int,
     val maximumDurationSeconds: Int,

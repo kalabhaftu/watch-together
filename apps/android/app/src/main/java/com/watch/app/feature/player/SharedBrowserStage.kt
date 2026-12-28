@@ -77,6 +77,21 @@ fun SharedBrowserStage(
     var displayPreset by rememberSaveable(roomId) { mutableStateOf<SharedBrowserScreenPreset?>(null) }
     var durationMinutes by rememberSaveable(roomId) { mutableStateOf("") }
     var browserOptions by remember(gateway) { mutableStateOf<SharedBrowserOptions?>(null) }
+    var screenPresets by remember(gateway) { mutableStateOf<List<SharedBrowserScreenPreset>?>(null) }
+    LaunchedEffect(gateway, isOwner) {
+        if (isOwner) {
+            try {
+                val available = gateway.screenPresets().screenPresets
+                screenPresets = available
+                if (displayPreset !in available) displayPreset = null
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (_: Exception) {
+                screenPresets = null
+                if (displayPreset != SharedBrowserScreenPreset.LOW_BANDWIDTH) displayPreset = null
+            }
+        }
+    }
     var cloudProfiles by remember(gateway) { mutableStateOf(emptyList<SharedBrowserCloudProfile>()) }
     var cloudProfileId by rememberSaveable(roomId) { mutableStateOf<String?>(null) }
 
@@ -254,7 +269,7 @@ fun SharedBrowserStage(
                 onAction = { scope.launch { refresh() } },
             )
             active == null || active.status == "ended" || active.status == "failed" -> {
-                if (isOwner) SharedBrowserDisplayPicker(displayPreset, !busy && !loading) { displayPreset = it }
+                if (isOwner) SharedBrowserDisplayPicker(displayPreset, screenPresets, !busy && !loading) { displayPreset = it }
                 if (isOwner) browserOptions?.let { options ->
                     SharedBrowserDurationPicker(options, durationMinutes, !busy && !loading) { durationMinutes = it }
                 }
