@@ -12,9 +12,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.imePadding
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.safeDrawing
-import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.CircularProgressIndicator
@@ -38,8 +35,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
-import androidx.core.view.WindowCompat
-import androidx.core.view.WindowInsetsCompat
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.ViewModelProvider
 import androidx.lifecycle.viewmodel.compose.viewModel
@@ -115,11 +110,6 @@ class MainActivity : ComponentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         installSplashScreen()
         super.onCreate(savedInstanceState)
-        WindowCompat.setDecorFitsSystemWindows(window, false)
-        WindowCompat.getInsetsController(window, window.decorView).apply {
-            isAppearanceLightStatusBars = false
-            show(WindowInsetsCompat.Type.statusBars())
-        }
 
         pendingDeepLinkRoute.value = WatchLinkParser.parse(intent)
         pendingNotification.value = NotificationNavigation.parse(intent)
@@ -140,7 +130,7 @@ class MainActivity : ComponentActivity() {
             CompositionLocalProvider(LocalDevicePerformancePreferences provides devicePerformance) {
                 WatchTheme {
                     Box(Modifier.fillMaxSize().background(WatchTokens.colorBackground)) {
-                        Box(Modifier.fillMaxSize().windowInsetsPadding(WindowInsets.safeDrawing).imePadding()) {
+                        Box(Modifier.fillMaxSize().imePadding()) {
                             WatchRootApp(
                                 activity = this@MainActivity,
                                 graph = graph,

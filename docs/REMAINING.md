@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android system status bar and outbox recovery**
+
+Physical status-bar appearance and live outbox recovery remain unverified.
+
 **Discovery OpenAPI coverage**
 
 Verify the served discovery OpenAPI document. Other operation schema coverage remains open.

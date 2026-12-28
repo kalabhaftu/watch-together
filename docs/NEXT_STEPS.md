@@ -1,5 +1,9 @@
 # Next steps
 
+**Android system status bar and outbox recovery**
+
+Confirm system-bar appearance on an unlocked device and verify queued messages after an account-service outage or account switch.
+
 **Discovery OpenAPI coverage**
 
 Inspect the served discovery OpenAPI operations and continue remaining operation schemas as needed.

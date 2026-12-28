@@ -1,5 +1,9 @@
 # Progress
 
+**Android system status bar and outbox recovery**
+
+Android now uses the platform window configuration for the visible status bar. Outbox retries temporary identity failures and rechecks the account before resending. Offline debug assembly, unit checks and lint passed. Device appearance and live outage recovery remain unverified.
+
 **Discovery OpenAPI coverage**
 
 Discovery OpenAPI schemas for trending, search, genres, browse and details are in source. API typecheck and build passed. Served document delivery remains unverified.

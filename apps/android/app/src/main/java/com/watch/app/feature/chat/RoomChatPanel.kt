@@ -77,6 +77,7 @@ import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
+import com.watch.app.core.offline.isRetryableOutboxSendFailure
 import com.watch.app.core.network.SseConnectionState
 import com.watch.app.core.offline.MessageOutboxStore
 import com.watch.app.core.offline.OutboxMessageEntry
@@ -271,7 +272,7 @@ internal fun RoomChatPanel(
                 runCatching { repository.sendTyping(roomId, false) }
                 loadLatest()
             } catch (e: ApiException) {
-                outboxStore.markFailed(clientId, e.message, e.status == null || e.status == 401 || e.status == 429 || e.status >= 500)
+                outboxStore.markFailed(clientId, e.message, isRetryableOutboxSendFailure(e.status))
                 feedback = e.message
             } catch (e: Exception) {
                 feedback = e.message ?: "Could not save the pending message."

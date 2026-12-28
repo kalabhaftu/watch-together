@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android system status bar and outbox recovery**
+
+The native window uses the system status bar. Room chat and direct messages retry transient failures with account verification and bounded attempts. Offline build, unit checks and lint passed. See [ADR 0243](decisions/0243-web-outbox-identity-recovery.md).
+
 **Discovery OpenAPI coverage**
 
 Discovery OpenAPI now describes all five discovery operations, including bounded responses and query parameters. API typecheck and build passed. Served delivery remains unverified.

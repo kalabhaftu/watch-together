@@ -24,7 +24,7 @@ class OutboxRetryWorker(context: Context, params: WorkerParameters) : CoroutineW
         val viewer = try {
             graph.httpClient.get<UserResponse>("/auth/me").user
         } catch (e: ApiException) {
-            return if (e.status == null || e.status >= 500) Result.retry() else Result.success()
+            return if (isTransientOutboxFailure(e.status)) Result.retry() else Result.success()
         }
         if (!viewer.id.equals(account, ignoreCase = true)) return Result.success()
 
@@ -49,8 +49,7 @@ class OutboxRetryWorker(context: Context, params: WorkerParameters) : CoroutineW
                 }
                 graph.outboxStore.remove(entry.clientMessageId)
             } catch (e: ApiException) {
-                if (e.status == 401) return Result.success()
-                val transient = e.status == null || e.status == 429 || e.status >= 500
+                val transient = isRetryableOutboxSendFailure(e.status)
                 graph.outboxStore.markFailed(entry.clientMessageId, e.message, transient)
                 if (transient && entry.attempts + 1 < MAX_ATTEMPTS) retry = true
             }

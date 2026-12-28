@@ -11,6 +11,7 @@ import com.watch.app.core.contracts.DirectMessage
 import com.watch.app.core.contracts.MessageAttachment
 import com.watch.app.core.contracts.ReactionCount
 import com.watch.app.core.network.ApiException
+import com.watch.app.core.offline.isRetryableOutboxSendFailure
 import com.watch.app.core.offline.MessageOutboxStore
 import com.watch.app.core.offline.OutboxMessageEntry
 import kotlinx.coroutines.CoroutineScope
@@ -270,7 +271,7 @@ internal class DmThreadController(
                 messages = (listOf(sent) + messages).associateBy { it.id }.values
                     .sortedByDescending { it.sequence }
             } catch (e: ApiException) {
-                outboxStore.markFailed(entry.clientMessageId, e.message, e.status == null || e.status == 401 || e.status == 429 || e.status >= 500)
+                outboxStore.markFailed(entry.clientMessageId, e.message, isRetryableOutboxSendFailure(e.status))
                 setStatus(e.message, isError = true)
             }
     }
