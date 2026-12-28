@@ -31,11 +31,11 @@ fun GuestPlaybackControls(
     busy: Boolean,
     onCommand: (GuestPlaybackIntent) -> Unit,
 ) {
-    var now by remember { mutableLongStateOf(System.currentTimeMillis()) }
+    var now by remember { mutableLongStateOf(PlaybackSyncClock.nowMs()) }
     var dragging by remember(snapshot.revision) { mutableStateOf<Float?>(null) }
     LaunchedEffect(Unit) {
         while (true) {
-            now = System.currentTimeMillis()
+            now = PlaybackSyncClock.nowMs()
             delay(500)
         }
     }

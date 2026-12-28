@@ -1,11 +1,17 @@
 package com.watch.app.feature.player
 
+import android.os.SystemClock
 import com.watch.app.core.contracts.PlaybackSnapshot
 import java.time.Instant
 import kotlin.math.max
 
 object PlaybackSyncClock {
-    fun parseServerOffsetMs(serverTimeIso: String, localNowMs: Long = System.currentTimeMillis()): Long {
+    private val origin by lazy { System.currentTimeMillis() to SystemClock.elapsedRealtime() }
+
+    /** Epoch-shaped time that advances through sleep without following device clock changes. */
+    fun nowMs(): Long = origin.first + SystemClock.elapsedRealtime() - origin.second
+
+    fun parseServerOffsetMs(serverTimeIso: String, localNowMs: Long = nowMs()): Long {
         val serverMs = runCatching { Instant.parse(serverTimeIso).toEpochMilli() }.getOrNull() ?: return 0L
         return serverMs - localNowMs
     }
@@ -13,7 +19,7 @@ object PlaybackSyncClock {
     fun expectedPositionMs(
         snapshot: PlaybackSnapshot,
         serverOffsetMs: Long,
-        localNowMs: Long = System.currentTimeMillis(),
+        localNowMs: Long = nowMs(),
     ): Long {
         val base = snapshot.positionMs.coerceAtLeast(0L)
         if (!snapshot.isPlaying) return base

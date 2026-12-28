@@ -178,9 +178,9 @@ class RoomPlaybackController(
     }
 
     private suspend fun requestPlayback(request: suspend () -> PlaybackResponse): PlaybackResponse {
-        val sentAt = System.currentTimeMillis()
+        val sentAt = clockEstimate.nowMs()
         val response = request()
-        clockEstimate.recordRequest(response.serverTime, sentAt, System.currentTimeMillis())
+        clockEstimate.recordRequest(response.serverTime, sentAt, clockEstimate.nowMs())
         return response
     }
 

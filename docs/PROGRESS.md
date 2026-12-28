@@ -1,5 +1,9 @@
 # Progress
 
+**Android guest playback recovery and clocks**
+
+Guest rooms now retry transient failures with bounded backoff, disable controls during reconnect, and clear cached media after one minute without revalidation. Native guest video synchronizes while foregrounded, with local volume, fullscreen and retry controls. Room and guest playback use a shared monotonic clock estimate. Offline assembly, unit checks and lint passed. The device disconnected before the latest APK could be installed. Live playback remains unverified. See [ADR 0234](decisions/0234-guest-room-recovery.md) and [ADR 0235](decisions/0235-web-monotonic-playback-clock.md).
+
 **Playback clocks, supervisor recovery and notification API descriptions**
 
 Web playback uses a monotonic time source and discards stale offset samples after a large clock step. Linux supervisor state locking uses a kernel-held flock that releases after a crash. Existing legacy lock files require a one-time operator migration. Notification and Web Push OpenAPI schemas cover existing operations. API and supervisor builds, Web typecheck and production build, and Web asset budgets passed. Live clock changes, Linux lock migration and served OpenAPI remain unverified. See [ADR 0235](decisions/0235-web-monotonic-playback-clock.md), [ADR 0236](decisions/0236-linux-supervisor-state-lock.md) and [ADR 0237](decisions/0237-notification-openapi.md).

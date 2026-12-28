@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android guest playback recovery**
+
+Install the latest APK when ADB reconnects. Verify guest expiry, prolonged disconnection, paused seeks, clock changes and fullscreen on an unlocked device.
+
 **Playback clocks and supervisor state locks**
 
 Verify Web synchronization across device clock changes and sleep. On Linux, confirm util-linux flock, local filesystem support, legacy lock migration and crash restart in an isolated staging release. Check notification schemas in the served OpenAPI document. See [ADR 0235](decisions/0235-web-monotonic-playback-clock.md), [ADR 0236](decisions/0236-linux-supervisor-state-lock.md) and [ADR 0237](decisions/0237-notification-openapi.md).

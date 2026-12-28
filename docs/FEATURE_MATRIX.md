@@ -548,6 +548,7 @@ API and shared contract support audio and video call lifecycle and capability-ga
 
 | Area | Source status | Verification and limitations |
 | --- | --- | --- |
+| Guest playback recovery | Guest polling backs off on transient failures, clears cached media after prolonged failure, and disables controls during reconnect. Foreground native video has drift correction, volume, fullscreen and retry controls. Room playback uses monotonic clock estimates. | Offline assembly, unit checks and lint passed. The device disconnected before installation of the latest APK. Live playback and reconnect behavior remain unverified. |
 | System bars and buffering pauses | The platform status bar remains visible with safe drawing insets. Room owners can configure buffering pauses and foreground Media3 playback can report sustained buffering. | Offline assembly, unit checks and lint passed. APK installed on Tecno. Visual and live multi-client behavior remain unverified; buffering requires API migration 0096. |
 | Touch seeking | Authorized native room video supports five-second double-taps and bounded horizontal-swipe seeks. Embedded and hosted players retain their existing controls. | Offline assembly, unit checks and lint passed. APK installed on Tecno. Touch and live synchronization remain unverified. |
 | Streaming guide | Opening a service reveals the bundled silent Web illustration, Android screen-sharing instructions and call controls. | Offline assembly, unit checks and lint passed. APK installed on Tecno. Video rendering and handoff remain unverified. |
