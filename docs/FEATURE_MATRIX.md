@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android microphone level**
+
+Native call settings expose microphone attenuation from 0–100%. The input callback preserves the separate device-audio mix. Offline debug assembly and installation passed. Audible output and screen-share mixing require a live call.
+
 **Private media recovery tooling**
 
 Database and private-media recovery procedures are documented. Media restore requires a verified manifest and a new isolated destination. Real recovery remains unverified. See [ADR 0261](decisions/0261-private-media-recovery.md).

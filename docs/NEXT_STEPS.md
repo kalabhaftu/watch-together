@@ -1,5 +1,9 @@
 # Next steps
 
+**Android microphone level**
+
+Verify attenuation, mute, push to talk, reconnect and optional screen audio with a second participant.
+
 **Private media recovery tooling**
 
 Rehearse a paired database and media backup and isolated restore using [the recovery runbook](DATABASE_RECOVERY.md). Verify references, permissions and representative media before cutover.

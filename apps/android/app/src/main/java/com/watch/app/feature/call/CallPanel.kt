@@ -46,6 +46,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
+import kotlin.math.roundToInt
 import androidx.core.content.ContextCompat
 import com.watch.app.core.design.WatchAdaptiveAction
 import com.watch.app.core.design.WatchBanner
@@ -339,6 +340,18 @@ fun CallPanel(
                         }
                     }
                     if (bluetoothDenied) Text("Bluetooth permission was denied. Watch will use a built-in or wired output.")
+
+                    Text("Microphone level · ${(state.microphoneLevel * 100).roundToInt()}%", style = MaterialTheme.typography.titleSmall)
+                    Slider(
+                        value = state.microphoneLevel,
+                        onValueChange = callManager::setMicrophoneLevel,
+                        valueRange = 0f..1f,
+                    )
+                    Text(
+                        "Adjust how loudly others hear your microphone in this call.",
+                        style = MaterialTheme.typography.bodySmall,
+                        color = WatchColors.textSecondary,
+                    )
 
                     Text("Camera quality", style = MaterialTheme.typography.titleSmall)
                     Row(

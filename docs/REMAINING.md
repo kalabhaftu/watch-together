@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android microphone level**
+
+Live microphone attenuation and device-audio mixing remain unverified.
+
 **Private media recovery tooling**
 
 An actual paired restore, access-control verification and encrypted off-host retention remain outstanding. See [ADR 0261](decisions/0261-private-media-recovery.md).

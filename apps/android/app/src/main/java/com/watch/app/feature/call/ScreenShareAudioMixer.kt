@@ -15,8 +15,7 @@ import io.livekit.android.room.track.Track
  * LiveKit mixes permitted device playback into the active microphone track.
  * Detach before muting the microphone or stopping the screen share.
  */
-internal class ScreenShareAudioMixer(private val context: Context) {
-    private var audioTrack: LocalAudioTrack? = null
+internal class ScreenShareAudioMixer(private val context: Context, private val microphone: MicrophoneLevelInput) {
     private var capturer: ScreenAudioCapturer? = null
 
     @RequiresApi(Build.VERSION_CODES.Q)
@@ -32,8 +31,8 @@ internal class ScreenShareAudioMixer(private val context: Context) {
         val capture = ScreenAudioCapturer.createFromScreenShareTrack(screen) ?: return false
         try {
             capture.gain = 0.1f
-            microphone.setAudioBufferCallback(capture)
-            audioTrack = microphone
+            this.microphone.bind(microphone)
+            this.microphone.setScreenCapture(capture)
             capturer = capture
             return true
         } catch (error: Exception) {
@@ -43,11 +42,9 @@ internal class ScreenShareAudioMixer(private val context: Context) {
     }
 
     fun stop() {
-        val track = audioTrack
         val capture = capturer
-        audioTrack = null
         capturer = null
-        runCatching { track?.setAudioBufferCallback(null) }
+        microphone.setScreenCapture(null)
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
             runCatching { capture?.releaseAudioResources() }
         }

@@ -1,5 +1,9 @@
 # Progress
 
+**Android microphone level**
+
+Call settings now include a 0–100% microphone level control. The LiveKit input callback attenuates microphone PCM before optional device-audio mixing. An isolated offline debug build passed and the APK was installed on the Tecno. Live call audio remains unverified.
+
 **Private media recovery tooling**
 
 The recovery scripts can copy the full private media root into a new backup directory with a SHA-256 manifest and restore it into a new isolated directory. Pair the backup with a PostgreSQL dump during a write freeze. Script syntax checks passed. A real restore and application-level verification remain outstanding. See [ADR 0261](decisions/0261-private-media-recovery.md).

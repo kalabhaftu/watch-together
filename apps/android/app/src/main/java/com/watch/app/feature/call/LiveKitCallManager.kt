@@ -20,6 +20,7 @@ import io.livekit.android.room.participant.ConnectionQuality
 import io.livekit.android.room.participant.Participant
 import io.livekit.android.room.track.CameraPosition
 import io.livekit.android.room.track.LocalVideoTrack
+import io.livekit.android.room.track.LocalAudioTrack
 import io.livekit.android.room.track.LocalScreencastVideoTrack
 import io.livekit.android.room.track.LocalVideoTrackOptions
 import io.livekit.android.room.track.RemoteAudioTrack
@@ -73,6 +74,7 @@ data class CallUiState(
     val status: CallConnectionStatus = CallConnectionStatus.IDLE,
     val roomCallState: RoomCallState? = null,
     val micEnabled: Boolean = false,
+    val microphoneLevel: Float = 1f,
     val cameraEnabled: Boolean = false,
     val screenShareEnabled: Boolean = false,
     val screenPreview: CallVideoTile? = null,
@@ -110,7 +112,8 @@ class LiveKitCallManager(
     private val appContext = context.applicationContext
     private val audioRouter = CallAudioRouter(appContext, ::onAudioFocusChanged)
     private val microphoneLock = Mutex()
-    private val screenAudio = ScreenShareAudioMixer(appContext)
+    private val microphoneInput = MicrophoneLevelInput()
+    private val screenAudio = ScreenShareAudioMixer(appContext, microphoneInput)
     private var liveKitRoom: Room? = null
     private var sharedScreenTrack: LocalScreencastVideoTrack? = null
     private var screenShareGeneration = 0L
@@ -317,8 +320,25 @@ class LiveKitCallManager(
             stopScreenAudio()
             _state.value = _state.value.copy(notice = "Device audio sharing stopped when the microphone was muted.")
         }
+        if (!effective) microphoneInput.bind(null)
         room.localParticipant.setMicrophoneEnabled(effective)
+        bindMicrophoneInput(room)
         Unit
+    }
+
+    private fun bindMicrophoneInput(room: Room) {
+        val participant = room.localParticipant
+        val track = if (participant.isMicrophoneEnabled) {
+            participant.getTrackPublication(Track.Source.MICROPHONE)?.track as? LocalAudioTrack
+        } else null
+        microphoneInput.bind(track)
+    }
+
+    fun setMicrophoneLevel(level: Float) {
+        if (!level.isFinite()) return
+        val value = level.coerceIn(0f, 1f)
+        microphoneInput.setLevel(value)
+        _state.value = _state.value.copy(microphoneLevel = value)
     }
 
     private fun onAudioFocusChanged(focus: CallAudioFocus) {
@@ -640,6 +660,7 @@ class LiveKitCallManager(
 
     private fun rebuildParticipantSnapshot() {
         val room = liveKitRoom ?: return
+        bindMicrophoneInput(room)
         if (!room.localParticipant.isMicrophoneEnabled && _state.value.screenShareAudioEnabled) {
             stopScreenAudio()
         }
@@ -722,6 +743,7 @@ class LiveKitCallManager(
         sharedScreenTrack = null
         runCatching { shared?.stop() }
         stopScreenAudio()
+        microphoneInput.bind(null)
         eventsJob?.cancel()
         eventsJob = null
         poorNetworkJob?.cancel()
