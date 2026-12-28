@@ -24,6 +24,8 @@ internal fun SharedLinkBoard(state: JsonObject, disabled: Boolean, command: (Jso
     val shared = rawShared?.let(::safeSharedActivityUrl)
     if (rawShared != null && shared == null) Text("The shared link is invalid.")
     if (shared != null) {
+        SharedLinkPreview(shared)
+        androidx.compose.material3.Text("Some sites do not allow embedding.")
         val context = androidx.compose.ui.platform.LocalContext.current
         WatchSecondaryButton("Open shared link", {
             try {
@@ -40,7 +42,7 @@ internal fun SharedLinkBoard(state: JsonObject, disabled: Boolean, command: (Jso
 }
 
 /** Matches the room activity contract's public HTTPS URL restrictions. */
-private fun safeSharedActivityUrl(value: String): String? {
+internal fun safeSharedActivityUrl(value: String): String? {
     if (value.isEmpty() || value.length > 2048 || value.any { it.code < 32 || it.code == 127 }) return null
     val url = value.toHttpUrlOrNull() ?: return null
     val host = url.host.lowercase()

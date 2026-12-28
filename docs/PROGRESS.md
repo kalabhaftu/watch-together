@@ -1,5 +1,9 @@
 # Progress
 
+**Android call recovery and shared previews**
+
+Calls now reflect LiveKit reconnection and cancel pending joins safely. Shared links have a sandboxed preview and external fallback, media processing refreshes while active, and browser owner controls sit below the viewport. Offline assembly, unit checks and lint passed. The APK installed on the Tecno device. The notification shade prevented inspection of the new screens.
+
 **Shared direct-message pins and conditional notifications**
 
 Web and desktop now let either active conversation participant pin or unpin messages for both. The API enforces current friendship, a 50-pin limit, and deletion cleanup. Migration 0102 is generated and has not been applied to a live database. Notification pages now support authorized ETag revalidation with a bounded Web memory cache. See [ADR 0278](decisions/0278-direct-message-pins.md) and [ADR 0277](decisions/0277-conditional-notification-pages.md).

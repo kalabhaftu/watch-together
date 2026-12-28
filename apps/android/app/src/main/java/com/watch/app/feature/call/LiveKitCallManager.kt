@@ -28,6 +28,7 @@ import io.livekit.android.room.track.Track
 import io.livekit.android.room.track.VideoCaptureParameter
 import io.livekit.android.room.track.VideoTrack
 import io.livekit.android.room.participant.VideoTrackPublishOptions
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.cancel
@@ -133,6 +134,8 @@ class LiveKitCallManager(
             onPublishedTrackStopped = { stopped -> if (sharedScreenTrack === stopped) stopScreenShare() },
         )
     }
+    private var joinJob: Job? = null
+    private var connectionGeneration = 0L
     private var eventsJob: Job? = null
     private var pollJob: Job? = null
     private var poorNetworkJob: Job? = null
@@ -196,23 +199,24 @@ class LiveKitCallManager(
     }
 
     fun joinCall(joinMuted: Boolean = true) {
-        if (_state.value.status == CallConnectionStatus.CONNECTING ||
-            _state.value.status == CallConnectionStatus.CONNECTED
-        ) {
-            return
-        }
-        manuallyLeft = false
-        scope.launch {
-            _state.value = _state.value.copy(
-                status = CallConnectionStatus.CONNECTING,
-                error = null,
-                notice = null,
+        if (_state.value.status in setOf(
+                CallConnectionStatus.CONNECTING, CallConnectionStatus.CONNECTED, CallConnectionStatus.RECONNECTING,
             )
+        ) return
+        manuallyLeft = false
+        val generation = ++connectionGeneration
+        _state.value = _state.value.copy(
+            status = CallConnectionStatus.CONNECTING,
+            error = null,
+            notice = null,
+        )
+        joinJob = scope.launch {
             try {
                 val session = sessionProvider?.invoke() ?: http.postJson<Map<String, String>, RoomLiveKitSession>(
                     "/rooms/$roomId/livekit-token",
                     emptyMap(),
                 )
+                if (generation != connectionGeneration) return@launch
                 val room = LiveKit.create(
                     appContext = appContext,
                     options = RoomOptions(
@@ -227,6 +231,7 @@ class LiveKitCallManager(
                 observeRoomEvents(room)
 
                 room.connect(session.serverUrl, session.token, ConnectOptions())
+                if (generation != connectionGeneration || liveKitRoom !== room) return@launch
                 cameraNetworkMonitor.start()
                 room.localParticipant.videoTrackCaptureDefaults = cameraOptions()
                 val enableMic = !joinMuted && !_state.value.pushToTalkEnabled
@@ -240,13 +245,17 @@ class LiveKitCallManager(
                     error = null,
                 )
                 rebuildParticipantSnapshot()
+            } catch (e: CancellationException) {
+                throw e
             } catch (e: ApiException) {
+                if (generation != connectionGeneration) return@launch
                 cleanupRoom()
                 _state.value = _state.value.copy(
                     status = CallConnectionStatus.ERROR,
                     error = e.message,
                 )
-            } catch (e: Throwable) {
+            } catch (e: Exception) {
+                if (generation != connectionGeneration) return@launch
                 cleanupRoom()
                 _state.value = _state.value.copy(
                     status = CallConnectionStatus.ERROR,
@@ -258,6 +267,9 @@ class LiveKitCallManager(
 
     fun leaveCall() {
         manuallyLeft = true
+        connectionGeneration++
+        joinJob?.cancel()
+        joinJob = null
         cleanupRoom()
         _state.value = _state.value.copy(
             status = CallConnectionStatus.IDLE,
@@ -590,7 +602,20 @@ class LiveKitCallManager(
         eventsJob?.cancel()
         eventsJob = scope.launch {
             room.events.collect { event ->
+                if (liveKitRoom !== room) return@collect
                 when (event) {
+                    is RoomEvent.Reconnecting -> {
+                        _state.value = _state.value.copy(
+                            status = CallConnectionStatus.RECONNECTING,
+                            notice = "Reconnecting to the call…",
+                        )
+                    }
+                    is RoomEvent.Reconnected -> {
+                        _state.value = _state.value.copy(
+                            status = CallConnectionStatus.CONNECTED,
+                            notice = "Call connection restored.",
+                        )
+                    }
                     is RoomEvent.ActiveSpeakersChanged -> {
                         activeSpeakerIdentities.clear()
                         val localId = room.localParticipant.identity?.value
@@ -609,6 +634,9 @@ class LiveKitCallManager(
                     }
                     is RoomEvent.Disconnected -> {
                         if (!manuallyLeft) {
+                            connectionGeneration++
+                            joinJob?.cancel()
+                            joinJob = null
                             _state.value = _state.value.copy(
                                 status = CallConnectionStatus.IDLE,
                                 micEnabled = false,
@@ -760,6 +788,9 @@ class LiveKitCallManager(
     }
 
     fun release() {
+        connectionGeneration++
+        joinJob?.cancel()
+        joinJob = null
         scope.cancel()
         pollJob?.cancel()
         pollJob = null

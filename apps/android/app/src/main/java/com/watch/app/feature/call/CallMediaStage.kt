@@ -90,7 +90,9 @@ fun CallMediaStage(
                     Text("Call media stage", style = MaterialTheme.typography.titleMedium)
                     val activeCount = state.roomCallState?.participants?.size ?: 0
                     Text(
-                        text = if (activeCount > 0) {
+                        text = if (state.status == CallConnectionStatus.RECONNECTING) {
+                            "Reconnecting to the call…"
+                        } else if (activeCount > 0) {
                             "$activeCount participant${if (activeCount == 1) "" else "s"} in the call right now."
                         } else {
                             "Join the room call to view shared screens and cameras."
@@ -98,7 +100,7 @@ fun CallMediaStage(
                         style = MaterialTheme.typography.bodySmall,
                         color = WatchColors.textSecondary,
                     )
-                    if (state.roomCallState?.available != false) {
+                    if (state.roomCallState?.available != false && state.status != CallConnectionStatus.RECONNECTING) {
                         WatchPrimaryButton(
                             text = if (state.status == CallConnectionStatus.CONNECTING) "Connecting…" else "Join call",
                             busy = state.status == CallConnectionStatus.CONNECTING,

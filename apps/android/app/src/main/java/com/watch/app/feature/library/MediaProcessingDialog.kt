@@ -33,6 +33,8 @@ import com.watch.app.core.design.WatchSecondaryButton
 import com.watch.app.core.design.WatchSurfaceCard
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.ApiException
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 
 @Composable
@@ -62,6 +64,23 @@ fun MediaProcessingDialog(
     }
 
     LaunchedEffect(asset.id) { load() }
+
+    val processingActive = status?.job?.state in setOf("waiting_capacity", "queued", "probing", "cancel_requested")
+    LaunchedEffect(asset.id, processingActive, loading, busy) {
+        if (!processingActive || loading || busy) return@LaunchedEffect
+        while (true) {
+            delay(5_000)
+            try {
+                status = repository.getProcessing(asset.id)
+                error = null
+                if (status?.job?.state !in setOf("waiting_capacity", "queued", "probing", "cancel_requested")) break
+            } catch (e: CancellationException) {
+                throw e
+            } catch (e: Exception) {
+                error = e.message ?: "Could not refresh processing status."
+            }
+        }
+    }
 
     AlertDialog(
         onDismissRequest = onDismiss,

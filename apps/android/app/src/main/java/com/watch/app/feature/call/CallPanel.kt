@@ -206,9 +206,9 @@ fun CallPanel(
                             }
                             Text(subtitle, style = MaterialTheme.typography.bodySmall, color = WatchColors.textSecondary)
                         }
-                        if (state.status == CallConnectionStatus.CONNECTED) {
+                        if (state.status in setOf(CallConnectionStatus.CONNECTED, CallConnectionStatus.RECONNECTING, CallConnectionStatus.CONNECTING)) {
                             WatchDangerButton(
-                                text = "Leave",
+                                text = if (state.status == CallConnectionStatus.CONNECTING) "Cancel" else "Leave",
                                 onClick = { callManager.leaveCall() },
                             )
                         } else {

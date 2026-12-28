@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android call recovery and shared previews**
+
+The latest APK installed successfully. The device notification shade was open during inspection. Live call media, shared-link framing and browser recovery still need runtime verification.
+
 **Direct-message pins and notification revalidation**
 
 Migration 0102 is generated and requires authorized application before the new pin routes are used. Verify concurrent pin limits, friendship revocation, message deletion and cross-client refresh when runtime verification is scheduled. Notification revalidation and account-switch behavior remain unverified in browsers.

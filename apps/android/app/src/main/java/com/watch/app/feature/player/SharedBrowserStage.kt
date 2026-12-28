@@ -3,12 +3,9 @@ package com.watch.app.feature.player
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -75,7 +72,6 @@ fun SharedBrowserStage(
     var actionJob by remember(roomId) { mutableStateOf<Job?>(null) }
     var attemptedJoin by remember(roomId) { mutableStateOf<String?>(null) }
     var foregroundGeneration by remember(roomId) { mutableIntStateOf(0) }
-    var pickerOpen by remember(roomId) { mutableStateOf(false) }
     var displayPreset by rememberSaveable(roomId) { mutableStateOf<SharedBrowserScreenPreset?>(null) }
 
     fun disconnect() {
@@ -246,42 +242,7 @@ fun SharedBrowserStage(
                 )
             }
             else -> {
-                Text("Session status: ${active.status}", style = MaterialTheme.typography.titleMedium)
-                if (isOwner) {
-                    Box {
-                        WatchSecondaryButton(text = "Assign control", onClick = { pickerOpen = true })
-                        DropdownMenu(expanded = pickerOpen, onDismissRequest = { pickerOpen = false }) {
-                            val candidates = (listOf(currentUserId to "Room owner") + members)
-                                .distinctBy { it.first.lowercase() }
-                            DropdownMenuItem(text = { Text("View only") }, onClick = {
-                                pickerOpen = false
-                                action { session = gateway.assign(active, null) }
-                            })
-                            candidates.forEach { (id, name) ->
-                                DropdownMenuItem(text = { Text(name) }, onClick = {
-                                    pickerOpen = false
-                                    action { session = gateway.assign(active, id) }
-                                })
-                            }
-                        }
-                    }
-                }
-                Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (active.status == "running" && joined == null) {
-                        WatchPrimaryButton(
-                            text = "Retry connection",
-                            busy = busy, enabled = !busy,
-                            onClick = { connect(active) },
-                        )
-                    }
-                    if (isOwner) WatchDangerButton(text = "Stop", onClick = {
-                        action {
-                            gateway.stop(active)
-                            disconnect()
-                            session = null
-                        }
-                    })
-                }
+                if (active.status != "running") Text("Browser ${active.status}", style = MaterialTheme.typography.titleMedium)
                 if (joined != null) {
                     val authorized = active.status == "running" && joined.controller &&
                         active.controllerUserId.equals(currentUserId, ignoreCase = true)
@@ -316,13 +277,7 @@ fun SharedBrowserStage(
                             else -> "Waiting for browser video…"
                         })
                         if (mediaStatus in setOf("stalled", "failed")) {
-                            WatchSecondaryButton("Reconnect video", onClick = {
-                                action {
-                                    disconnect()
-                                    status = "connecting"
-                                    connection = gateway.join(active, currentUserId)
-                                }
-                            })
+                            WatchSecondaryButton("Reconnect video", onClick = { if (!busy) connect(active) })
                         }
                     }
                     if (status == "connected") {
@@ -348,8 +303,30 @@ fun SharedBrowserStage(
                             }
                         }
                     }
-                    WatchSecondaryButton(text = "Disconnect", onClick = {
-                        disconnect()
+
+                }
+                if (active.status == "running") {
+                    if (joined == null) {
+                        WatchPrimaryButton(text = "Retry connection", busy = busy, enabled = !busy, onClick = { connect(active) })
+                    } else {
+                        WatchSecondaryButton(text = "Reconnect", onClick = { if (!busy) connect(active) })
+                    }
+                }
+                if (isOwner) {
+                    if (joined != null) {
+                        SharedBrowserPermissions(
+                            currentUserId = currentUserId, controllerUserId = active.controllerUserId, members = members,
+                            enabled = active.status == "running" && !busy,
+                            onAssign = { userId -> action { session = gateway.assign(active, userId) } },
+                        )
+                    }
+                    WatchDangerButton(text = "Stop browser", onClick = {
+                        if (!busy) action {
+                            gateway.stop(active)
+                            disconnect()
+                            attemptedJoin = null
+                            session = null
+                        }
                     })
                 }
             }

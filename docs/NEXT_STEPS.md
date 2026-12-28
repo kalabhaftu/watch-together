@@ -1,5 +1,9 @@
 # Next steps
 
+**Android call recovery and shared previews**
+
+Check call reconnection, shared-link framing, browser controls and processing updates on the installed device when it is available for interaction.
+
 **Direct-message pins and notification revalidation**
 
 Apply migration 0102 only during an authorized deployment. When runtime verification is scheduled, check shared pin permissions and cleanup, reconnect refresh, and notification cache isolation across account changes.

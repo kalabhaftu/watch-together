@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android call recovery and shared previews**
+
+Android handles SDK reconnection events, previews shared links in a restricted WebView and polls active processing jobs. Offline build, unit checks and lint passed. Installation succeeded. Live call recovery and preview behavior remain unverified.
+
 **Direct-message pins and notification revalidation**
 
 Web and desktop implement shared direct-message pins. The API checks active friendship, limits each conversation to 50 pins, and removes pins on message deletion. Migration 0102 is pending application. Web notification pages use account-bound ETags and a bounded in-memory cache. Runtime behavior remains unverified.
