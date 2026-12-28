@@ -687,6 +687,13 @@
       "when": 1798452137976,
       "tag": "0097_account_audio_only_data_saver",
       "breakpoints": true
+    },
+    {
+      "idx": 98,
+      "version": "7",
+      "when": 1798456635887,
+      "tag": "0098_recent_participants",
+      "breakpoints": true
     }
   ]
 }

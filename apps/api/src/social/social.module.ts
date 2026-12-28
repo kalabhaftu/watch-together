@@ -10,15 +10,18 @@ import { BlocksController } from './blocks.controller.js';
 import { BlocksService } from './blocks.service.js';
 import { FriendSearchController } from './friend-search.controller.js';
 import { FriendSearchService } from './friend-search.service.js';
+import { RecentParticipantsController } from './recent-participants.controller.js';
+import { RecentParticipantsService } from './recent-participants.service.js';
 
 @Module({
   imports: [AuthModule, DirectMessagesModule],
-  controllers: [FriendsController, FriendSearchController, PresenceController, BlocksController],
+  controllers: [FriendsController, FriendSearchController, PresenceController, BlocksController, RecentParticipantsController],
   providers: [
     FriendRequestsService,
     FriendshipsService,
     FriendSearchService,
     PresenceService,
+    RecentParticipantsService,
     BlocksService,
     SocialAccountDeletionService,
   ],

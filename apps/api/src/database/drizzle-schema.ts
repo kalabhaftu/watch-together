@@ -18,6 +18,7 @@ import { profilePhotos, profiles, users } from './identity.schema.js';
 import { roomInvites, roomMembers, roomMessages, rooms, userPresence } from './rooms.schema.js';
 import { roomCovers } from './room-covers.schema.js';
 import { roomPresenceSessions } from './room-presence.schema.js';
+import { recentParticipants } from './recent-participants.schema.js';
 import { roomPlayActivities } from './room-play-activities.schema.js';
 import { roomScreenings, roomScreeningRsvps } from './room-screenings.schema.js';
 import { roomQueueSuggestions } from './room-queue-suggestions.schema.js';
@@ -45,6 +46,7 @@ import { roomSlugs } from './room-slugs.schema.js';
 import { roomMediaPickStates, roomMediaPicks } from './room-media-picks.schema.js';
 
 export const schema = {
+  recentParticipants,
   notificationFcmDevices,
   notificationFcmOutbox,
   users,

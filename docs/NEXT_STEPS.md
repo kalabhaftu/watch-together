@@ -1,5 +1,13 @@
 # Next steps
 
+**Recent participants**
+
+Apply migration 0098 and verify co-presence, privacy changes, blocking and cleanup with two accounts. See [ADR 0254](decisions/0254-recent-participants.md).
+
+**Web microphone level**
+
+Verify attenuation, mute, push to talk, device switching and reconnect during a live call. See [ADR 0255](decisions/0255-web-microphone-level.md).
+
 **API call, social and administration schemas**
 
 Inspect these operations in the served OpenAPI document during the next authorized staging verification. Continue documenting other partial operations. See [ADR 0253](decisions/0253-call-social-admin-openapi.md).

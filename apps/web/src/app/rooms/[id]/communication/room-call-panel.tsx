@@ -8,6 +8,7 @@ import { CameraSettings } from './room-camera-controls';
 import { ScreenSettings } from './room-screen-share-controls';
 import { RoomParticipantVolumeControls } from './room-participant-volume-controls';
 import { PushToTalkStatus } from './room-microphone-controls';
+import { RoomMicrophoneLevelControls } from './room-microphone-level-controls';
 import { ProfileAvatar } from '../../../profile-photos/profile-avatar';
 
 export function RoomCallPanel() {
@@ -99,6 +100,7 @@ export function RoomCallPanel() {
               Push to talk
             </label>
             <RoomAudioDeviceControls room={audio.room} />
+            <RoomMicrophoneLevelControls control={connected.microphoneLevel} />
           </details>
           <details className={styles.settings}>
             <summary>Connection and audio</summary>

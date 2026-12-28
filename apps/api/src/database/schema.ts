@@ -14,6 +14,7 @@ export * from './room-report-escalations.schema.js';
 export * from './rooms.schema.js';
 export * from './room-covers.schema.js';
 export * from './room-presence.schema.js';
+export * from './recent-participants.schema.js';
 export * from './room-play-activities.schema.js';
 export * from './room-screenings.schema.js';
 export * from './room-queue-suggestions.schema.js';

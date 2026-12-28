@@ -1,5 +1,13 @@
 # Remaining work
 
+**Recent participants**
+
+Apply migration 0098 and verify co-presence, privacy changes, blocking and cleanup with two accounts. See [ADR 0254](decisions/0254-recent-participants.md).
+
+**Web microphone level**
+
+Verify attenuation, mute, push to talk, device switching and reconnect during a live call. See [ADR 0255](decisions/0255-web-microphone-level.md).
+
 **API call, social and administration schemas**
 
 Schemas are in source for direct calls, friends, blocks, presence, media processing and admin operations. Served delivery and other partial operation schemas remain open. See [ADR 0253](decisions/0253-call-social-admin-openapi.md).

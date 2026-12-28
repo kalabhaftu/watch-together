@@ -7,6 +7,7 @@ import {
   friendRequests,
   friendships,
   profiles,
+  recentParticipants,
   roomTargetedInvitations,
   userBlocks,
   users,
@@ -90,6 +91,10 @@ export class BlocksService {
         .delete(friendships)
         .where(and(eq(friendships.userOneId, firstId), eq(friendships.userTwoId, secondId)));
       await terminatePairDirectCalls(tx, firstId, secondId);
+      await tx.delete(recentParticipants).where(or(
+        and(eq(recentParticipants.userId, firstId), eq(recentParticipants.participantId, secondId)),
+        and(eq(recentParticipants.userId, secondId), eq(recentParticipants.participantId, firstId)),
+      ));
       const removedRequests = await tx
         .delete(friendRequests)
         .where(

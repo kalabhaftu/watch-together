@@ -1,17 +1,21 @@
-import { NotFoundException, Injectable } from '@nestjs/common';
+import { NotFoundException, Injectable, Logger } from '@nestjs/common';
 import { and, asc, eq, isNull, sql } from 'drizzle-orm';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { profiles, roomMembers, roomPresenceSessions, rooms, userPresence, users } from '../database/schema.js';
+import { RecentParticipantsService } from './recent-participants.service.js';
 
 const PRESENCE_ONLINE_WINDOW_MS = 90_000;
 const HEARTBEATS_PER_USER_PER_MINUTE = 60;
 
 @Injectable()
 export class PresenceService {
+  private readonly logger = new Logger(PresenceService.name);
+  private lastRecentParticipantsWarning = 0;
   constructor(
     private readonly database: DatabaseService,
     private readonly rateLimiter: AuthRateLimiter,
+    private readonly recentParticipants: RecentParticipantsService,
   ) {}
 
   async heartbeat(userId: string, roomId: string | null, clientId: string | null): Promise<void> {
@@ -70,6 +74,17 @@ export class PresenceService {
           });
       }
     });
+    if (roomId) {
+      try {
+        await this.recentParticipants.record(userId, roomId);
+      } catch {
+        // Recent history must not prevent an authorized presence heartbeat.
+        if (Date.now() - this.lastRecentParticipantsWarning > 60_000) {
+          this.lastRecentParticipantsWarning = Date.now();
+          this.logger.warn('Recent participant recording failed.');
+        }
+      }
+    }
   }
 
   async leaveRoom(userId: string, roomId: string, clientId: string): Promise<void> {

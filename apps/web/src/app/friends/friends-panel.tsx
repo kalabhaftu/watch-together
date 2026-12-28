@@ -1,6 +1,7 @@
 'use client';
 
 import { UserGroupIcon, UserAdd01Icon, SecurityCheckIcon } from '@hugeicons/core-free-icons';
+import { useState } from 'react';
 import { SectionSwitcher } from '../ui/section-switcher';
 import Link from 'next/link';
 import { BlockedAccountsSection } from '../blocks/blocked-accounts-section';
@@ -10,11 +11,13 @@ import { useToast } from '../ui/toast-provider';
 import { FriendSearchForm } from './friend-search-form';
 import { FriendRequestsSection } from './friend-requests-section';
 import { FriendsDirectory } from './friends-directory';
+import { RecentParticipantsSection } from './recent-participants-section';
 import styles from './friends-panel.module.css';
 import { useFriendsBook } from './use-friends-book';
 
 export function FriendsPanel({ showRequests = false }: { showRequests?: boolean }) {
   const friends = useFriendsBook();
+  const [recentRevision, setRecentRevision] = useState(0);
   const showToast = useToast();
   const {
     users: blockedUsers,
@@ -35,6 +38,7 @@ export function FriendsPanel({ showRequests = false }: { showRequests?: boolean 
         return;
       }
       friends.removeUserFromBook(userId);
+      setRecentRevision((value) => value + 1);
       showToast({
         kind: 'success',
         title: `Blocked @${targetUsername}`,
@@ -149,6 +153,15 @@ export function FriendsPanel({ showRequests = false }: { showRequests?: boolean 
                   void blockUser(request.user.id, request.user.username);
                 }}
               />
+            ),
+          },
+          {
+            id: 'recent',
+            label: 'Recent',
+            icon: UserGroupIcon,
+            content: (
+              <RecentParticipantsSection key={recentRevision} book={book} busy={busy}
+                onRequest={friends.sendRequest} onSignedOut={friends.markSignedOut} />
             ),
           },
           {

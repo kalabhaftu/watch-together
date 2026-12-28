@@ -16,6 +16,10 @@ const request = object({ id: uuid, createdAt: date, user: object(profile) });
 const block = object({ userId: uuid, username, displayName, blockedAt: date });
 
 export const socialContracts: Record<string, OperationContract> = {
+  'RecentParticipantsController.list': {
+    response: object({ participants: { type: 'array', maxItems: 50, items: object({ ...profile, lastSeenAt: date }) } }),
+    description: 'Recent visible co-participants, excluding blocked accounts and guests.',
+  },
   'FriendsController.list': {
     response: object({
       friends: { type: 'array', maxItems: 200, items: friend },

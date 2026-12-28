@@ -1,5 +1,13 @@
 # Feature matrix
 
+**Recent participants**
+
+Friends now lists recent visible co-participants without exposing room identifiers. API filters guests, hidden presence and blocked accounts, retains records for 30 days and cleans up on block or deletion. Migration 0098 is required. See [ADR 0254](decisions/0254-recent-participants.md).
+
+**Web microphone level**
+
+Room calls now offer a per-call microphone attenuation control using a LiveKit audio processor. It leaves screen and playback audio unchanged. Live audio behavior remains unverified. See [ADR 0255](decisions/0255-web-microphone-level.md).
+
 **API call, social and administration schemas**
 
 Generated schemas cover direct calls, friends, blocks, presence, media processing and admin operations. Served delivery remains unverified. See [ADR 0253](decisions/0253-call-social-admin-openapi.md).
