@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Android processed sharing and activity controls**
+
+Android supports queueing and playing eligible library uploads, automatic shared-browser connection and compact arcade controls. Offline build, unit checks and lint passed. Runtime verification of the latest APK remains open.
+
 **Desktop microphone level and Windows signing**
 
 Desktop source includes an outgoing microphone level control, unavailable during push-to-talk. The manually dispatched Windows packaging workflow optionally signs NSIS and MSI installers and verifies their checksums. Native audio behavior and actual certificate signing remain unverified.

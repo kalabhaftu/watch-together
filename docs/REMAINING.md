@@ -1,5 +1,9 @@
 # Remaining work
 
+**Android processed sharing and activity controls**
+
+The latest APK awaits device installation after ADB disconnected. Processed room playback, shared-browser connection and arcade interaction remain unverified at runtime.
+
 **Desktop microphone level and signed installers**
 
 Verify microphone attenuation, mute during processor changes, and push-to-talk transitions on Windows. Run the optional signing workflow only with an authorized code-signing certificate and timestamp service. Signed automatic updates remain unimplemented.

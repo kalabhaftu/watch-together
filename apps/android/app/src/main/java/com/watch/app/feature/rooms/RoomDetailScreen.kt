@@ -88,6 +88,7 @@ import com.watch.app.feature.chat.RoomChatPanel
 import com.watch.app.feature.chat.rememberRoomChatSession
 import com.watch.app.feature.chat.rememberRoomChatSoundCoordinator
 import com.watch.app.feature.chat.RoomChatRepository
+import com.watch.app.feature.library.MediaLibraryRepository
 import com.watch.app.feature.player.ExoPlayerStage
 import com.watch.app.feature.player.LocalRoomPlayerVisible
 import com.watch.app.feature.player.LocalFileFingerprinter
@@ -127,6 +128,7 @@ fun RoomDetailScreen(
     outboxStore: MessageOutboxStore,
     roomsRepository: RoomsRepository,
     roomQueueRepository: RoomQueueRepository,
+    mediaLibraryRepository: MediaLibraryRepository,
     queueSuggestionsRepository: QueueSuggestionsRepository,
     roomChatRepository: RoomChatRepository,
     onPipEligibleChanged: (Boolean) -> Unit,
@@ -672,6 +674,7 @@ fun RoomDetailScreen(
                             queue = queue,
                             playbackRevision = playerState.snapshot?.revision ?: 0,
                             repository = roomQueueRepository,
+                            mediaLibraryRepository = mediaLibraryRepository,
                             suggestionsRepository = queueSuggestionsRepository,
                             onPlayNowUrl = { url, title ->
                                 val response = playbackController.sendLoadUrlCommand(url, title)

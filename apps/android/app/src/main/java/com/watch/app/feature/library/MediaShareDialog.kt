@@ -50,11 +50,13 @@ fun ShareToRoomDialog(
     var sharingRoomId by remember { mutableStateOf<String?>(null) }
     var rooms by remember { mutableStateOf<List<RoomSummary>>(emptyList()) }
     var error by remember { mutableStateOf<String?>(null) }
+    val availability = rememberRoomShareAvailability(listOf(asset), repository)
+    val shareable = hasNativeRoomPlayback(asset) || availability[asset.id] == RoomShareAvailability.READY
 
     LaunchedEffect(asset.id) {
         loading = true
         try {
-            rooms = repository.listRooms()
+            rooms = repository.listRooms().filter { it.role.equals("owner", ignoreCase = true) }
         } catch (e: ApiException) {
             error = e.message
         } finally {
@@ -75,14 +77,24 @@ fun ShareToRoomDialog(
                 verticalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 if (error != null) WatchBanner(message = error!!, isError = true)
+                if (!shareable) {
+                    Text(
+                        when (availability[asset.id]) {
+                            RoomShareAvailability.PROCESSING -> "Preparing this video for room sharing…"
+                            RoomShareAvailability.UNAVAILABLE -> "Room sharing requires a ready playback version."
+                            else -> "Checking room sharing availability…"
+                        },
+                        color = WatchColors.textSecondary,
+                    )
+                }
                 if (loading) {
                     CircularProgressIndicator(color = WatchTokens.colorTextPrimary)
                 } else if (rooms.isEmpty()) {
-                    Text("No rooms available. Create or join a room first.", color = WatchColors.textSecondary)
+                    Text("You don’t own a room yet. Create one to share this video.", color = WatchColors.textSecondary)
                 } else {
                     rooms.forEach { room ->
                         WatchSurfaceCard(
-                            modifier = Modifier.clickable(enabled = sharingRoomId == null) {
+                            modifier = Modifier.clickable(enabled = shareable && sharingRoomId == null) {
                                 scope.launch {
                                     sharingRoomId = room.id
                                     error = null

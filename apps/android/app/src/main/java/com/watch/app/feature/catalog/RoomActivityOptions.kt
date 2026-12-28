@@ -1,16 +1,18 @@
 package com.watch.app.feature.catalog
 
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconButton
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.Row
+import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.vector.ImageVector
-import com.watch.app.core.design.WatchIcon
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.text.AnnotatedString
+import androidx.compose.ui.text.rememberTextMeasurer
+import androidx.compose.ui.unit.dp
+import com.watch.app.core.design.WatchAdaptiveAction
 import com.watch.app.core.design.WatchIcons
+import androidx.compose.ui.graphics.vector.ImageVector
 
 @Composable
 internal fun RoomActivityOptions(
@@ -30,16 +32,19 @@ internal fun RoomActivityOptions(
         if (host || roomOwner) add(ActivityOption("end", "End activity", WatchIcons.Cancel01))
     }
     if (actions.isEmpty()) return
-    var expanded by remember(activity.id) { mutableStateOf(false) }
-    IconButton(onClick = { expanded = true }, enabled = !busy) {
-        WatchIcon(WatchIcons.MoreHorizontal, "Activity options")
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+    BoxWithConstraints {
+        val measurer = rememberTextMeasurer()
+        val density = LocalDensity.current
+        val style = MaterialTheme.typography.labelLarge
+        val labelWidth = actions.fold(0.dp) { total, action ->
+            val width = measurer.measure(AnnotatedString(action.label), style = style, maxLines = 1).size.width
+            total + with(density) { width.toDp() }
+        }
+        // Reserve room for the activity title and close button in the parent toolbar.
+        val showLabels = labelWidth + (58.dp * actions.size) + (6.dp * (actions.size - 1)) + 130.dp <= maxWidth
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp), verticalAlignment = Alignment.CenterVertically) {
             actions.forEach { action ->
-                DropdownMenuItem(
-                    text = { androidx.compose.material3.Text(action.label) },
-                    leadingIcon = { WatchIcon(action.icon, null) },
-                    onClick = { expanded = false; onAction(action.type) },
-                )
+                WatchAdaptiveAction(action.label, action.icon, showLabels, enabled = !busy) { onAction(action.type) }
             }
         }
     }

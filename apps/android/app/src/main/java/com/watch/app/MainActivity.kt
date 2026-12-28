@@ -570,6 +570,7 @@ private fun WatchRootApp(
                                 outboxStore = graph.outboxStore,
                                 roomsRepository = graph.roomsRepository,
                                 roomQueueRepository = graph.roomQueueRepository,
+                                mediaLibraryRepository = graph.mediaLibraryRepository,
                                 queueSuggestionsRepository = graph.queueSuggestionsRepository,
                                 roomChatRepository = graph.roomChatRepository,
                                 onPipEligibleChanged = onPipEligibleChanged,

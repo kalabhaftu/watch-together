@@ -1,5 +1,9 @@
 # Progress
 
+**Android processed sharing and activity controls**
+
+Android now offers the room library picker and checks processed H.264 readiness for sharing. The shared browser connects automatically to running sessions and reconnects after foregrounding. Activity actions and arcade controls use compact layouts with game rules and standings. Offline debug assembly, unit checks and lint passed. ADB disconnected before this APK could be installed.
+
 **Desktop microphone level and installer signing**
 
 Desktop room voice now offers outgoing microphone attenuation when push-to-talk is off. The microphone processor shares the mute command queue and gates the capture input and processed output on mute. Manual Windows packaging can optionally Authenticode-sign installers and verify SHA-256 sidecars. Signing requires configured secrets and a timestamp service. Automatic updates remain open.

@@ -155,7 +155,7 @@ internal fun MediaAssetCard(
                 )
                 WatchSecondaryButton(
                     text = "Share",
-                    enabled = webPlayable,
+                    enabled = true,
                     onClick = onShare,
                     modifier = Modifier.weight(1f),
                 )

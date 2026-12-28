@@ -73,6 +73,8 @@ fun SharedBrowserStage(
     var navigationRequest by remember(roomId) { mutableStateOf<BrowserNavigationRequest?>(null) }
     var navigationBusy by remember(roomId) { mutableStateOf(false) }
     var actionJob by remember(roomId) { mutableStateOf<Job?>(null) }
+    var attemptedJoin by remember(roomId) { mutableStateOf<String?>(null) }
+    var foregroundGeneration by remember(roomId) { mutableIntStateOf(0) }
     var pickerOpen by remember(roomId) { mutableStateOf(false) }
     var displayPreset by rememberSaveable(roomId) { mutableStateOf<SharedBrowserScreenPreset?>(null) }
 
@@ -94,6 +96,7 @@ fun SharedBrowserStage(
             if (!requests.isCurrent(request)) return
             if (next?.id != session?.id || next?.status != "running") {
                 disconnect()
+                attemptedJoin = null
             }
             session = next
             if (next != null) startRequest.clear()
@@ -109,6 +112,7 @@ fun SharedBrowserStage(
             if (accessLost || session == null) {
                 availability = message
                 session = null
+                attemptedJoin = null
                 disconnect()
             } else feedback = message
         } finally {
@@ -117,33 +121,53 @@ fun SharedBrowserStage(
         }
     }
 
-    fun action(block: suspend () -> Unit) {
+    fun action(refreshOnNotFound: Boolean = false, block: suspend () -> Unit) {
         val request = requests.beginMutation() ?: return
         busy = true
         loading = false
         feedback = null
         actionJob = scope.launch {
+            var shouldRefresh = false
             try {
                 block()
             } catch (cancel: CancellationException) {
                 throw cancel
             } catch (e: Exception) {
                 feedback = e.message ?: "The browser action failed."
+                shouldRefresh = refreshOnNotFound && e is ApiException && e.status == 404
             } finally {
                 requests.finishMutation(request)
                 if (requests.isCurrent(request)) busy = false
+            }
+            if (shouldRefresh && requests.isCurrent(request)) refresh()
+        }
+    }
+
+    fun connect(active: SharedBrowserSession) {
+        action(refreshOnNotFound = true) {
+            disconnect()
+            status = "connecting"
+            try {
+                connection = gateway.join(active, currentUserId)
+            } catch (cancel: CancellationException) {
+                throw cancel
+            } catch (error: Exception) {
+                disconnect()
+                throw error
             }
         }
     }
 
     DisposableEffect(lifecycle) {
         val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_START) foregroundGeneration++
             if (event == Lifecycle.Event.ON_STOP) {
                 requests.invalidate()
                 actionJob?.cancel()
                 actionJob = null
                 busy = false
                 disconnect()
+                attemptedJoin = null
             }
         }
         lifecycle.addObserver(observer)
@@ -155,6 +179,14 @@ fun SharedBrowserStage(
                 refresh()
                 delay(15_000)
             }
+        }
+    }
+    LaunchedEffect(session?.id, session?.status, foregroundGeneration, busy, lifecycle) {
+        val active = session?.takeIf { it.status == "running" } ?: return@LaunchedEffect
+        if (lifecycle.currentState.isAtLeast(Lifecycle.State.STARTED) && !busy &&
+            connection == null && attemptedJoin != active.id) {
+            attemptedJoin = active.id
+            connect(active)
         }
     }
     SharedBrowserCredentialRenewal(
@@ -207,7 +239,7 @@ fun SharedBrowserStage(
                                 feedback = "The previous browser start did not complete. You can try starting it again."
                             } else {
                                 session = started
-                                feedback = if (started.status == "running") "The shared browser is ready to join." else "The shared browser is starting."
+                                feedback = if (started.status == "running") null else "The shared browser is starting."
                             }
                         } else scope.launch { refresh() }
                     },
@@ -235,15 +267,11 @@ fun SharedBrowserStage(
                     }
                 }
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    if (active.status == "running") {
+                    if (active.status == "running" && joined == null) {
                         WatchPrimaryButton(
-                            text = if (joined == null) "Join browser" else "Reconnect",
+                            text = "Retry connection",
                             busy = busy, enabled = !busy,
-                            onClick = { action {
-                                disconnect()
-                                status = "connecting"
-                                connection = gateway.join(active, currentUserId)
-                            } },
+                            onClick = { connect(active) },
                         )
                     }
                     if (isOwner) WatchDangerButton(text = "Stop", onClick = {

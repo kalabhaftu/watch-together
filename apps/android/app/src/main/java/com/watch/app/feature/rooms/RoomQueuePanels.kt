@@ -41,6 +41,8 @@ import com.watch.app.core.design.WatchTextField
 import com.watch.app.core.design.WatchTokens
 import com.watch.app.core.network.WatchHttpClient
 import com.watch.app.feature.player.sendPlaybackCommand
+import com.watch.app.feature.library.MediaLibraryRepository
+import com.watch.app.feature.library.SharedMediaQueuePicker
 import kotlinx.coroutines.launch
 import java.net.URLEncoder
 
@@ -108,6 +110,7 @@ fun RoomQueueSection(
     queue: RoomQueueResponse,
     playbackRevision: Int,
     repository: RoomQueueRepository,
+    mediaLibraryRepository: MediaLibraryRepository,
     suggestionsRepository: QueueSuggestionsRepository,
     onPlayNowUrl: suspend (url: String, title: String) -> Unit,
     onQueueSelected: suspend (PlaybackResponse) -> Unit,
@@ -190,6 +193,16 @@ fun RoomQueueSection(
                 onQueued = onQueueUpdated,
                 onMatchFile = onPickLocalFile,
                 onChooseFile = onChooseNewLocalFile,
+            )
+            SharedMediaQueuePicker(
+                roomId = roomId,
+                repository = mediaLibraryRepository,
+                busy = queueBusy,
+                onQueued = onQueueUpdated,
+                onPlayQueued = { itemId ->
+                    val response = repository.playQueueItem(roomId, playbackRevision, itemId)
+                    onQueueSelected(response)
+                },
             )
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Row(Modifier.horizontalScroll(rememberScrollState()),

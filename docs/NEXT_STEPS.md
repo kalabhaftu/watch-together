@@ -1,5 +1,9 @@
 # Next steps
 
+**Android processed sharing and activity controls**
+
+Install the latest APK when ADB reconnects. Verify processed sharing, browser reconnection and arcade interaction in a room.
+
 **Desktop microphone level and signed installers**
 
 When runtime verification is scheduled, check outgoing microphone level, mute and push-to-talk transitions. When signing is authorized and configured, verify the signed installer artifacts and their checksums.
