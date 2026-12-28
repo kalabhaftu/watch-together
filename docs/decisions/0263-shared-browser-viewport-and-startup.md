@@ -21,6 +21,13 @@ according to its [background source](https://github.com/ajayyy/SponsorBlock/blob
 
 ## Verification and limits
 
+The VPS later reproduced startup failures with the unpacked helper enabled.
+Removing the helper and restoring the original managed policy allowed Chromium
+to install uBlock Origin Lite and SponsorBlock. A public staging smoke passed
+session start, WebSocket signaling and cleanup with the extension gate intact.
+The viewport and search decisions remain in effect. SponsorBlock's first-run tab
+behavior, media and effective filtering still require browser verification.
+
 Web and supervisor TypeScript checks cover the source changes. Representative
 local layouts were inspected with a simulated video frame. The pinned Neko
 worker image was unavailable locally, so actual extension installation, startup

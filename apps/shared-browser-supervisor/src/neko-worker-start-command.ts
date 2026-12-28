@@ -1,7 +1,5 @@
-import { STARTUP_EXTENSION_DIRECTORY, STARTUP_EXTENSION_SETUP } from './browser-startup-extension.js';
-
 // The pinned Neko image starts supervisord with its Chromium configuration.
-// Copy that configuration to tmpfs and replace the standalone --bwsi flag,
+// Copy that configuration to tmpfs and remove the standalone --bwsi flag,
 // which disables the managed extensions required by this worker. Disable the
 // external IP lookup explicitly because Viper ignores empty environment values.
 export const NEKO_IMAGE_COMMAND = Object.freeze([
@@ -17,7 +15,6 @@ grep -Fxq 'command=/usr/bin/neko serve --server.static "/var/www"' /etc/neko/sup
 test "$(grep -Ec '^[[:space:]]*--bwsi[[:space:]]*$' /etc/neko/supervisord/chromium.conf)" = 1
 test "$(grep -Fxc 'command=/usr/bin/openbox --config-file /etc/neko/openbox.xml' /etc/neko/supervisord/chromium.conf)" = 1
 test -r /etc/neko/openbox.xml
-${STARTUP_EXTENSION_SETUP}
 dir=$(mktemp -d /tmp/watch-neko.XXXXXXXX)
 # Openbox runs as the desktop user. Keep its configuration root-owned and
 # readable without making the supervisor's private configuration writable.
@@ -46,12 +43,11 @@ cat > "$dir/openbox.xml" <<'WATCH_OPENBOX'
 </openbox_config>
 WATCH_OPENBOX
 chmod 0644 "$dir/openbox.xml"
-sed -e "s|^[[:space:]]*--bwsi[[:space:]]*$|    --load-extension=${STARTUP_EXTENSION_DIRECTORY}|" \
+sed -e '/^[[:space:]]*--bwsi[[:space:]]*$/d' \
   -e "s|^command=/usr/bin/openbox --config-file /etc/neko/openbox[.]xml$|command=/usr/bin/openbox --config-file $dir/openbox.xml|" \
   /etc/neko/supervisord/chromium.conf > "$dir/conf/chromium.conf"
 grep -Fxq "command=/usr/bin/openbox --config-file $dir/openbox.xml" "$dir/conf/chromium.conf"
 test "$(grep -Ec '^[[:space:]]*--bwsi[[:space:]]*$' "$dir/conf/chromium.conf" || true)" = 0
-grep -Fq -- '--load-extension=${STARTUP_EXTENSION_DIRECTORY}' "$dir/conf/chromium.conf"
 sed -e "s|^files=/etc/neko/supervisord/[*][.]conf$|files=$dir/conf/*.conf|" \
   -e 's|^command=/usr/bin/neko serve --server[.]static "/var/www"$|command=/usr/bin/neko serve --server.static "/var/www" --webrtc.ip_retrieval_url=|' \
   /etc/neko/supervisord.conf > "$dir/supervisord.conf"

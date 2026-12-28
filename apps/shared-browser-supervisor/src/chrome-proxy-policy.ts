@@ -1,5 +1,3 @@
-import { STARTUP_EXTENSION_ID } from './browser-startup-extension.js';
-
 const CHROME_WEB_STORE_UPDATE_URL = 'https://clients2.google.com/service/update2/crx';
 // uBlock Origin Lite is the Manifest V3 build maintained by uBlock Origin;
 // classic uBlock Origin is Manifest V2 and is no longer available on current Chromium.
@@ -34,7 +32,7 @@ const PINNED_Neko_Chromium_DEFAULT_POLICY = {
   ExtensionInstallForcelist: FORCE_INSTALLED_EXTENSION_IDS.map(
     (extensionId) => `${extensionId};${CHROME_WEB_STORE_UPDATE_URL}`,
   ),
-  ExtensionInstallAllowlist: [...FORCE_INSTALLED_EXTENSION_IDS, STARTUP_EXTENSION_ID],
+  ExtensionInstallAllowlist: [...FORCE_INSTALLED_EXTENSION_IDS],
   ExtensionInstallBlocklist: ['*'],
   '3rdparty': {
     extensions: {
@@ -110,7 +108,7 @@ export function buildChromeProxyPolicy(proxyUrl: string): Buffer {
     // Controllers can send arbitrary browser shortcuts. Restrict internal pages
     // while retaining the new-tab page used for ordinary navigation.
     URLBlocklist: ['file://*', 'chrome://*', 'chrome-extension://*'],
-    URLAllowlist: ['chrome://newtab', 'chrome://new-tab-page', `chrome-extension://${SPONSORBLOCK_EXTENSION_ID}/help/index.html`],
+    URLAllowlist: ['chrome://newtab', 'chrome://new-tab-page'],
     ProxySettings: {
       ProxyMode: 'fixed_servers',
       ProxyServer: validatedProxyUrl,

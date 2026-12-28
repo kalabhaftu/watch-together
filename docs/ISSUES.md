@@ -2,7 +2,7 @@
 
 **Shared-browser worker health**
 
-The supervisor now identifies the failed health gate in logs, including network, policy and extension checks. The underlying VPS failure remains unconfirmed. See [ADR 0179](decisions/0179-worker-health-diagnostics.md).
+The VPS reproduced the extension readiness failure with Chromium running and neither required manifest visible. Removing the unpacked startup helper restored extension installation and passed the staging smoke. The exact Chromium interaction is unconfirmed. See [ADR 0179](decisions/0179-worker-health-diagnostics.md) and [ADR 0263](decisions/0263-shared-browser-viewport-and-startup.md).
 
 **Shared-browser cleanup diagnostics**
 

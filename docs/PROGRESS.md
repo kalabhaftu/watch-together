@@ -1,5 +1,9 @@
 # Progress
 
+**VPS shared-browser startup**
+
+The staged supervisor removes the unpacked startup helper introduced in ADR 0263. The deployed worker again installs both required managed extensions and passes the public start, signaling and stop smoke. Browser media and effective filtering still need a live check. WatchParty's prestarted worker pool is a separate approach to reducing cold-start latency.
+
 **Desktop room recovery and private playback**
 
 Desktop queues support moving items to either end. Room playback and queue updates use the existing authenticated room event stream, with authoritative refreshes and polling fallback. Room presence uses scoped leases and respects hidden status. The private library can play processed HLS when the original format is unsupported. Reaction refreshes preserve pending writes. Desktop and Web TypeScript checks and offline desktop Cargo check passed. Native playback and realtime behavior remain unverified.
