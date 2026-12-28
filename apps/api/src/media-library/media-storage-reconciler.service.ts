@@ -1,9 +1,10 @@
 import { Injectable, Logger, OnApplicationBootstrap, OnApplicationShutdown } from '@nestjs/common';
-import { and, desc, eq, gt, inArray, isNotNull, isNull, lte, ne } from 'drizzle-orm';
+import { and, asc, eq, gt, inArray, isNotNull, isNull, lte, ne } from 'drizzle-orm';
 import { DatabaseService } from '../database/database.service.js';
 import { mediaAssetMetadata, mediaAssets, mediaAssetRenditions, mediaProcessingJobs, mediaUploadSessions, users } from '../database/schema.js';
 import { LocalMediaStorageService } from './local-media-storage.service.js';
 import { LocalMediaRenditionStorageService } from './media-rendition-storage.service.js';
+import { removeExpiredMediaUpload } from './media-expired-upload-cleanup.js';
 
 const STORAGE_RECONCILE_INTERVAL_MS = 5 * 60 * 1_000;
 const STORAGE_RECONCILE_BATCH_SIZE = 200;
@@ -72,18 +73,10 @@ export class MediaStorageReconcilerService implements OnApplicationBootstrap, On
         lte(mediaUploadSessions.expiresAt, now),
         ne(mediaUploadSessions.completionState, 'processing'),
       ))
-      .orderBy(desc(mediaUploadSessions.expiresAt))
+      .orderBy(asc(mediaUploadSessions.expiresAt))
       .limit(STORAGE_RECONCILE_BATCH_SIZE);
     for (const upload of expired) {
-      await this.storage.deleteUploadFiles(upload.ownerId, upload.id, true);
-      await this.database.db
-        .delete(mediaUploadSessions)
-        .where(and(
-          eq(mediaUploadSessions.id, upload.id),
-          eq(mediaUploadSessions.ownerId, upload.ownerId),
-          lte(mediaUploadSessions.expiresAt, now),
-          ne(mediaUploadSessions.completionState, 'processing'),
-        ));
+      await removeExpiredMediaUpload(this.database, this.storage, upload.ownerId, upload.id, now);
     }
   }
 

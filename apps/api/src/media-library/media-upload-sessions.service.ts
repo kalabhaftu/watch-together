@@ -28,6 +28,7 @@ import { LocalMediaStorageService } from './local-media-storage.service.js';
 import { readMediaStorageUsage } from './media-storage-usage.js';
 import { mediaAssetView, type MediaUploadRow } from './media-upload.types.js';
 import { reservePrivateMediaStorage } from '../media-storage/media-storage-quota.js';
+import { removeExpiredMediaUpload } from './media-expired-upload-cleanup.js';
 
 const CREATE_UPLOADS_PER_HOUR = 30;
 
@@ -289,15 +290,8 @@ export class MediaUploadSessionsService {
         lte(mediaUploadSessions.expiresAt, now),
         ne(mediaUploadSessions.completionState, 'processing'),
       ));
-    for (const upload of expired) await this.storage.deleteUploadFiles(userId, upload.id, true);
-    if (expired.length > 0) {
-      await this.database.db
-        .delete(mediaUploadSessions)
-        .where(and(
-          eq(mediaUploadSessions.ownerId, userId),
-          lte(mediaUploadSessions.expiresAt, now),
-          ne(mediaUploadSessions.completionState, 'processing'),
-        ));
+    for (const upload of expired) {
+      await removeExpiredMediaUpload(this.database, this.storage, userId, upload.id, now);
     }
   }
 }
