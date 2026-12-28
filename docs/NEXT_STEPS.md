@@ -1,5 +1,9 @@
 # Next steps
 
+**Direct-message retention**
+
+Apply migration 0103 only through an authorized deployment. If retention is wanted, choose the period explicitly and verify expiry, cleanup and cross-client refresh when runtime verification is scheduled.
+
 **Android message pins and notification revalidation**
 
 Verify shared pins with two authorized accounts, notification revalidation against the updated API and piano audio on a device. Live call and processed playback checks remain open.

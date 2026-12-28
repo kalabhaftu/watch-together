@@ -1,5 +1,9 @@
 # Progress
 
+**Optional direct-message retention**
+
+The API can expire direct-message content using an explicitly configured retention period. It preserves tombstones and sequence positions, removes pins and reactions, and queues attachment cleanup. Migration 0103 adds the expiry index and is generated only. API TypeScript and Drizzle consistency checks passed. Runtime behavior remains unverified. See [ADR 0280](decisions/0280-direct-message-retention.md).
+
 **Android message pins and notification revalidation**
 
 Android now supports shared direct-message pins with access-revocation handling, conditional private notification pages and responsive piano keyboard controls. Offline assembly, unit checks and lint passed. The APK installed on the Tecno device. Home, room, chat, activity picker and notification navigation were inspected across the recent builds. Live pin synchronization and piano audio remain unverified.

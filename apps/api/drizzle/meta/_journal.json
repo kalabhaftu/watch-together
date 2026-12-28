@@ -722,6 +722,13 @@
       "when": 1798479026122,
       "tag": "0102_direct_message_pins",
       "breakpoints": true
+    },
+    {
+      "idx": 103,
+      "version": "7",
+      "when": 1798481517899,
+      "tag": "0103_direct_message_retention",
+      "breakpoints": true
     }
   ]
 }

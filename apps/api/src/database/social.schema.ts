@@ -102,6 +102,8 @@ export const directMessages = pgTable(
       .on(table.conversationId, table.sequence),
     conversationMessageUnique: uniqueIndex('direct_messages_conversation_id_id_unique')
       .on(table.conversationId, table.id),
+    retention: index('direct_messages_retention_idx').on(table.createdAt, table.id)
+      .where(sql`${table.deletedAt} IS NULL`),
     contentSearch: index('direct_messages_content_search_idx')
       .using('gin', sql`to_tsvector('simple', ${table.content})`)
       .where(sql`${table.deletedAt} IS NULL`),

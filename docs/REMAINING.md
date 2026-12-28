@@ -1,5 +1,9 @@
 # Remaining work
 
+**Direct-message retention**
+
+Migration 0103 is generated and awaits authorized application. Database concurrency, attachment cleanup and cross-client refresh remain unverified.
+
 **Android message pins and notification revalidation**
 
 The latest APK installed and basic navigation passed. Cross-account pins, live call recovery, processed playback, browser media and piano audio remain unverified.

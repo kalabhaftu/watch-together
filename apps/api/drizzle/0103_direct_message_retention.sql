@@ -1,0 +1,1 @@
+CREATE INDEX "direct_messages_retention_idx" ON "direct_messages" USING btree ("created_at","id") WHERE "direct_messages"."deleted_at" IS NULL;

@@ -20,6 +20,8 @@ The payload is a generic data message. The Android client must check its current
 
 `ROOM_CHAT_RETENTION_DAYS` is disabled when empty. Set an integer from 1 to 3650 to expire room-chat content based on its original creation time. Restart the API after changing the setting and apply migration 0095 first.
 
+`DIRECT_MESSAGE_RETENTION_DAYS` is disabled when empty. Set an integer from 1 to 3650 to expire direct-message content based on its original creation time. Expiry retains message IDs and sequence positions as tombstones, removes pins and reactions, and queues attached files for cleanup. This applies to both participants. Apply migration 0103 before enabling the setting and restart the API after changing it. Database and runtime behavior remain unverified.
+
 The API soft-deletes up to 100 messages per minute, preserving sequence tombstones and scheduling attached files for cleanup. Messages with any report are retained for moderation. This setting also removes pins and reactions for expired messages. Direct messages and other user content are unaffected. The index migration can briefly block writes while PostgreSQL builds the index.
 
 ## Operational outbox retention

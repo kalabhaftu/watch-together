@@ -7,6 +7,7 @@ import { DirectCallTokenService } from './direct-call-token.service.js';
 import { DirectCallMaintenanceService } from './direct-call-maintenance.service.js';
 import { DirectMessageHistoryService } from './direct-message-history.service.js';
 import { DirectMessageMutationsService } from './direct-message-mutations.service.js';
+import { DirectMessageRetentionService } from './direct-message-retention.service.js';
 import { DirectMessageReactionsController } from './direct-message-reactions.controller.js';
 import { DirectMessageReactionsService } from './direct-message-reactions.service.js';
 import { DirectMessagePinsController } from './direct-message-pins.controller.js';
@@ -28,6 +29,7 @@ import { DirectMessagesService } from './direct-messages.service.js';
     DirectMessagesService,
     DirectMessageHistoryService,
     DirectMessageMutationsService,
+    DirectMessageRetentionService,
     DirectMessageReactionsService,
     DirectMessagePinsService,
     DirectMessageSendService,

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Direct-message retention**
+
+The API supports optional deployment-configured message expiry, disabled by default. Expiry preserves tombstones and queues attachment cleanup. Migration 0103 is generated and unapplied. API TypeScript and Drizzle consistency passed. Runtime behavior remains unverified.
+
 **Android message pins and notification revalidation**
 
 Android provides shared message pins, session-scoped notification revalidation and responsive piano controls. Offline build, unit checks and lint passed. Installation and basic navigation passed on the Tecno device. Live cross-client pin updates and audio remain unverified.
