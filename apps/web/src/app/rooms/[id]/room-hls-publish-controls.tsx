@@ -6,9 +6,10 @@ import { useRoomHlsRelayPublisher } from './use-room-hls-relay-publisher';
 
 type RelayCommand = { command: 'load'; source: PlaybackSource; title: string } | { command: 'play' };
 
-export function RoomHlsPublishControls({ roomId, owner, playback, file, videoRef, runCommand }: {
+export function RoomHlsPublishControls({ roomId, owner, playback, file, videoRef, runCommand, onLoadRelay }: {
   roomId: string; owner: boolean; playback: PlaybackSnapshot | null; file: File | null;
   videoRef: RefObject<HTMLVideoElement | null>; runCommand(command: RelayCommand): Promise<boolean>;
+  onLoadRelay(url: string): void;
 }) {
   const sourceUrl = playback?.source.kind === 'url' ? playback.source.url : null;
   const publisher = useRoomHlsRelayPublisher(roomId, sourceUrl);
@@ -30,7 +31,10 @@ export function RoomHlsPublishControls({ roomId, owner, playback, file, videoRef
       }
       previous.current = { source: playback.source, title: playback.title };
       setMaster(url);
-      await runCommand({ command: 'play' });
+      onLoadRelay(url);
+      if (!await runCommand({ command: 'play' })) {
+        setError('The stream is ready. Start room playback to play it.');
+      }
     } catch { publisher.stop(); setError('Could not publish this file.'); }
     finally { setBusy(false); }
   }

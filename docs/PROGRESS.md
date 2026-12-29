@@ -1,5 +1,9 @@
 # Progress
 
+**Web relay handoff**
+
+Publishing a local file now loads the resulting relay in the owner's player immediately. A failed room play command displays recovery guidance. The Web production build passed. Live relay playback remains unverified.
+
 **Web and API production builds**
 
 The locked Web dependencies were installed successfully. Web development and production builds now select Webpack for the existing custom configuration, and WebTorrent is externalized on the server. The Web production build completed without compilation warnings, including TypeScript and static generation. The API production build passed. No tests or live verification were run.

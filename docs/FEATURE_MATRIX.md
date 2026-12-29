@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web relay handoff**
+
+The publishing owner loads the new room relay directly after publication. Web production compilation passed. Live playback remains unverified.
+
 **Web and API build readiness**
 
 The Web production build and API compilation pass with the locked dependencies. Web uses the configured Webpack build and keeps WebTorrent external on the server. Browser and live API behavior remain unverified in this check.
