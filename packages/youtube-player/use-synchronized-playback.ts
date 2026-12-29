@@ -2,6 +2,7 @@
 
 import { readYouTubeEmbedEligibility, youtubeVideoIdFromUrl } from '../contracts/youtube-playback';
 import type { PlaybackSnapshot } from '../contracts/room-playback';
+import { playbackPositionDrift } from '../contracts/playback-position';
 import { mountYouTubeIframePlayer, type YouTubePlayerHandle } from './iframe-adapter';
 import { YouTubeApiUnavailableError, type YouTubePlayer } from './iframe-api';
 
@@ -66,13 +67,14 @@ function isNativePositionJump(
   observedAt: number,
   wasPlaying: boolean,
   rate: number,
+  loopDuration: number | null,
 ): boolean {
   if (previous === null) return false;
   const elapsed = (Date.now() - observedAt) / 1_000;
   // A backgrounded or suspended tab cannot reliably report when a jump occurred.
   if (elapsed < 0 || elapsed > 5) return false;
   const expected = previous + (wasPlaying ? elapsed * rate : 0);
-  return Math.abs(position - expected) > 2.5;
+  return Math.abs(playbackPositionDrift(position, expected, loopDuration)) > 2.5;
 }
 
 export function createYouTubePlaybackHook(react: ReactHookRuntime) {
@@ -220,9 +222,11 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
     const onStateChange = useCallback((player: YouTubePlayer, state: number, generation: number) => {
       if (generationRef.current !== generation) return;
       let observedPosition: number | null = null;
+      let observedDuration: number | null = null;
       try {
         const position = player.getCurrentTime();
         if (Number.isFinite(position) && position >= 0) observedPosition = position;
+        observedDuration = player.getDuration();
       } catch {
         // The provider may not have a position until the first frame is ready.
       }
@@ -252,7 +256,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         (state === 1 || state === 2) && hasSynchronizedRef.current && !programmaticSeek && programmaticTarget === null &&
         observedPosition !== null &&
         isNativePositionJump(observedPosition, previousPosition, lastObservedAtRef.current,
-          lastObservedPlayingRef.current, snapshot?.playbackRate ?? 1) &&
+          lastObservedPlayingRef.current, snapshot?.playbackRate ?? 1, snapshot?.loop ? observedDuration : null) &&
         options.isOwner && Date.now() >= localCatchUpUntilRef.current &&
         snapshot?.source.kind === 'url' &&
         videoId &&
@@ -350,7 +354,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
           latestRef.current.isOwner && Date.now() >= localCatchUpUntilRef.current &&
           hasSynchronizedRef.current && programmaticTarget === null &&
           isNativePositionJump(playerPosition, previousPosition, lastObservedAtRef.current,
-            lastObservedPlayingRef.current, snapshot.playbackRate)
+            lastObservedPlayingRef.current, snapshot.playbackRate, snapshot.loop ? player.getDuration() : null)
         ) {
           // The IFrame API has no seek event while playback continues. Detect a native
           // YouTube seek from the sampled position before room drift correction snaps it back.
@@ -387,9 +391,15 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
 
         let target = latestRef.current.getExpectedPositionSeconds();
         if (target === null || !Number.isFinite(target)) target = snapshot.positionMs / 1_000;
+        // Keep an ended iframe still while the room advances or pauses.
+        if (currentState === 0 && snapshot.isPlaying && !snapshot.loop &&
+            Number.isFinite(playerDuration) && playerDuration > 0 && target >= playerDuration - 0.25) {
+          waitingForPlaybackSinceRef.current = null;
+          return;
+        }
         if (snapshot.loop && Number.isFinite(playerDuration) && playerDuration > 0) target %= playerDuration;
         if (Number.isFinite(playerDuration) && playerDuration > 0) target = Math.min(target, Math.max(0, playerDuration - 0.05));
-        const drift = target - playerPosition;
+        const drift = playbackPositionDrift(target, playerPosition, snapshot.loop ? playerDuration : null);
 
         if (holdLocalPlayback) {
           // Wait for the room snapshot to confirm the local play/pause request

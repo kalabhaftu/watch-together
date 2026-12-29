@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useRef, useState } from 'react';
 import { playbackSourceKey, type PlaybackSnapshot } from '../../playback-contracts';
 import { expectedPlaybackPositionSeconds, playbackNowMs } from './playback-sync-clock';
+import { playbackPositionDrift } from '../../../../../../packages/contracts/playback-position';
 import { useAutoDismiss } from './use-auto-dismiss';
 import { useVideoPlayIntent } from './use-video-play-intent';
 import { seekablePlaybackTarget } from './playback-seekable-target';
@@ -143,6 +144,11 @@ export function useDevicePlayback({
     }
 
     let target = expectedPlaybackPositionSeconds(snapshot, getServerOffsetMs(), playbackNowMs());
+    // A finished video must not restart while the room advances its queue or pauses.
+    if (!forceSeek && snapshot.isPlaying && !snapshot.loop && video.ended &&
+        Number.isFinite(video.duration) && video.duration > 0 && target >= video.duration - 0.25) {
+      return true;
+    }
     if (snapshot.loop && snapshot.isPlaying && Number.isFinite(video.duration) && video.duration > 0) target %= video.duration;
     if (Number.isFinite(video.duration) && video.duration > 0) {
       // Keep playing media away from the ended boundary, but preserve a paused position at the end.
@@ -164,7 +170,8 @@ export function useDevicePlayback({
       if (!video.paused) video.pause();
     }
 
-    const drift = target - video.currentTime;
+    const drift = playbackPositionDrift(target, video.currentTime,
+      snapshot.loop && snapshot.isPlaying ? video.duration : null);
     // A paused player cannot converge through rate correction. Seek it to the
     // authoritative position even for small changes, including while paused.
     const needsSeek = forceSeek || Math.abs(drift) > (snapshot.isPlaying ? 1.25 : 0.05);

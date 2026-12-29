@@ -1,5 +1,9 @@
 # Progress
 
+**Web loop and end-of-video synchronization**
+
+Native Web and shared YouTube playback compare drift across the shorter path at a loop boundary and avoid restarting finished media while the room advances or pauses. YouTube loop transitions also avoid false seek commands. Reconnection retries include bounded jitter. Browser and multi-user behavior remain unverified.
+
 **Web room playback interruption recovery**
 
 After a room has loaded, a transient playback or queue refresh failure keeps the player mounted with the last known room state. A visible notice offers sync retry, and a successful refresh clears the notice. Visible rooms retry with backoff from five to thirty seconds during interruptions and resume normal periodic refresh after recovery. Initial failures and access loss still show their respective error states. Browser and multi-user behavior remain unverified.
