@@ -1,0 +1,28 @@
+.previews, .preview {
+  display: grid;
+  gap: 0.4rem;
+  min-width: 0;
+}
+
+.previews { margin-block: 0.4rem; }
+
+.preview button {
+  justify-self: start;
+  max-width: 100%;
+  padding: 0.35rem 0.6rem;
+  overflow-wrap: anywhere;
+  border: 1px solid var(--watch-color-border);
+  border-radius: var(--watch-radius-medium);
+  background: var(--watch-color-elevated);
+  color: var(--watch-color-text-primary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.preview img {
+  display: block;
+  max-width: min(100%, 24rem);
+  max-height: 16rem;
+  object-fit: contain;
+  border-radius: var(--watch-radius-medium);
+}

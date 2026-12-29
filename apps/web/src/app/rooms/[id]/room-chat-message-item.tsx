@@ -15,6 +15,7 @@ import { RoomMessageContextMenu, type MessageMenuAnchor } from './room-message-c
 import { RoomMessageReportDialog } from './room-message-report-dialog';
 import { MessageAttachmentList } from '../../message-attachments/message-attachment-list';
 import { MessageText } from '../../ui/message-text';
+import { MessageImagePreviews } from '../../ui/message-image-previews';
 import { RoomMessageReadCount } from './room-message-read-count';
 
 type MessageActions = ReturnType<typeof useRoomMessageActions>;
@@ -146,6 +147,7 @@ export function RoomChatMessageItem({
         ) : actions.editingMessageId === message.id ? null : (
           <>
             {message.content ? <p><MessageText content={message.content} /></p> : null}
+            {message.content ? <MessageImagePreviews content={message.content} /> : null}
             <MessageAttachmentList attachments={message.attachments} />
           </>
         )}

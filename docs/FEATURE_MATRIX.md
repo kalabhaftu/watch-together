@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web linked image previews**
+
+Room and direct chat offer opt-in previews for direct PNG, JPEG, GIF, WebP and AVIF links. Images load only after the reader chooses. Web TypeScript passed. Browser behavior remains unverified.
+
 **Extended room reactions**
 
 Web offers searchable and pasted emoji reactions. The API retains the legacy six-choice list and provides an extended list. Migration 0108 is pending application. Web/API builds passed. Runtime behavior remains unverified.

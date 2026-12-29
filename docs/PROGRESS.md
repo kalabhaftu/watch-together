@@ -1,5 +1,9 @@
 # Progress
 
+**Web linked image previews**
+
+Room and direct messages offer click-to-load previews for up to three direct HTTPS image links. Previews show the source host, support retry, and request images without a referrer. Web TypeScript passed. Automatic remote loading remains disabled. Browser behavior remains unverified.
+
 **Extended room reactions**
 
 Web adds a searchable picker and pasted emoji reactions. API v2 lists extended reactions while the original list retains the six legacy choices. Migration 0108 is generated and unapplied. Web/API builds and Drizzle consistency passed. Runtime behavior remains unverified. See [ADR 0293](decisions/0293-extended-room-reactions.md).
