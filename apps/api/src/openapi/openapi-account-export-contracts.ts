@@ -1,6 +1,5 @@
 import { dataSaverModes } from '../../../../packages/contracts/account-settings.js';
 import { DIRECT_MESSAGE_REACTION_EMOJIS } from '../../../../packages/contracts/direct-message-reactions.js';
-import { ROOM_REACTION_EMOJIS } from '../../../../packages/contracts/room-reactions.js';
 import { ROOM_MESSAGE_REPORT_REASONS, ROOM_MESSAGE_REPORT_STATUSES } from '../../../../packages/contracts/room-message-reports.js';
 import { roomActivityType } from '../database/rooms.schema.js';
 import type { ApiSchema, OperationContract } from './openapi-operation-contracts.js';
@@ -78,7 +77,7 @@ function exportSchema(version: number): ApiSchema {
     rooms: object({
       memberships: array(object({ roomId: uuid, role, isFavorite: boolean, joinedAt: timestamp })),
       authoredMessages: array(object({ id: uuid, roomId: uuid, sequence: count, content: text, createdAt: timestamp, replyToMessageId: nullableId })),
-      reactions: array(object({ messageId: uuid, roomId: uuid, emoji: enumeration(ROOM_REACTION_EMOJIS), createdAt: timestamp })),
+      reactions: array(object({ messageId: uuid, roomId: uuid, emoji: { type: 'string', maxLength: 32 }, createdAt: timestamp })),
       activity: array(object({ roomId: uuid, sequence: count, type: enumeration(roomActivityType.enumValues),
         relation: enumeration(['actor', 'subject']), createdAt: timestamp })),
       targetedInvitations: array(object({

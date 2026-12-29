@@ -1,5 +1,9 @@
 # Progress
 
+**Extended room reactions**
+
+Web adds a searchable picker and pasted emoji reactions. API v2 lists extended reactions while the original list retains the six legacy choices. Migration 0108 is generated and unapplied. Web/API builds and Drizzle consistency passed. Runtime behavior remains unverified. See [ADR 0293](decisions/0293-extended-room-reactions.md).
+
 **Web local audio selection**
 
 The local-file player can opt into conversion to list and switch audio tracks at the current position. The choice applies locally and is used when the owner publishes an HLS stream. Unsupported switches fall back through the transcoder's existing recovery path. Web TypeScript passed. Browser codec behavior remains unverified.

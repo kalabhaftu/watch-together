@@ -143,6 +143,9 @@ export function matchRoomRoute(method: string, segments: string[]): RoomRoute | 
     if (segments[1] === 'message-reactions' && method === 'GET') {
       return { path: `/rooms/${roomId}/message-reactions`, kind: 'message-reactions-list', roomId };
     }
+    if (segments[1] === 'message-reactions-v2' && method === 'GET') {
+      return { path: `/rooms/${roomId}/message-reactions-v2`, kind: 'message-reactions-list', roomId };
+    }
     if (segments[1] === 'playback' && method === 'GET') {
       return { path: `/rooms/${roomId}/playback`, kind: 'playback', roomId };
     }

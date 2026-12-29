@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Extended room reactions**
+
+Web offers searchable and pasted emoji reactions. The API retains the legacy six-choice list and provides an extended list. Migration 0108 is pending application. Web/API builds passed. Runtime behavior remains unverified.
+
 **Web local audio selection**
 
 Web exposes the transcoder's audio-track choices and switches at the current position. Choices apply locally and to a newly published owner stream. Web TypeScript passed. Browser codec behavior remains unverified.

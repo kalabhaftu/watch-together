@@ -1,0 +1,35 @@
+.picker {
+  display: grid;
+  gap: 0.35rem;
+  padding: 0.25rem;
+}
+
+.picker input {
+  width: 100%;
+  min-width: 0;
+  padding: 0.4rem;
+  font-size: 16px;
+}
+
+.grid {
+  display: grid;
+  grid-template-columns: repeat(6, minmax(0, 1fr));
+  gap: 0.15rem;
+  max-height: 10rem;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+}
+
+.grid button {
+  min-width: 0;
+  min-height: 32px;
+  border: 0;
+  border-radius: var(--watch-radius-medium);
+  background: transparent;
+  font-size: 1.2rem;
+  cursor: pointer;
+}
+
+.grid button:hover, .grid button:focus-visible {
+  background: var(--watch-color-hover);
+}

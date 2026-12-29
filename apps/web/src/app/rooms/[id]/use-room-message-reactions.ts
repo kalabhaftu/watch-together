@@ -3,7 +3,7 @@
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { useAutoDismiss } from './use-auto-dismiss';
 import {
-  ROOM_REACTION_EMOJIS,
+  compareRoomReactionEmoji,
   readRoomMessageReactionResponse,
   readRoomReactionMutationResponse,
   type RoomMessageReaction,
@@ -32,7 +32,7 @@ function applyReaction(reactions: RoomMessageReaction[], emoji: RoomReactionEmoj
   } else if (current && current.count > 1) {
     next.push({ emoji, count: current.count - 1, reactedByMe: false });
   }
-  return next.sort((a, b) => ROOM_REACTION_EMOJIS.indexOf(a.emoji) - ROOM_REACTION_EMOJIS.indexOf(b.emoji));
+  return next.sort((a, b) => compareRoomReactionEmoji(a.emoji, b.emoji));
 }
 
 function restoreReaction(
@@ -43,7 +43,7 @@ function restoreReaction(
   return [
     ...reactions.filter((reaction) => reaction.emoji !== emoji),
     ...(previous ? [previous] : []),
-  ].sort((a, b) => ROOM_REACTION_EMOJIS.indexOf(a.emoji) - ROOM_REACTION_EMOJIS.indexOf(b.emoji));
+  ].sort((a, b) => compareRoomReactionEmoji(a.emoji, b.emoji));
 }
 
 export function useRoomMessageReactions({
@@ -84,7 +84,7 @@ export function useRoomMessageReactions({
         const batch = stableMessageIds.slice(offset, offset + REACTION_BATCH_SIZE);
         const query = encodeURIComponent(batch.join(','));
         const payload = await roomRequest(
-          `/api/rooms/${encodeURIComponent(roomId)}/message-reactions?messageIds=${query}`,
+          `/api/rooms/${encodeURIComponent(roomId)}/message-reactions-v2?messageIds=${query}`,
           'GET',
         );
         const response = readRoomMessageReactionResponse(payload, batch);

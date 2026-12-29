@@ -4,7 +4,7 @@ import { MAX_ROOM_MESSAGE_LENGTH } from '../../../../packages/contracts/room-mes
 import { MAX_DIRECT_MESSAGE_LENGTH } from '../../../../packages/contracts/direct-messages.js';
 import { MAX_DIRECT_MESSAGE_PINS } from '../../../../packages/contracts/direct-message-pins.js';
 import { MAX_ROOM_MESSAGE_SEARCH_LIMIT, MAX_ROOM_MESSAGE_SEARCH_QUERY_LENGTH } from '../../../../packages/contracts/room-message-search.js';
-import { ROOM_REACTION_EMOJIS, MAX_ROOM_REACTION_MEMBERS } from '../../../../packages/contracts/room-reactions.js';
+import { ROOM_REACTION_EMOJIS, MAX_ROOM_REACTION_MEMBERS, MAX_ROOM_REACTION_TYPES } from '../../../../packages/contracts/room-reactions.js';
 import { ROOM_MESSAGE_REPORT_REASONS, ROOM_MESSAGE_REPORT_STATUSES } from '../../../../packages/contracts/room-message-reports.js';
 import { MAX_MESSAGE_PLAYBACK_TIME_MS } from '../../../../packages/contracts/room-message-playback-time.js';
 import { MAX_ROOM_MESSAGE_PINS } from '../../../../packages/contracts/room-message-pins.js';
@@ -60,10 +60,15 @@ const boolean = { type: 'boolean' };
 const count = { type: 'integer', minimum: 0 };
 const idsQuery = [{ name: 'ids', required: true, schema: { type: 'string', maxLength: 1849 }, description: 'Comma-separated unique UUIDs, up to 50.' }];
 const emoji = { type: 'string', enum: [...ROOM_REACTION_EMOJIS] };
+const extendedEmoji = { type: 'string', minLength: 1, maxLength: 32, description: 'One emoji grapheme.' };
 const reportStatus = { type: 'string', enum: [...ROOM_MESSAGE_REPORT_STATUSES] };
 const decision = { type: 'string', enum: ['resolved', 'dismissed'] };
 const reaction = object({ emoji, count: { ...count, minimum: 1, maximum: MAX_ROOM_REACTION_MEMBERS }, reactedByMe: boolean });
 const reactionGroup = object({ messageId: uuid, reactions: { type: 'array', maxItems: ROOM_REACTION_EMOJIS.length, items: reaction } });
+const extendedReactionGroup = object({ messageId: uuid, reactions: {
+  type: 'array', maxItems: MAX_ROOM_REACTION_TYPES,
+  items: object({ emoji: extendedEmoji, count: { ...count, minimum: 1, maximum: MAX_ROOM_REACTION_MEMBERS }, reactedByMe: boolean }),
+} });
 const reportReason = { type: 'string', enum: [...ROOM_MESSAGE_REPORT_REASONS] };
 const reportReview = object({
   id: uuid, messageId: uuid, messagePreview: { type: 'string', nullable: true, maxLength: 500 },
@@ -115,8 +120,12 @@ export const messageContracts: Record<string, OperationContract> = {
     query: [{ ...idsQuery[0]!, name: 'messageIds' }],
     response: object({ reactions: { type: 'array', maxItems: 50, items: reactionGroup } }),
   },
+  'RoomReactionsController.listExtendedMessageReactions': {
+    query: [{ ...idsQuery[0]!, name: 'messageIds' }],
+    response: object({ reactions: { type: 'array', maxItems: 50, items: extendedReactionGroup } }),
+  },
   'RoomReactionsController.setMessageReaction': {
-    body: object({ emoji, active: boolean }), response: object({ messageId: uuid, emoji, active: boolean }),
+    body: object({ emoji: extendedEmoji, active: boolean }), response: object({ messageId: uuid, emoji: extendedEmoji, active: boolean }),
   },
   'RoomTypingController.setTyping': { body: object({ isTyping: boolean }) },
   'RoomMessageReportsController.submit': {

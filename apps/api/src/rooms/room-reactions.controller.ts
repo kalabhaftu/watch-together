@@ -32,11 +32,24 @@ export class RoomReactionsController {
     @Query() query: unknown,
     @Req() request: SessionRequest,
   ) {
+    return this.list(id, query, request, false);
+  }
+
+  @Get(':id/message-reactions-v2')
+  async listExtendedMessageReactions(
+    @Param('id') id: string,
+    @Query() query: unknown,
+    @Req() request: SessionRequest,
+  ) {
+    return this.list(id, query, request, true);
+  }
+
+  private async list(id: string, query: unknown, request: SessionRequest, extended: boolean) {
     const user = await this.auth.currentUser(
       sessionFromCookieHeader(request.headers.cookie, this.auth.getSessionCookieName()),
     );
     return {
-      reactions: await this.reactions.listMessageReactions(roomId(id), user.id, roomReactionMessageIds(query)),
+      reactions: await this.reactions.listMessageReactions(roomId(id), user.id, roomReactionMessageIds(query), extended),
     };
   }
 

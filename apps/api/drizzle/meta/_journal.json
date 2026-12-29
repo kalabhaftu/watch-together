@@ -757,6 +757,13 @@
       "when": 1798496228679,
       "tag": "0107_room_capacity_150",
       "breakpoints": true
+    },
+    {
+      "idx": 108,
+      "version": "7",
+      "when": 1798546723981,
+      "tag": "0108_dry_sentinels",
+      "breakpoints": true
     }
   ]
 }

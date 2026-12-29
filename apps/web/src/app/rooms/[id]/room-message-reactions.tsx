@@ -1,7 +1,7 @@
 'use client';
 
 import {
-  ROOM_REACTION_EMOJIS,
+  compareRoomReactionEmoji,
   type RoomMessageReaction,
   type RoomReactionEmoji,
 } from '../../../../../../packages/contracts/room-reactions';
@@ -20,9 +20,8 @@ export function RoomMessageReactions({
   disabled: boolean;
   onToggle(emoji: RoomReactionEmoji): void;
 }) {
-  const active = ROOM_REACTION_EMOJIS.map((emoji) => reactions.find((item) => item.emoji === emoji)).filter(
-    (reaction): reaction is RoomMessageReaction => Boolean(reaction && reaction.count > 0),
-  );
+  const active = reactions.filter((reaction) => reaction.count > 0)
+    .sort((a, b) => compareRoomReactionEmoji(a.emoji, b.emoji));
   if (active.length === 0) return null;
 
   return (

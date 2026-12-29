@@ -1,13 +1,13 @@
 import { BadRequestException } from '@nestjs/common';
-import { MESSAGE_REACTION_EMOJIS, isMessageReactionEmoji, type MessageReactionEmoji } from '../../../../packages/contracts/message-reaction-emoji.js';
+import { ROOM_REACTION_EMOJIS, isRoomReactionEmoji as isExtendedRoomReactionEmoji, type RoomReactionEmoji as ExtendedRoomReactionEmoji } from '../../../../packages/contracts/room-reactions.js';
 
-export const ROOM_REACTION_EMOJIS = MESSAGE_REACTION_EMOJIS;
-export type RoomReactionEmoji = MessageReactionEmoji;
+export { ROOM_REACTION_EMOJIS };
+export type RoomReactionEmoji = ExtendedRoomReactionEmoji;
 const MESSAGE_ID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const MAX_MESSAGE_IDS = 50;
 
 export function isRoomReactionEmoji(value: unknown): value is RoomReactionEmoji {
-  return isMessageReactionEmoji(value);
+  return isExtendedRoomReactionEmoji(value);
 }
 
 export function roomReactionMessageId(value: string): string {

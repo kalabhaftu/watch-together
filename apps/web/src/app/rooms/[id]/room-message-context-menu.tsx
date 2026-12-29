@@ -29,6 +29,7 @@ import {
 import type { ChatMessage } from './room-chat-contracts';
 import type { useRoomMessageActions } from './use-room-message-actions';
 import type { useRoomMessagePins } from './use-room-message-pins';
+import { RoomReactionPicker } from './room-reaction-picker';
 import styles from './room-message-context-menu.module.css';
 
 type MessageActions = ReturnType<typeof useRoomMessageActions>;
@@ -95,6 +96,7 @@ export function RoomMessageContextMenu({
   const copyTimerRef = useRef<number | null>(null);
   const [placement, setPlacement] = useState<Placement | null>(null);
   const [copied, setCopied] = useState(false);
+  const [showReactionPicker, setShowReactionPicker] = useState(false);
 
   useLayoutEffect(() => {
     const menu = menuRef.current;
@@ -122,7 +124,7 @@ export function RoomMessageContextMenu({
       originX: Math.min(Math.max(originX, 0), width),
       originY: Math.min(Math.max(originY, 0), height),
     });
-  }, [anchor]);
+  }, [anchor, showReactionPicker]);
 
   useEffect(() => {
     const menu = menuRef.current;
@@ -178,8 +180,9 @@ export function RoomMessageContextMenu({
 
   const handleMenuKeyDown = useCallback(
     (event: ReactKeyboardEvent<HTMLDivElement>) => {
+      if (event.target instanceof HTMLInputElement) return;
       if (event.key === 'Tab') {
-        onClose();
+        if (!showReactionPicker) onClose();
         return;
       }
       if (!['ArrowDown', 'ArrowUp', 'ArrowLeft', 'ArrowRight', 'Home', 'End'].includes(event.key)) return;
@@ -198,7 +201,7 @@ export function RoomMessageContextMenu({
       }
       items[nextIndex]?.focus({ preventScroll: true });
     },
-    [onClose],
+    [onClose, showReactionPicker],
   );
 
   const copyMessage = useCallback(async () => {
@@ -236,6 +239,9 @@ export function RoomMessageContextMenu({
         } as CSSProperties
       }
       onKeyDown={handleMenuKeyDown}
+      onBlur={(event) => {
+        if (showReactionPicker && event.relatedTarget && !event.currentTarget.contains(event.relatedTarget)) onClose();
+      }}
       onContextMenu={(event) => event.preventDefault()}
     >
       <div className={styles.reactions} role="group" aria-label="React to message">
@@ -263,6 +269,14 @@ export function RoomMessageContextMenu({
           );
         })}
       </div>
+      <button type="button" role="menuitem" className={styles.item} disabled={reactionsDisabled}
+        aria-expanded={showReactionPicker} onClick={() => setShowReactionPicker((open) => !open)}>
+        {showReactionPicker ? 'Close emoji picker' : 'More reactions'}
+      </button>
+      {showReactionPicker ? <RoomReactionPicker disabled={reactionsDisabled} onSelect={(emoji) => {
+        if (!pendingReactions[`${message.id}:${emoji}`]) void onToggleReaction(message.id, emoji);
+        onClose();
+      }} /> : null}
       <div className={styles.divider} role="separator" />
       <button
         type="button"

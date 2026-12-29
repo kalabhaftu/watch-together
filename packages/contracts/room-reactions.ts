@@ -1,9 +1,10 @@
 import { MAX_ROOM_CAPACITY } from './room-capacity';
 
-export const ROOM_REACTION_EMOJIS = ['👍', '❤️', '😂', '🎉', '😮', '👀'] as const;
+export const ROOM_REACTION_EMOJIS: readonly string[] = ['👍', '❤️', '😂', '🎉', '😮', '👀'];
 export const MAX_ROOM_REACTION_MEMBERS = MAX_ROOM_CAPACITY;
 
-export type RoomReactionEmoji = (typeof ROOM_REACTION_EMOJIS)[number];
+export const MAX_ROOM_REACTION_TYPES = 64;
+export type RoomReactionEmoji = string;
 
 export type RoomMessageReaction = {
   emoji: RoomReactionEmoji;
@@ -34,7 +35,17 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function isRoomReactionEmoji(value: unknown): value is RoomReactionEmoji {
-  return typeof value === 'string' && (ROOM_REACTION_EMOJIS as readonly string[]).includes(value);
+  if (typeof value !== 'string' || value.length > 32 || !value ||
+      !/[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(value) ||
+      !/^(?:[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}0-9#*\uFE0F\u200D\u20E3\u{E0020}-\u{E007F}])+$/u.test(value)) return false;
+  if (typeof Intl.Segmenter !== 'function') return Array.from(value).length === 1 || value === '❤️';
+  return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(value)].length === 1;
+}
+
+export function compareRoomReactionEmoji(a: string, b: string): number {
+  const favorites: readonly string[] = ROOM_REACTION_EMOJIS;
+  const first = favorites.indexOf(a), second = favorites.indexOf(b);
+  return (first < 0 ? favorites.length : first) - (second < 0 ? favorites.length : second) || a.localeCompare(b);
 }
 
 export function isRoomReactionMessageId(value: unknown): value is string {
@@ -62,7 +73,7 @@ export function readRoomMessageReactionResponse(
   const reactions: RoomMessageReactionGroup[] = [];
 
   for (const rawGroup of value.reactions) {
-    if (!isRecord(rawGroup) || !isRoomReactionMessageId(rawGroup.messageId) || !Array.isArray(rawGroup.reactions) || rawGroup.reactions.length > ROOM_REACTION_EMOJIS.length) {
+    if (!isRecord(rawGroup) || !isRoomReactionMessageId(rawGroup.messageId) || !Array.isArray(rawGroup.reactions) || rawGroup.reactions.length > MAX_ROOM_REACTION_TYPES) {
       return null;
     }
     const messageId = rawGroup.messageId.toLowerCase();
