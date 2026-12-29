@@ -1,5 +1,9 @@
 # Progress
 
+**Web and API production builds**
+
+The locked Web dependencies were installed successfully. Web development and production builds now select Webpack for the existing custom configuration, and WebTorrent is externalized on the server. The Web production build completed without compilation warnings, including TypeScript and static generation. The API production build passed. No tests or live verification were run.
+
 **Web room relay completion**
 
 The Web HLS relay releases its capture when the source video ends. Room controls then offer to restore the local source. Web TypeScript passed. Browser playback and multi-user relay behavior remain unverified.

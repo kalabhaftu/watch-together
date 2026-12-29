@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web and API build readiness**
+
+The Web production build and API compilation pass with the locked dependencies. Web uses the configured Webpack build and keeps WebTorrent external on the server. Browser and live API behavior remain unverified in this check.
+
 **Web room relay completion**
 
 Web releases the capture after the source ends and offers to restore the local source. Web TypeScript passed. Runtime relay behavior remains unverified.
