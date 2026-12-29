@@ -37,7 +37,9 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
   const refreshRef = useRef<() => void>(() => {});
   const refreshInFlightRef = useRef(false);
   const refreshPendingRef = useRef(false);
+  const initializedRef = useRef(false);
   const [loadState, setLoadState] = useState<LoadState>('loading');
+  const [syncInterrupted, setSyncInterrupted] = useState(false);
   const [playback, setPlayback] = useState<PlaybackSnapshot | null>(null);
   const [queue, setQueue] = useState<RoomQueue | null>(null);
   const [selectedItemId, setSelectedItemId] = useState('');
@@ -111,6 +113,8 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
   const onAccessRevoked = useCallback(() => {
     streamDisabledRef.current = true;
     refreshPendingRef.current = false;
+    initializedRef.current = false;
+    setSyncInterrupted(false);
     setLoadState('no-access');
     setMessage('Your access to this room has ended.');
   }, []);
@@ -174,6 +178,8 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
         if (failure.reason instanceof RoomRequestError && failure.reason.status === 401) {
           streamDisabledRef.current = true;
           refreshPendingRef.current = false;
+          initializedRef.current = false;
+          setSyncInterrupted(false);
           closeEvents();
           setLoadState('signed-out');
           return;
@@ -181,15 +187,24 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
         if (failure.reason instanceof RoomRequestError && failure.reason.status === 404) {
           streamDisabledRef.current = true;
           refreshPendingRef.current = false;
+          initializedRef.current = false;
+          setSyncInterrupted(false);
           closeEvents();
           setLoadState('no-access');
           setMessage('Your access to this room has ended.');
           return;
         }
-        setLoadState('unavailable');
-        setMessage(messageFor(failure.reason, 'Could not load room playback.'));
+        if (initializedRef.current) {
+          // Keep the mounted player and its last room state during a transient outage.
+          setSyncInterrupted(true);
+        } else {
+          setLoadState('unavailable');
+          setMessage(messageFor(failure.reason, 'Could not load room playback.'));
+        }
         return;
       }
+      initializedRef.current = true;
+      setSyncInterrupted(false);
       setLoadState('ready');
       openEvents();
     } finally {
@@ -253,6 +268,7 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
 
   return {
     loadState,
+    syncInterrupted,
     playback,
     queue,
     connection,

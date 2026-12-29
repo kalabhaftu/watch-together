@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web room playback interruption recovery**
+
+The Web player retains its last loaded state during transient snapshot failures and offers a sync retry. A successful refresh clears the notice. Browser and multi-user recovery remain unverified.
+
 **Extended direct-message reactions**
 
 Web DMs support searchable and pasted emoji reactions. Older clients retain the six-choice list. Migration 0109 is pending application. Web/API TypeScript and Drizzle consistency passed. Runtime behavior remains unverified.

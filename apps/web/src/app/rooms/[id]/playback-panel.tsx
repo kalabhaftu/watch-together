@@ -8,6 +8,7 @@ import { useEffect, useState, type RefObject } from 'react';
 import { PlaybackPlayerView } from './playback-player-view';
 import { YouTubePlayerBrowse } from './youtube-player-browse';
 import { PlaybackStatusSurface } from './playback-status-surface';
+import { PlaybackReconnectNotice } from './playback-reconnect-notice';
 import { PlaybackQueuePanel } from './playback-queue-panel';
 import { useDevicePlayback } from './use-device-playback';
 import { LocalFileSourcePicker } from './local-file-source-picker';
@@ -384,6 +385,7 @@ export function PlaybackPanel({
 
   return (
     <section className="playback-panel" aria-labelledby="playback-title">
+      {room.syncInterrupted && <PlaybackReconnectNotice onRetry={room.retry} />}
       <PlaybackPlayerView
         onAddMedia={() => { setQueueAddMode(false); setActive('browse'); }}
         onInvite={onInvite}

@@ -1,5 +1,9 @@
 # Progress
 
+**Web room playback interruption recovery**
+
+After a room has loaded, a transient playback or queue refresh failure keeps the player mounted with the last known room state. A visible notice offers sync retry, and a successful refresh clears the notice. Initial failures and access loss still show their respective error states. Browser and multi-user behavior remain unverified.
+
 **Extended direct-message reactions**
 
 Web DMs share the searchable emoji picker with room chat, including in the message actions menu. API v2 lists extended reactions while the original list retains six choices. Migration 0109 is generated and unapplied. Web/API TypeScript and Drizzle consistency passed. Runtime behavior remains unverified. See [ADR 0294](decisions/0294-extended-direct-message-reactions.md).

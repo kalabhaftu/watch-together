@@ -1,5 +1,7 @@
 # Remaining work
 
+Verify Web room playback and queue recovery after a temporary connection loss, including a changed room state on reconnect and access loss during interruption.
+
 Android discovery, catalog, library, screening, invitation and notification UI changes need physical-device verification, including returning from system notification settings.
 
 Android native codec conversion and screen-audio gain need physical-device verification. Confirm relay seeking, audio alignment, rotation and device codec compatibility.
