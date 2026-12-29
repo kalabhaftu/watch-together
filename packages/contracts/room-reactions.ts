@@ -1,9 +1,10 @@
 import { MAX_ROOM_CAPACITY } from './room-capacity';
+import { MAX_MESSAGE_REACTION_TYPES, compareMessageReactionEmoji, isExtendedMessageReactionEmoji } from './extended-message-reaction-emoji';
 
 export const ROOM_REACTION_EMOJIS: readonly string[] = ['👍', '❤️', '😂', '🎉', '😮', '👀'];
 export const MAX_ROOM_REACTION_MEMBERS = MAX_ROOM_CAPACITY;
 
-export const MAX_ROOM_REACTION_TYPES = 64;
+export const MAX_ROOM_REACTION_TYPES = MAX_MESSAGE_REACTION_TYPES;
 export type RoomReactionEmoji = string;
 
 export type RoomMessageReaction = {
@@ -35,17 +36,11 @@ function isRecord(value: unknown): value is Record<string, unknown> {
 }
 
 export function isRoomReactionEmoji(value: unknown): value is RoomReactionEmoji {
-  if (typeof value !== 'string' || value.length > 32 || !value ||
-      !/[\p{Extended_Pictographic}\p{Regional_Indicator}\u20e3]/u.test(value) ||
-      !/^(?:[\p{Extended_Pictographic}\p{Emoji_Modifier}\p{Regional_Indicator}0-9#*\uFE0F\u200D\u20E3\u{E0020}-\u{E007F}])+$/u.test(value)) return false;
-  if (typeof Intl.Segmenter !== 'function') return Array.from(value).length === 1 || value === '❤️';
-  return [...new Intl.Segmenter(undefined, { granularity: 'grapheme' }).segment(value)].length === 1;
+  return isExtendedMessageReactionEmoji(value);
 }
 
 export function compareRoomReactionEmoji(a: string, b: string): number {
-  const favorites: readonly string[] = ROOM_REACTION_EMOJIS;
-  const first = favorites.indexOf(a), second = favorites.indexOf(b);
-  return (first < 0 ? favorites.length : first) - (second < 0 ? favorites.length : second) || a.localeCompare(b);
+  return compareMessageReactionEmoji(a, b);
 }
 
 export function isRoomReactionMessageId(value: unknown): value is string {

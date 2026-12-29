@@ -82,7 +82,7 @@ export function useDirectMessageReactions({ conversationId, enabled, canReact, h
       batch.forEach((id) => scope.loading.add(id));
       void (async () => {
         try {
-          const payload = await directMessagesRequest(`${reactionPath(conversationId)}/reactions?messageIds=${batch.join(',')}`, 'GET');
+          const payload = await directMessagesRequest(`${reactionPath(conversationId)}/reactions-v2?messageIds=${batch.join(',')}`, 'GET');
           const result = readDirectMessageReactionResponse(payload, batch);
           if (!result) throw new DirectMessagesError('Reactions could not be loaded.', 502);
           if (scopeRef.current !== scope) return;

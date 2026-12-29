@@ -39,6 +39,11 @@
   margin-top: 5px;
 }
 
+.options > :last-child {
+  flex-basis: 100%;
+  min-width: 0;
+}
+
 .reaction:focus-visible,
 .picker summary:focus-visible {
   outline: 2px solid var(--watch-color-focus);

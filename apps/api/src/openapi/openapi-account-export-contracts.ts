@@ -1,5 +1,4 @@
 import { dataSaverModes } from '../../../../packages/contracts/account-settings.js';
-import { DIRECT_MESSAGE_REACTION_EMOJIS } from '../../../../packages/contracts/direct-message-reactions.js';
 import { ROOM_MESSAGE_REPORT_REASONS, ROOM_MESSAGE_REPORT_STATUSES } from '../../../../packages/contracts/room-message-reports.js';
 import { roomActivityType } from '../database/rooms.schema.js';
 import type { ApiSchema, OperationContract } from './openapi-operation-contracts.js';
@@ -70,7 +69,7 @@ function exportSchema(version: number): ApiSchema {
         deletedAt: nullableTime, replyToMessageId: nullableId,
       })),
       ...(version >= 4 ? { directMessageReactions: array(object({
-        messageId: uuid, conversationId: uuid, emoji: enumeration(DIRECT_MESSAGE_REACTION_EMOJIS), createdAt: timestamp,
+        messageId: uuid, conversationId: uuid, emoji: { type: 'string', maxLength: 32 }, createdAt: timestamp,
       })) } : {}),
       ...(version >= 7 ? { directCalls: array(directCall) } : {}),
     }),

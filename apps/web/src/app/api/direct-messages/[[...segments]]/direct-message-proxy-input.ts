@@ -60,7 +60,7 @@ export function routeShape(method: string, segments: string[], request: NextRequ
     return { kind: 'conversation-create', path: '/direct-messages/conversations' };
   }
   if (segments.length === 3 && segments[0] === 'conversations' && isDirectMessageUserId(segments[1] ?? '') &&
-    segments[2] === 'reactions' && method === 'GET') {
+    (segments[2] === 'reactions' || segments[2] === 'reactions-v2') && method === 'GET') {
     if (query.size !== 1 || query.getAll('messageIds').length !== 1) return null;
     const raw = query.get('messageIds');
     if (!raw || raw.length > 1849) return null;
@@ -68,7 +68,7 @@ export function routeShape(method: string, segments: string[], request: NextRequ
     if (ids.length > 50 || !ids.every(isDirectMessageReactionMessageId) || new Set(ids).size !== ids.length) return null;
     const conversationId = segments[1]!.toLowerCase();
     return { kind: 'reaction-list', conversationId,
-      path: `/direct-messages/conversations/${conversationId}/reactions`,
+      path: `/direct-messages/conversations/${conversationId}/${segments[2]}`,
       query: new URLSearchParams({ messageIds: ids.join(',') }) };
   }
   if (segments.length === 5 && segments[0] === 'conversations' && isDirectMessageUserId(segments[1] ?? '') &&

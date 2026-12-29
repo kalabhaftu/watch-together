@@ -29,7 +29,7 @@ import {
 import type { ChatMessage } from './room-chat-contracts';
 import type { useRoomMessageActions } from './use-room-message-actions';
 import type { useRoomMessagePins } from './use-room-message-pins';
-import { RoomReactionPicker } from './room-reaction-picker';
+import { MessageReactionPicker } from '../../ui/message-reaction-picker';
 import styles from './room-message-context-menu.module.css';
 
 type MessageActions = ReturnType<typeof useRoomMessageActions>;
@@ -273,7 +273,7 @@ export function RoomMessageContextMenu({
         aria-expanded={showReactionPicker} onClick={() => setShowReactionPicker((open) => !open)}>
         {showReactionPicker ? 'Close emoji picker' : 'More reactions'}
       </button>
-      {showReactionPicker ? <RoomReactionPicker disabled={reactionsDisabled} onSelect={(emoji) => {
+      {showReactionPicker ? <MessageReactionPicker disabled={reactionsDisabled} menuItems onSelect={(emoji) => {
         if (!pendingReactions[`${message.id}:${emoji}`]) void onToggleReaction(message.id, emoji);
         onClose();
       }} /> : null}

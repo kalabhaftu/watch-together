@@ -1,7 +1,6 @@
 import { BadRequestException, Injectable, NotFoundException } from '@nestjs/common';
 import { and, asc, eq, inArray, isNull, sql } from 'drizzle-orm';
 import {
-  DIRECT_MESSAGE_REACTION_EMOJIS,
   isDirectMessageReactionEmoji,
   isDirectMessageReactionMessageId,
   type DirectMessageReactionEmoji,
@@ -9,6 +8,8 @@ import {
   type DirectMessageReactionMutationResponse,
   type DirectMessageReactionResponse,
 } from '../../../../packages/contracts/direct-message-reactions.js';
+import { isMessageReactionEmoji } from '../../../../packages/contracts/message-reaction-emoji.js';
+import { MAX_MESSAGE_REACTION_TYPES, compareMessageReactionEmoji } from '../../../../packages/contracts/extended-message-reaction-emoji.js';
 import { AuthRateLimiter } from '../auth/rate-limiter.js';
 import { DatabaseService } from '../database/database.service.js';
 import { directMessageReactions, directMessages } from '../database/schema.js';
@@ -24,7 +25,7 @@ export class DirectMessageReactionsService {
     private readonly rateLimiter: AuthRateLimiter,
   ) {}
 
-  async list(conversationId: string, userId: string, messageIds: readonly string[]): Promise<DirectMessageReactionResponse> {
+  async list(conversationId: string, userId: string, messageIds: readonly string[], extended = false): Promise<DirectMessageReactionResponse> {
     if (messageIds.length < 1 || messageIds.length > 50 || !messageIds.every(isDirectMessageReactionMessageId) ||
       new Set(messageIds.map((id) => id.toLowerCase())).size !== messageIds.length) {
       throw new BadRequestException('Choose 1 to 50 unique message identifiers.');
@@ -46,12 +47,13 @@ export class DirectMessageReactionsService {
       const groups = new Map<string, DirectMessageReactionGroup>(ids.map((messageId) => [messageId, { messageId, reactions: [] }]));
       for (const row of rows) {
         if (!isDirectMessageReactionEmoji(row.emoji)) throw new Error('Invalid stored direct-message reaction.');
+        if (!extended && !isMessageReactionEmoji(row.emoji)) continue;
         groups.get(row.messageId)?.reactions.push({ emoji: row.emoji, count: row.count, reactedByMe: row.reactedByMe });
       }
       return {
         reactions: ids.map((id) => {
           const group = groups.get(id)!;
-          group.reactions.sort((a, b) => DIRECT_MESSAGE_REACTION_EMOJIS.indexOf(a.emoji) - DIRECT_MESSAGE_REACTION_EMOJIS.indexOf(b.emoji));
+          group.reactions.sort((a, b) => compareMessageReactionEmoji(a.emoji, b.emoji));
           return group;
         }),
       };
@@ -69,6 +71,13 @@ export class DirectMessageReactionsService {
         .where(and(eq(directMessages.id, messageId), eq(directMessages.conversationId, conversationId),
           isNull(directMessages.deletedAt))).for('update').limit(1);
       if (!message) throw new NotFoundException('Message not found.');
+      if (active) {
+        const existing = await tx.selectDistinct({ emoji: directMessageReactions.emoji })
+          .from(directMessageReactions).where(eq(directMessageReactions.messageId, messageId));
+        if (existing.length >= MAX_MESSAGE_REACTION_TYPES && !existing.some((row) => row.emoji === emoji)) {
+          throw new BadRequestException('This message has reached its reaction variety limit.');
+        }
+      }
       const changed = active
         ? (await tx.insert(directMessageReactions).values({ messageId, userId, emoji })
           .onConflictDoNothing({ target: [directMessageReactions.messageId, directMessageReactions.userId, directMessageReactions.emoji] })

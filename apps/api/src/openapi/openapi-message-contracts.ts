@@ -167,8 +167,12 @@ export const messageContracts: Record<string, OperationContract> = {
     query: [{ ...idsQuery[0]!, name: 'messageIds' }],
     response: object({ reactions: { type: 'array', maxItems: 50, items: reactionGroup } }),
   },
+  'DirectMessageReactionsController.listExtended': {
+    query: [{ ...idsQuery[0]!, name: 'messageIds' }],
+    response: object({ reactions: { type: 'array', maxItems: 50, items: extendedReactionGroup } }),
+  },
   'DirectMessageReactionsController.set': {
-    body: object({ emoji, active: boolean }), response: object({ messageId: uuid, emoji, active: boolean }),
+    body: object({ emoji: extendedEmoji, active: boolean }), response: object({ messageId: uuid, emoji: extendedEmoji, active: boolean }),
   },
   'DirectMessagePinsController.listPins': {
     response: object({ pins: { type: 'array', maxItems: MAX_DIRECT_MESSAGE_PINS, items: object({ message: directMessage, pinnedAt: timestamp }) } }),

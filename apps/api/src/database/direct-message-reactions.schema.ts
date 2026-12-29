@@ -8,13 +8,13 @@ export const directMessageReactions = pgTable(
   {
     messageId: uuid('message_id').notNull().references(() => directMessages.id, { onDelete: 'cascade' }),
     userId: uuid('user_id').notNull().references(() => users.id, { onDelete: 'cascade' }),
-    emoji: varchar('emoji', { length: 8 }).notNull(),
+    emoji: varchar('emoji', { length: 32 }).notNull(),
     createdAt: timestamp('created_at', { withTimezone: true, mode: 'date' }).defaultNow().notNull(),
   },
   (table) => ({
     reactionPrimaryKey: primaryKey({ columns: [table.messageId, table.userId, table.emoji] }),
     userCreatedIndex: index('direct_message_reactions_user_created_idx').on(table.userId, table.createdAt, table.messageId),
     emojiAllowed: check('direct_message_reactions_emoji_check',
-      sql`${table.emoji} IN ('👍', '❤️', '😂', '🎉', '😮', '👀')`),
+      sql`char_length(${table.emoji}) BETWEEN 1 AND 32`),
   }),
 );

@@ -1,11 +1,10 @@
 import {
   MESSAGE_REACTION_EMOJIS,
-  isMessageReactionEmoji,
-  type MessageReactionEmoji,
 } from './message-reaction-emoji';
+import { MAX_MESSAGE_REACTION_TYPES, isExtendedMessageReactionEmoji } from './extended-message-reaction-emoji';
 
 export const DIRECT_MESSAGE_REACTION_EMOJIS = MESSAGE_REACTION_EMOJIS;
-export type DirectMessageReactionEmoji = MessageReactionEmoji;
+export type DirectMessageReactionEmoji = string;
 export type DirectMessageReactionGroup = {
   messageId: string;
   reactions: Array<{ emoji: DirectMessageReactionEmoji; count: number; reactedByMe: boolean }>;
@@ -24,7 +23,7 @@ function exactKeys(value: Record<string, unknown>, keys: string[]): boolean {
   return Object.keys(value).length === keys.length && keys.every((key) => Object.hasOwn(value, key));
 }
 
-export const isDirectMessageReactionEmoji = isMessageReactionEmoji;
+export const isDirectMessageReactionEmoji = isExtendedMessageReactionEmoji;
 
 export function isDirectMessageReactionMessageId(value: unknown): value is string {
   return typeof value === 'string' && MESSAGE_ID.test(value);
@@ -54,7 +53,7 @@ export function readDirectMessageReactionResponse(
   for (const entry of value.reactions) {
     if (!isRecord(entry) || !exactKeys(entry, ['messageId', 'reactions']) ||
       !isDirectMessageReactionMessageId(entry.messageId) || !Array.isArray(entry.reactions) ||
-      entry.reactions.length > DIRECT_MESSAGE_REACTION_EMOJIS.length) return null;
+      entry.reactions.length > MAX_MESSAGE_REACTION_TYPES) return null;
     const messageId = entry.messageId.toLowerCase();
     if (seen.has(messageId) || (expectedMessageIds && expectedMessageIds[groups.length]?.toLowerCase() !== messageId)) return null;
     seen.add(messageId);

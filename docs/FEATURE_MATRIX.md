@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Extended direct-message reactions**
+
+Web DMs support searchable and pasted emoji reactions. Older clients retain the six-choice list. Migration 0109 is pending application. Web/API TypeScript and Drizzle consistency passed. Runtime behavior remains unverified.
+
 **Web linked image previews**
 
 Room and direct chat offer opt-in previews for direct PNG, JPEG, GIF, WebP and AVIF links. Images load only after the reader chooses. Web TypeScript passed. Browser behavior remains unverified.

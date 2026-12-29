@@ -35,10 +35,19 @@ export class DirectMessageReactionsController {
 
   @Get('conversations/:conversationId/reactions')
   async list(@Param('conversationId') conversationId: string, @Query() query: unknown, @Req() request: DirectMessageRequest) {
+    return this.listReactions(conversationId, query, request, false);
+  }
+
+  @Get('conversations/:conversationId/reactions-v2')
+  async listExtended(@Param('conversationId') conversationId: string, @Query() query: unknown, @Req() request: DirectMessageRequest) {
+    return this.listReactions(conversationId, query, request, true);
+  }
+
+  private async listReactions(conversationId: string, query: unknown, request: DirectMessageRequest, extended: boolean) {
     const user = await this.auth.currentUser(
       directMessageSessionFromCookie(request.headers.cookie, this.auth.getSessionCookieName()),
     );
-    return this.reactions.list(readDirectMessageIdentifier(conversationId, 'Conversation identifier'), user.id, reactionMessageIds(query));
+    return this.reactions.list(readDirectMessageIdentifier(conversationId, 'Conversation identifier'), user.id, reactionMessageIds(query), extended);
   }
 
   @Put('conversations/:conversationId/messages/:messageId/reaction')
