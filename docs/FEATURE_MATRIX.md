@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web room relay completion**
+
+Web releases the capture after the source ends and offers to restore the local source. Web TypeScript passed. Runtime relay behavior remains unverified.
+
 Android source follows Web discovery scrolling and compact catalog controls, library action menus, history resume labels, upcoming screenings, invitation metadata and grouped notification actions. Device layout and settings behavior remain unverified.
 
 Android source includes phone room-header icon actions, pending-request blocking, labeled playback settings, screen-audio gain, and a MediaCodec HLS conversion fallback. Device codec behavior and live calls remain unverified.

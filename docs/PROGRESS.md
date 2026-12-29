@@ -1,5 +1,9 @@
 # Progress
 
+**Web room relay completion**
+
+The Web HLS relay releases its capture when the source video ends. Room controls then offer to restore the local source. Web TypeScript passed. Browser playback and multi-user relay behavior remain unverified.
+
 Android discovery controls and pagination now scroll with results. Catalog categories keep their icons visible when labels do not fit. Library actions, history resume labels, upcoming screenings, invitation details and notification grouping follow the current Web workflows. Device notification settings can be opened from the app and are rechecked on return. Offline debug assembly, unit checks and lint passed. No device was connected for this build.
 
 Android now keeps room header actions visible on phones, supports blocking pending friend requests, and uses labeled playback preference selectors. Screen-share audio has a device-level volume control. The HLS relay adds a streaming MediaCodec conversion path and restarts at the new position after a seek. Offline debug assembly, unit checks and lint passed for the integrated source. The latest APK could not be installed because ADB had no connected device.

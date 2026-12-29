@@ -89,6 +89,7 @@ export function useRoomHlsRelayPublisher(roomId: string, currentSourceUrl: strin
       if (c.abort.signal.aborted) return null;
       c.master = master; c.observed = currentSourceUrl === master;
       c.timer = window.setInterval(() => {
+        if (video.ended) { stop(); return; }
         if ((reference.getAttribute('src') || reference.currentSrc) !== initial) return;
         if (reference.ended) { stop(); return; }
         if (reference.paused && !video.paused) video.pause();
