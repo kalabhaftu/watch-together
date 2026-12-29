@@ -1,84 +1,66 @@
-.workspace { min-width:0; }
-.workspace :global(.auth-card) { min-width:0; }
-.workspace :global(.auth-card) > section,
-.workspace :global(.auth-card) section > form {
-  display:flex;
-  flex-wrap:wrap;
-  align-items:start;
-  gap:12px;
-  min-width:0;
-}
-.workspace :global(.auth-card) > section > :is(p, ul, dl),
-.workspace :global(.auth-card) section > form > :is(p, fieldset) { flex-basis:100%; }
-.workspace :global(.auth-card) ul {
-  display:grid;
-  gap:12px;
-  margin:0;
-  padding:0;
-  list-style:none;
-}
-.workspace :global(.auth-card) li {
-  min-width:0;
-  padding:16px;
-  border:1px solid var(--watch-color-border);
-  border-radius:var(--watch-radius-large);
-  background:var(--watch-color-surface);
-}
-.workspace :global(.auth-card) li > :is(h2, p) { margin:0 0 10px; }
-.workspace :global(.account-details) {
-  display:grid;
-  gap:0;
-  width:100%;
-  margin:0 0 12px;
-  border:1px solid var(--watch-color-border);
-  border-radius:var(--watch-radius-medium);
-}
-.workspace :global(.account-details) > div {
-  display:grid;
-  grid-template-columns:minmax(90px, 0.4fr) minmax(0, 1fr);
-  gap:12px;
-  padding:10px 12px;
-}
-.workspace :global(.account-details) > div + div { border-top:1px solid var(--watch-color-border); }
-.workspace :global(.account-details) dt { color:var(--watch-color-text-secondary); }
-.workspace :global(.account-details) dd { margin:0; overflow-wrap:anywhere; }
-.workspace :global(.auth-card) form label:not(:has(input[type="checkbox"], input[type="radio"])) {
-  display:grid;
-  flex:1 1 15rem;
-  gap:6px;
-  min-width:0;
-}
-.workspace :global(.auth-card) form :is(input:not([type="checkbox"]):not([type="radio"]), textarea) {
-  width:100%;
-  min-width:0;
-  min-height:44px;
-  padding:8px 12px;
-  border:1px solid var(--watch-color-border);
-  border-radius:var(--watch-radius-medium);
-  background:var(--watch-color-background);
+.workspace {
+  display:grid; grid-template-columns:220px minmax(0, 1fr); gap:clamp(20px, 3vw, 44px);
+  width:100%; min-height:calc(100dvh - 32px); padding:clamp(16px, 2.5vw, 36px);
   color:var(--watch-color-text-primary);
-  font:inherit;
 }
-.workspace :global(.auth-card) form fieldset {
-  display:flex;
-  flex-wrap:wrap;
-  align-items:center;
-  gap:12px;
-  min-inline-size:0;
-  padding:14px;
-  border:1px solid var(--watch-color-border);
-  border-radius:var(--watch-radius-medium);
+.sidebar { min-width:0; border-inline-end:1px solid var(--watch-color-border); padding-inline-end:18px; }
+.brand { display:grid; gap:6px; padding:8px 8px 22px; }
+.brand strong { font-size:20px; }
+.brand a, .groupTitle, .header > p, .header > div { color:var(--watch-color-text-secondary); }
+.brand a { font-size:13px; }
+.nav, .navGroup, .navLinks { display:grid; gap:4px; }
+.nav { gap:22px; }
+.groupTitle { padding:0 10px 4px; font-size:12px; font-weight:600; letter-spacing:.04em; }
+.navLinks a { display:flex; align-items:center; min-height:40px; padding:8px 10px; border-radius:8px; color:inherit; text-decoration:none; }
+.navLinks a:hover, .navLinks a[aria-current=page] { background:var(--watch-color-elevated); }
+.navLinks a[aria-current=page] { font-weight:650; box-shadow:inset 3px 0 var(--watch-color-focus); }
+.content, .body { min-width:0; }
+.content { width:100%; max-width:1500px; }
+.header { display:grid; gap:6px; margin-bottom:26px; }
+.header p, .header h1 { margin:0; }
+.header p { font-size:12px; font-weight:600; }
+.header h1 { font-size:clamp(26px, 3vw, 38px); line-height:1.15; }
+.body { display:grid; gap:18px; align-content:start; }
+.body > section { min-width:0; display:grid; gap:14px; }
+.body :global(.account-details) { display:grid; gap:0; margin:0; border:1px solid var(--watch-color-border); border-radius:10px; }
+.body :global(.account-details) > div { display:grid; grid-template-columns:minmax(120px, .7fr) minmax(0, 1fr); gap:12px; padding:12px; }
+.body :global(.account-details) > div + div { border-top:1px solid var(--watch-color-border); }
+.body :global(.account-details) dd { margin:0; overflow-wrap:anywhere; }
+.body :global(.account-details) dt { color:var(--watch-color-text-secondary); }
+.body ul { display:grid; gap:12px; padding:0; margin:0; list-style:none; }
+.body li { min-width:0; padding:16px; border:1px solid var(--watch-color-border); border-radius:12px; background:var(--watch-color-surface); }
+.body li h2, .body li p { margin:0 0 8px; }
+.body form { display:flex; flex-wrap:wrap; gap:10px; align-items:end; }
+.body form label { display:grid; gap:6px; min-width:0; }
+.body form :is(input:not([type=checkbox]), select, textarea) { min-width:0; max-width:100%; min-height:40px; border:1px solid var(--watch-color-border); border-radius:8px; padding:8px 10px; background:var(--watch-color-background); color:inherit; font:inherit; }
+.body a:focus-visible, .nav a:focus-visible { outline:2px solid var(--watch-color-focus); outline-offset:2px; }
+@media (max-width:900px) {
+  .workspace { grid-template-columns:minmax(0, 1fr); gap:20px; }
+  .sidebar { border-inline-end:0; border-bottom:1px solid var(--watch-color-border); padding:0 0 12px; }
+  .brand { display:flex; align-items:center; justify-content:space-between; padding:0 0 10px; }
+  .nav { display:flex; gap:12px; overflow-x:auto; }
+  .navGroup { flex:none; }
+  .navLinks { display:flex; }
+  .navLinks a { white-space:nowrap; }
 }
 @media (max-width:480px) {
-  .workspace :global(.account-details) > div { grid-template-columns:minmax(0, 1fr); gap:4px; }
-  .workspace :global(.auth-card) li { padding:12px; }
+  .workspace { padding:12px; }
+  .body :global(.account-details) > div { grid-template-columns:1fr; gap:4px; }
 }
 
-.workspace :global(.auth-card) li form {
-  display:flex;
-  flex-wrap:wrap;
-  align-items:end;
-  gap:12px;
-  min-width:0;
+.body section > a[href="/admin"] { display:none; }
+
+.navLinks a { gap:10px; }
+.navLinks svg { flex:none; color:var(--watch-color-text-secondary); }
+.mobileNav { display:none; }
+@media (max-width:900px) {
+  .nav { display:block; overflow:visible; }
+  .navGroup { display:none; }
+  .mobileNav { display:grid; gap:6px; font-size:13px; color:var(--watch-color-text-secondary); }
+  .mobileNav select { width:100%; min-height:42px; border:1px solid var(--watch-color-border); border-radius:8px; padding:8px; color:var(--watch-color-text-primary); background:var(--watch-color-surface); font:inherit; }
 }
-.workspace :global(.auth-card) li form > p { flex-basis:100%; }
+
+.body :is(button, a.button-secondary) { min-height:38px; }
+.body :is(button, a.button-secondary):focus-visible { outline:2px solid var(--watch-color-focus); outline-offset:2px; }
+.body section > p { margin:0; }
+.body table { font-variant-numeric:tabular-nums; }

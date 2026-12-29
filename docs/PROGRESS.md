@@ -4,6 +4,10 @@
 
 Native Web and shared YouTube playback compare drift across the shorter path at a loop boundary and avoid restarting finished media while the room advances or pauses. YouTube loop transitions also avoid false seek commands. Reconnection retries include bounded jitter. Browser and multi-user behavior remain unverified.
 
+**Admin workspace redesign**
+
+Web administration now uses a dedicated responsive workspace with grouped navigation, linked platform metrics, service monitoring and a request-volume chart. Existing management pages and actions remain available within the workspace. Final Web TypeScript reported an unrelated YouTube playback argument mismatch. Browser behavior remains unverified.
+
 **Web room playback interruption recovery**
 
 After a room has loaded, a transient playback or queue refresh failure keeps the player mounted with the last known room state. A visible notice offers sync retry, and a successful refresh clears the notice. Visible rooms retry with backoff from five to thirty seconds during interruptions and resume normal periodic refresh after recovery. Initial failures and access loss still show their respective error states. Browser and multi-user behavior remain unverified.

@@ -2,6 +2,8 @@
 
 import Link from 'next/link';
 import { useAdminOverview } from './use-admin-overview';
+import { AdminMonitoringSummary } from './admin-monitoring-summary';
+import styles from './admin-overview.module.css';
 
 function formatBytes(bytes: number): string {
   if (bytes < 1024) return `${bytes.toLocaleString()} bytes`;
@@ -29,23 +31,36 @@ export function AdminOverviewPanel() {
     );
   }
   const { overview } = state.result;
-  return (
-    <section aria-label="Service metrics">
-      <dl className="account-details">
-        <div><dt>Rooms</dt><dd>{overview.roomCount.toLocaleString()}</dd></div>
-        <div><dt>Active rooms in the last 90 seconds</dt><dd>{overview.activeRoomCount.toLocaleString()}</dd></div>
-        <div><dt>Running browser sessions</dt><dd>{overview.runningBrowserSessions.toLocaleString()}</dd></div>
-        <div><dt>Tracked media-library storage</dt><dd>{formatBytes(overview.storedMediaBytes)} ({overview.storedMediaBytes.toLocaleString()} bytes)</dd></div>
-      </dl>
+  const metrics = [
+    ['Total rooms', overview.roomCount.toLocaleString(), '/admin/rooms'],
+    ['Active rooms', overview.activeRoomCount.toLocaleString(), '/admin/rooms'],
+    ['Browser sessions', overview.runningBrowserSessions.toLocaleString(), '/admin/shared-browser-sessions'],
+    ['Media storage', formatBytes(overview.storedMediaBytes), '/admin/storage-limit'],
+  ];
+  return <section className={styles.overview} aria-label="Administration overview">
+    <header className={styles.sectionHeader}>
+      <div><h2>Platform activity</h2><p>Current reported totals</p></div>
       <button className="button-secondary" type="button" onClick={state.refresh}>Refresh overview</button>
-      <Link className="button-secondary" href="/admin/report-escalations">Review report escalations</Link>
-      <Link className="button-secondary" href="/admin/shared-browser-sessions">Manage browser sessions</Link>
-      <Link className="button-secondary" href="/admin/service-health">View service health</Link>
-      <Link className="button-secondary" href="/admin/storage-limit">Manage storage limit</Link>
-      <Link className="button-secondary" href="/admin/users">Manage user sessions</Link>
-      <Link className="button-secondary" href="/admin/rooms">Manage rooms</Link>
-      <Link className="button-secondary" href="/admin/feature-flags">Manage feature flags</Link>
-      <Link className="button-secondary" href="/admin/audit">Review audit history</Link>
-    </section>
-  );
+    </header>
+    <div className={styles.metrics}>{metrics.map(([label, value, href]) =>
+      <Link key={label} href={href} className={styles.metric}>
+        <span>{label}</span><strong>{value}</strong><small>View details</small>
+      </Link>)}</div>
+    <div className={styles.columns}>
+      <AdminMonitoringSummary />
+      <section className={styles.work} aria-label="Administration workflows">
+        <header><h2>Operations</h2><p>Open a workspace to review or manage items.</p></header>
+        {[
+          ['Reports', 'Review escalated room reports', '/admin/report-escalations'],
+          ['Users', 'Find users and manage sessions', '/admin/users'],
+          ['Rooms', 'Search and manage rooms', '/admin/rooms'],
+          ['HTTP metrics', 'Review request volume and latency', '/admin/http-metrics'],
+          ['Feature flags', 'Manage platform feature availability', '/admin/feature-flags'],
+          ['Audit history', 'Review administrative changes', '/admin/audit'],
+        ].map(([label, description, href]) => <Link key={href} href={href}>
+          <strong>{label}</strong><span>{description}</span>
+        </Link>)}
+      </section>
+    </div>
+  </section>;
 }

@@ -1,5 +1,9 @@
 # Next steps
 
+**Admin workspace redesign**
+
+Verify admin navigation, overview loading and existing management forms at desktop and mobile widths with an authorized account.
+
 Verify the updated Android discovery pagination, library actions, screening and invitation cards, and notification settings on a narrow physical device.
 
 Verify Android HLS conversion, seek and pause recovery, and screen-audio gain on physical devices with authorized room participants.

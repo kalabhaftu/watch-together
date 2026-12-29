@@ -1,5 +1,9 @@
 # Remaining work
 
+**Admin workspace redesign**
+
+Admin workspace visual and runtime verification remains open. Existing data and actions depend on the current API responses.
+
 Verify Web room playback and queue recovery after a temporary connection loss, including a changed room state on reconnect and access loss during interruption.
 
 Android discovery, catalog, library, screening, invitation and notification UI changes need physical-device verification, including returning from system notification settings.

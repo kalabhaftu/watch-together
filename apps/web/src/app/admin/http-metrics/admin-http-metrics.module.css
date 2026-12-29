@@ -7,3 +7,10 @@
 .table caption { text-align: start; font-weight: 600; padding: 10px 0; }
 .table th, .table td { padding: 8px 10px; border-bottom: 1px solid var(--watch-color-border); text-align: start; white-space: nowrap; }
 .table th[scope="row"] { font-weight: 500; }
+.volume { margin: 8px 0; padding: 16px; border: 1px solid var(--watch-color-border); border-radius: 12px; background: var(--watch-color-surface); }
+.volume figcaption { font-weight: 600; margin-bottom: 12px; }
+.bars { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: clamp(6px, 2vw, 24px); }
+.barColumn { display: grid; gap: 6px; text-align: center; font-variant-numeric: tabular-nums; }
+.barColumn small { color: var(--watch-color-text-secondary); }
+.barTrack { height: 100px; display: flex; align-items: end; border-bottom: 1px solid var(--watch-color-border); }
+.bar { width: 100%; border-radius: 5px 5px 0 0; background: var(--watch-color-text-secondary); }

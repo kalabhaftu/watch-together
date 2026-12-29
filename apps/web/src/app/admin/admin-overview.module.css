@@ -1,0 +1,16 @@
+.overview, .monitor, .work { display:grid; gap:16px; min-width:0; }
+.sectionHeader, .monitor header { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:10px; }
+.overview h2, .overview p { margin:0; }
+.overview h2 { font-size:20px; }
+.overview p, .metric span, .metric small, .work a span { color:var(--watch-color-text-secondary); }
+.metrics { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(155px, 100%), 1fr)); gap:12px; }
+.metric, .monitor, .work { border:1px solid var(--watch-color-border); border-radius:14px; background:var(--watch-color-surface); padding:18px; }
+.metric { display:grid; gap:8px; color:inherit; text-decoration:none; }
+.metric strong { font-size:clamp(23px, 2.8vw, 36px); font-variant-numeric:tabular-nums; }
+.metric:hover, .work a:hover { background:var(--watch-color-elevated); }
+.columns { display:grid; grid-template-columns:repeat(auto-fit, minmax(min(320px, 100%), 1fr)); gap:16px; align-items:start; }
+.healthRows { display:grid; }
+.healthRows > div, .work a { display:flex; justify-content:space-between; gap:12px; padding:12px 0; border-top:1px solid var(--watch-color-border); }
+.healthRows strong { text-transform:capitalize; }
+.work a { flex-direction:column; gap:3px; color:inherit; text-decoration:none; }
+.work a span, .metric small { font-size:13px; }

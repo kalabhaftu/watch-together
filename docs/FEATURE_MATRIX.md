@@ -4,6 +4,10 @@
 
 Native Web and shared YouTube playback handle drift across loop boundaries and hold finished media until the room state changes. Reconnection retries include jitter. Browser behavior remains unverified.
 
+**Admin workspace redesign**
+
+Web administration provides a responsive workspace, overview metrics, service monitoring, a request-volume chart and navigation to existing management workflows. Browser layout remains unverified.
+
 **Web room playback interruption recovery**
 
 The Web player retains its last loaded state during transient snapshot failures and offers a sync retry. Visible rooms retry with bounded backoff, and a successful refresh clears the notice. Browser and multi-user recovery remain unverified.

@@ -5,6 +5,7 @@ import { useState } from 'react';
 import { useViewer } from '../../viewer';
 import { useAdminHttpMetrics } from './use-admin-http-metrics';
 import type { HttpMetricsScope } from './admin-http-metrics-client';
+import { HttpRequestVolume } from './http-request-volume';
 import styles from './admin-http-metrics.module.css';
 
 function latency(value: number | null): string {
@@ -55,6 +56,7 @@ function MetricsForScope({ scope }: { scope: HttpMetricsScope }) {
       <p className="fine-print">{scope === 'cluster'
         ? 'Cluster totals are best effort and exclude the current ten-second bucket.'
         : 'Instance counters reset when the API process restarts.'} A missing p95 can mean no requests or latency above the largest bucket.</p>
+      <HttpRequestVolume series={state.metrics.series} />
       <div className={styles.tableWrap}>
         <table className={styles.table}>
           <caption>One-minute intervals</caption>
