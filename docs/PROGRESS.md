@@ -2,6 +2,8 @@
 
 **Web relay handoff concurrency**
 
+The owner can cancel relay setup while conversion or publication is preparing.
+
 Publishing now checks the latest room revision before replacing the source and stops if playback changed during preparation. Restoring a local source also checks that the relay is still current. Web TypeScript passed. Live multi-user behavior remains unverified.
 
 **Web relay handoff**

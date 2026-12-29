@@ -20,6 +20,7 @@ export function RoomHlsPublishControls({ roomId, owner, playback, file, videoRef
   const [error, setError] = useState('');
   const active = Boolean(master && sourceUrl === master);
   const publishing = active && publisher.phase === 'publishing';
+  const preparing = busy && publisher.phase === 'starting';
   async function publish() {
     const video = videoRef.current;
     if (busy || !file || !video || video.paused || playback?.source.kind !== 'local-file') return;
@@ -61,9 +62,10 @@ export function RoomHlsPublishControls({ roomId, owner, playback, file, videoRef
   }
   if (!owner || (!active && !(file && playback?.source.kind === 'local-file'))) return null;
   return <section className="playback-stream-controls" aria-label="Publish local video as HLS">
-    <p role="status">{publishing ? 'Publishing a live room stream from your selected file.' : active ? 'Publishing has stopped. Restore the local source to continue.' : 'Play the selected file to publish it as a live room stream.'}</p>
-    <button type="button" className="button-secondary" disabled={busy} onClick={() => void (active ? stop() : publish())}>
-      {publishing ? 'Stop publishing' : active ? 'Restore local source' : 'Publish room stream'}
+    <p role="status">{preparing ? 'Preparing the room stream.' : publishing ? 'Publishing a live room stream from your selected file.' : active ? 'Publishing has stopped. Restore the local source to continue.' : 'Play the selected file to publish it as a live room stream.'}</p>
+    <button type="button" className="button-secondary" disabled={busy && !preparing}
+      onClick={() => preparing ? publisher.stop() : void (active ? stop() : publish())}>
+      {preparing ? 'Cancel setup' : publishing ? 'Stop publishing' : active ? 'Restore local source' : 'Publish room stream'}
     </button>
     {error || publisher.error ? <p role="alert">{error || publisher.error}</p> : null}
   </section>;

@@ -2,6 +2,8 @@
 
 **Web relay handoff concurrency**
 
+Relay setup can be cancelled while it is preparing.
+
 Web avoids replacing a newer room source after relay preparation and avoids restoring over a newer source. TypeScript passed. Runtime concurrency remains unverified.
 
 **Web relay handoff**
