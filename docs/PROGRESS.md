@@ -2,7 +2,7 @@
 
 **Web room playback interruption recovery**
 
-After a room has loaded, a transient playback or queue refresh failure keeps the player mounted with the last known room state. A visible notice offers sync retry, and a successful refresh clears the notice. Initial failures and access loss still show their respective error states. Browser and multi-user behavior remain unverified.
+After a room has loaded, a transient playback or queue refresh failure keeps the player mounted with the last known room state. A visible notice offers sync retry, and a successful refresh clears the notice. Visible rooms retry with backoff from five to thirty seconds during interruptions and resume normal periodic refresh after recovery. Initial failures and access loss still show their respective error states. Browser and multi-user behavior remain unverified.
 
 **Extended direct-message reactions**
 

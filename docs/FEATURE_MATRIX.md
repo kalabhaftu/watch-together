@@ -2,7 +2,7 @@
 
 **Web room playback interruption recovery**
 
-The Web player retains its last loaded state during transient snapshot failures and offers a sync retry. A successful refresh clears the notice. Browser and multi-user recovery remain unverified.
+The Web player retains its last loaded state during transient snapshot failures and offers a sync retry. Visible rooms retry with bounded backoff, and a successful refresh clears the notice. Browser and multi-user recovery remain unverified.
 
 **Extended direct-message reactions**
 

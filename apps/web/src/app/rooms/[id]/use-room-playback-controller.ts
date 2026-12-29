@@ -17,6 +17,7 @@ import { loadRoomQueueSnapshot } from './room-queue-snapshot-client';
 import { createPlaybackClockEstimate, recordPlaybackClockEvent, recordPlaybackClockRequest } from './playback-clock-estimate';
 import { playbackNowMs } from './playback-sync-clock';
 import { useRoomPlaybackCompletion } from './use-room-playback-completion';
+import { useRoomPlaybackRefreshTimer } from './use-room-playback-refresh-timer';
 
 type LoadState = 'loading' | 'ready' | 'signed-out' | 'no-access' | 'unavailable';
 const UUID_PATTERN = /^[0-9a-f]{8}-[0-9a-f]{4}-[1-8][0-9a-f]{3}-[89ab][0-9a-f]{3}-[0-9a-f]{12}$/i;
@@ -253,13 +254,13 @@ export function useRoomPlaybackController({ roomId, role }: { roomId: string; ro
     }
     void refresh();
     openEvents();
-    const timer = window.setInterval(() => {
-      if (document.visibilityState === 'visible' && !streamDisabledRef.current) void refresh();
-    }, 30_000);
-    return () => {
-      window.clearInterval(timer);
-    };
   }, [openEvents, refresh, roomId]);
+
+  useRoomPlaybackRefreshTimer({
+    enabled: UUID_PATTERN.test(roomId) && loadState !== 'signed-out' && loadState !== 'no-access',
+    interrupted: syncInterrupted || loadState === 'unavailable',
+    refresh,
+  });
 
   function retry() {
     streamDisabledRef.current = false;
