@@ -1,5 +1,9 @@
 # Progress
 
+**Web relay handoff concurrency**
+
+Publishing now checks the latest room revision before replacing the source and stops if playback changed during preparation. Restoring a local source also checks that the relay is still current. Web TypeScript passed. Live multi-user behavior remains unverified.
+
 **Web relay handoff**
 
 Publishing a local file now loads the resulting relay in the owner's player immediately. A failed room play command displays recovery guidance. The Web production build passed. Live relay playback remains unverified.

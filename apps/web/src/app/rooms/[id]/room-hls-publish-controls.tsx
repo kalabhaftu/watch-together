@@ -6,10 +6,11 @@ import { useRoomHlsRelayPublisher } from './use-room-hls-relay-publisher';
 
 type RelayCommand = { command: 'load'; source: PlaybackSource; title: string } | { command: 'play' };
 
-export function RoomHlsPublishControls({ roomId, owner, playback, file, videoRef, runCommand, onLoadRelay }: {
+export function RoomHlsPublishControls({ roomId, owner, playback, file, videoRef, runCommand, onLoadRelay, getPlaybackSnapshot }: {
   roomId: string; owner: boolean; playback: PlaybackSnapshot | null; file: File | null;
   videoRef: RefObject<HTMLVideoElement | null>; runCommand(command: RelayCommand): Promise<boolean>;
   onLoadRelay(url: string): void;
+  getPlaybackSnapshot(): PlaybackSnapshot | null;
 }) {
   const sourceUrl = playback?.source.kind === 'url' ? playback.source.url : null;
   const publisher = useRoomHlsRelayPublisher(roomId, sourceUrl);
@@ -26,8 +27,16 @@ export function RoomHlsPublishControls({ roomId, owner, playback, file, videoRef
     try {
       const url = await publisher.start(file, video);
       if (!url) return;
+      const current = getPlaybackSnapshot();
+      if (current?.revision !== playback.revision || current.source.kind !== 'local-file') {
+        publisher.stop(); setError('Room playback changed while the stream was preparing. Try again from the current source.'); return;
+      }
       if (!await runCommand({ command: 'load', source: { kind: 'url', url }, title: playback.title })) {
         publisher.stop(); return;
+      }
+      const loaded = getPlaybackSnapshot();
+      if (loaded?.source.kind !== 'url' || loaded.source.url !== url) {
+        publisher.stop(); setError('Room playback changed before the stream could be opened.'); return;
       }
       previous.current = { source: playback.source, title: playback.title };
       setMaster(url);
@@ -42,7 +51,9 @@ export function RoomHlsPublishControls({ roomId, owner, playback, file, videoRef
     if (busy) return;
     setBusy(true); setError('');
     try {
-      if (active && previous.current && !await runCommand({ command: 'load', ...previous.current })) {
+      const current = getPlaybackSnapshot();
+      const stillPublished = current?.source.kind === 'url' && current.source.url === master;
+      if (stillPublished && previous.current && !await runCommand({ command: 'load', ...previous.current })) {
         setError('Could not restore the local source. Try again.'); return;
       }
       publisher.stop(); previous.current = null; setMaster(null);

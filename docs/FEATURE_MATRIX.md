@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web relay handoff concurrency**
+
+Web avoids replacing a newer room source after relay preparation and avoids restoring over a newer source. TypeScript passed. Runtime concurrency remains unverified.
+
 **Web relay handoff**
 
 The publishing owner loads the new room relay directly after publication. Web production compilation passed. Live playback remains unverified.

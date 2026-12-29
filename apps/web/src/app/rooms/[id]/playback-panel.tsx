@@ -647,7 +647,8 @@ export function PlaybackPanel({
         onStart={torrent.start} onStop={torrent.stop} />
       <RoomHlsPublishControls roomId={roomId} owner={room.isOwner} playback={room.playback}
         file={localFile.isMatchingFile ? localFile.selection?.file ?? null : null}
-        videoRef={device.videoRef} runCommand={room.runCommand} onLoadRelay={device.loadSourceOnThisDevice} />
+        videoRef={device.videoRef} runCommand={room.runCommand} onLoadRelay={device.loadSourceOnThisDevice}
+        getPlaybackSnapshot={room.getPlaybackSnapshot} />
       {room.message && !active ? (
         <p className="playback-feedback-toast" role="status" aria-live="polite">{room.message}</p>
       ) : null}
