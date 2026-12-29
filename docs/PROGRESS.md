@@ -1,5 +1,9 @@
 # Progress
 
+**Web local audio selection**
+
+The local-file player can opt into conversion to list and switch audio tracks at the current position. The choice applies locally and is used when the owner publishes an HLS stream. Unsupported switches fall back through the transcoder's existing recovery path. Web TypeScript passed. Browser codec behavior remains unverified.
+
 **Web torrent video selection**
 
 Multi-file torrents now show a searchable, paginated list of playable videos. Viewers can choose locally and owners can set the room's file index. An opted-in connection is retained for the same torrent when its file index changes. Web TypeScript passed. Peer playback remains unverified.

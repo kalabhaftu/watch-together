@@ -6,11 +6,13 @@ import { useRoomHlsRelayPublisher } from './use-room-hls-relay-publisher';
 
 type RelayCommand = { command: 'load'; source: PlaybackSource; title: string } | { command: 'play' };
 
-export function RoomHlsPublishControls({ roomId, owner, playback, file, videoRef, runCommand, onLoadRelay, getPlaybackSnapshot }: {
+export function RoomHlsPublishControls({ roomId, owner, playback, file, videoRef, runCommand, onLoadRelay, getPlaybackSnapshot, audioTrackId, audioSelectionBusy }: {
   roomId: string; owner: boolean; playback: PlaybackSnapshot | null; file: File | null;
   videoRef: RefObject<HTMLVideoElement | null>; runCommand(command: RelayCommand): Promise<boolean>;
   onLoadRelay(url: string): void;
   getPlaybackSnapshot(): PlaybackSnapshot | null;
+  audioTrackId?: number;
+  audioSelectionBusy: boolean;
 }) {
   const sourceUrl = playback?.source.kind === 'url' ? playback.source.url : null;
   const publisher = useRoomHlsRelayPublisher(roomId, sourceUrl);
@@ -23,10 +25,10 @@ export function RoomHlsPublishControls({ roomId, owner, playback, file, videoRef
   const preparing = busy && publisher.phase === 'starting';
   async function publish() {
     const video = videoRef.current;
-    if (busy || !file || !video || video.paused || playback?.source.kind !== 'local-file') return;
+    if (busy || audioSelectionBusy || !file || !video || video.paused || playback?.source.kind !== 'local-file') return;
     setBusy(true); setError('');
     try {
-      const url = await publisher.start(file, video);
+      const url = await publisher.start(file, video, audioTrackId);
       if (!url) return;
       const current = getPlaybackSnapshot();
       if (current?.revision !== playback.revision || current.source.kind !== 'local-file') {
@@ -63,7 +65,7 @@ export function RoomHlsPublishControls({ roomId, owner, playback, file, videoRef
   if (!owner || (!active && !(file && playback?.source.kind === 'local-file'))) return null;
   return <section className="playback-stream-controls" aria-label="Publish local video as HLS">
     <p role="status">{preparing ? 'Preparing the room stream.' : publishing ? 'Publishing a live room stream from your selected file.' : active ? 'Publishing has stopped. Restore the local source to continue.' : 'Play the selected file to publish it as a live room stream.'}</p>
-    <button type="button" className="button-secondary" disabled={busy && !preparing}
+    <button type="button" className="button-secondary" disabled={(busy && !preparing) || (!active && audioSelectionBusy)}
       onClick={() => preparing ? publisher.stop() : void (active ? stop() : publish())}>
       {preparing ? 'Cancel setup' : publishing ? 'Stop publishing' : active ? 'Restore local source' : 'Publish room stream'}
     </button>

@@ -18,6 +18,7 @@ import { useTorrentPlayback } from './use-torrent-playback';
 import { RoomTorrentPlaybackControls } from './room-torrent-playback-controls';
 import { shareRoomTorrentVideo } from './share-room-torrent-video';
 import { RoomHlsPublishControls } from './room-hls-publish-controls';
+import { LocalTranscodeAudioControl } from './local-transcode-audio-control';
 import { readMagnetSource } from '../../../../../../packages/contracts/magnet-source';
 import type { PlaybackSnapshot, PlaybackSource } from '../../playback-contracts';
 import { playbackSourceKey } from '../../../../../../packages/contracts/room-playback';
@@ -644,6 +645,8 @@ export function PlaybackPanel({
           </>
         }
       />
+      {!usingHostPlayback && localFile.isMatchingFile && device.localSourceLoaded ?
+        <LocalTranscodeAudioControl transcode={device.transcode} /> : null}
       <RoomTorrentPlaybackControls visible={Boolean(magnetSource)} phase={torrent.phase} error={torrent.error}
         choices={torrent.choices} onStart={torrent.start} onStop={torrent.stop} onSelect={torrent.select}
         onShare={room.isOwner && magnetSource ? (index) => shareRoomTorrentVideo(
@@ -652,7 +655,9 @@ export function PlaybackPanel({
       <RoomHlsPublishControls roomId={roomId} owner={room.isOwner} playback={room.playback}
         file={localFile.isMatchingFile ? localFile.selection?.file ?? null : null}
         videoRef={device.videoRef} runCommand={room.runCommand} onLoadRelay={device.loadSourceOnThisDevice}
-        getPlaybackSnapshot={room.getPlaybackSnapshot} />
+        getPlaybackSnapshot={room.getPlaybackSnapshot}
+        audioTrackId={device.transcode.audio.phase === 'ready' ? device.transcode.audio.selectedId : undefined}
+        audioSelectionBusy={device.transcode.audio.phase === 'starting' || device.transcode.audio.switching} />
       {room.message && !active ? (
         <p className="playback-feedback-toast" role="status" aria-live="polite">{room.message}</p>
       ) : null}

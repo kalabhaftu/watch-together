@@ -267,6 +267,9 @@ export class ClientTranscoder {
     const requested = this.audioTracks.find(
       (t) => t.id === this.opts.audioTrackId,
     );
+    if (this.opts.audioTrackId !== undefined && !requested) {
+      throw new Error("The selected audio track doesn't exist");
+    }
     if (requested) {
       this.audioChosenByUser = true;
       await this.prepareAudioDecoder(requested);

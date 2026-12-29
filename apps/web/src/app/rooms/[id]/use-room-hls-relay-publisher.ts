@@ -34,7 +34,7 @@ export function useRoomHlsRelayPublisher(roomId: string, currentSourceUrl: strin
     if (currentSourceUrl === c.master) c.observed = true;
     else if (c.observed) stop();
   }, [currentSourceUrl, stop]);
-  const start = useCallback(async (source: Blob | string, reference: HTMLVideoElement): Promise<string | null> => {
+  const start = useCallback(async (source: Blob | string, reference: HTMLVideoElement, audioTrackId?: number): Promise<string | null> => {
     dispose(); const currentGeneration = generation.current; setError(''); setPhase('starting');
     try {
       if (reference.paused || reference.ended) throw new Error('Play the local video first.');
@@ -50,7 +50,20 @@ export function useRoomHlsRelayPublisher(roomId: string, currentSourceUrl: strin
       active.current = c;
       const initial = reference.getAttribute('src') || reference.currentSrc;
       const startTime = Number.isFinite(reference.currentTime) ? Math.max(0, reference.currentTime) : 0;
-      try {
+      const convert = async () => {
+        const { ClientTranscoder, isClientTranscodeSupported } = await import('../../media-playback/client-transcoding/client-transcoder');
+        if (c.abort.signal.aborted) return;
+        if (!isClientTranscodeSupported()) throw new Error('This browser cannot convert the local video.');
+        video.removeAttribute('src');
+        c.transcoder = new ClientTranscoder({
+          source: typeof source === 'string' ? source : new File([source], 'local-video'), video, startTime, audioTrackId,
+          onError: () => { if (active.current === c) { stop(); setError('Local video conversion failed.'); } },
+        });
+        await c.transcoder.start();
+        if (!c.abort.signal.aborted) await video.play();
+      };
+      if (audioTrackId !== undefined) await convert();
+      else try {
         await new Promise<void>((resolve, reject) => {
           const timer = window.setTimeout(() => finish(false), 15000);
           const ready = () => finish(true), fail = () => finish(false);
@@ -66,16 +79,7 @@ export function useRoomHlsRelayPublisher(roomId: string, currentSourceUrl: strin
         await video.play();
       } catch {
         if (c.abort.signal.aborted) return null;
-        const { ClientTranscoder, isClientTranscodeSupported } = await import('../../media-playback/client-transcoding/client-transcoder');
-        if (c.abort.signal.aborted) return null;
-        if (!isClientTranscodeSupported()) throw new Error('This browser cannot convert the local video.');
-        video.removeAttribute('src');
-        c.transcoder = new ClientTranscoder({
-          source: typeof source === 'string' ? source : new File([source], 'local-video'), video, startTime,
-          onError: () => { if (active.current === c) { stop(); setError('Local video conversion failed.'); } },
-        });
-        await c.transcoder.start();
-        await video.play();
+        await convert();
       }
       if (c.abort.signal.aborted) return null;
       const capture = (video as Capturable).captureStream;

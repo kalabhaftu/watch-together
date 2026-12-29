@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web local audio selection**
+
+Web exposes the transcoder's audio-track choices and switches at the current position. Choices apply locally and to a newly published owner stream. Web TypeScript passed. Browser codec behavior remains unverified.
+
 **Web torrent video selection**
 
 Web offers local selection and owner-managed room file selection for multi-file torrents. TypeScript passed. Live peer playback remains unverified.

@@ -72,7 +72,7 @@ export function useDevicePlayback({
   const [localSourceUrl, setLocalSourceUrl] = useState<string | null>(null);
   const [localSourceKey, setLocalSourceKey] = useState<string | null>(null);
   const [localMessage, setLocalMessage] = useState('');
-  const tryTranscode = useClientTranscodeFallback(videoRef, localFile, setLocalMessage);
+  const transcode = useClientTranscodeFallback(videoRef, localFile, setLocalMessage);
   const { requestPlay, cancelPlay, hasFailure } = useVideoPlayIntent(
     videoRef, JSON.stringify([roomId, sourceKey, mediaUrl]), setLocalMessage,
   );
@@ -277,6 +277,7 @@ export function useDevicePlayback({
   }
 
   return {
+    transcode,
     videoRef,
     currentTime,
     duration,
@@ -293,7 +294,7 @@ export function useDevicePlayback({
     onLoadedMetadata,
     catchUpLocally: () => synchronizeLocalPlayer(true),
     onVideoError: () => {
-      if (isLocalFileSource && tryTranscode()) return;
+      if (isLocalFileSource && transcode.tryTranscode()) return;
       setLocalMessage(isLocalFileSource
         ? 'This browser could not play the selected local video format.'
         : 'This browser could not play the media URL or format.');
