@@ -2,7 +2,7 @@
 
 **Extended direct-message reactions**
 
-Web DMs now share the searchable emoji picker with room chat. API v2 lists extended reactions while the original list retains six choices. Migration 0109 is generated and unapplied. Web/API TypeScript and Drizzle consistency passed. Runtime behavior remains unverified. See [ADR 0294](decisions/0294-extended-direct-message-reactions.md).
+Web DMs share the searchable emoji picker with room chat, including in the message actions menu. API v2 lists extended reactions while the original list retains six choices. Migration 0109 is generated and unapplied. Web/API TypeScript and Drizzle consistency passed. Runtime behavior remains unverified. See [ADR 0294](decisions/0294-extended-direct-message-reactions.md).
 
 **Web linked image previews**
 

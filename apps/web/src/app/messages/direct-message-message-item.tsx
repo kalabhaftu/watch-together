@@ -145,6 +145,8 @@ export function DirectMessageMessageItem({
         )}
         {showActions && anchor && <DirectMessageContextMenu id={menuId} anchor={anchor} trigger={trigger}
           message={message} canEdit={canEdit} busy={busy} replyDisabled={replyDisabled} pinAction={pinAction} onReply={onReply}
+          reactionAction={reactionGroup ? { group: reactionGroup, disabled: readOnly || mutations.disabled || reactionPending,
+            onToggle: (emoji, active) => { void onToggleReaction(message.id, emoji, active); } } : undefined}
           onClose={closeMenu} onEdit={()=>setEditing(true)} onDelete={()=>setConfirmingDelete(true)} />}
       </div>
       {!message.deletedAt && reactionGroup ? (
