@@ -2,7 +2,7 @@
 
 **Web loop and end-of-video synchronization**
 
-Native Web and shared YouTube playback handle drift across loop boundaries and hold finished media until the room state changes. Paused YouTube seeks use the actual timeline and a tighter tolerance. Reconnection retries include jitter. Browser behavior remains unverified.
+Native Web and shared YouTube playback handle drift across loop boundaries and hold finished media until the room state changes. Paused YouTube seeks use the actual timeline and a tighter tolerance. Reconnection retries include jitter. Web TypeScript passed. Browser behavior remains unverified.
 
 **Admin workspace redesign**
 
