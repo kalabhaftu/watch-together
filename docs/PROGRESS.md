@@ -2,7 +2,7 @@
 
 **Web loop and end-of-video synchronization**
 
-Native Web and shared YouTube playback compare drift across the shorter path at a loop boundary and avoid restarting finished media while the room advances or pauses. YouTube loop transitions also avoid false seek commands. Reconnection retries include bounded jitter. Browser and multi-user behavior remain unverified.
+Native Web and shared YouTube playback compare drift across the shorter path at a loop boundary and avoid restarting finished media while the room advances or pauses. YouTube loop transitions also avoid false seek commands. Paused YouTube seeks use the actual timeline and a tighter tolerance. Reconnection retries include bounded jitter. Browser and multi-user behavior remain unverified.
 
 **Admin workspace redesign**
 

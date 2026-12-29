@@ -256,7 +256,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         (state === 1 || state === 2) && hasSynchronizedRef.current && !programmaticSeek && programmaticTarget === null &&
         observedPosition !== null &&
         isNativePositionJump(observedPosition, previousPosition, lastObservedAtRef.current,
-          lastObservedPlayingRef.current, snapshot?.playbackRate ?? 1, snapshot?.loop ? observedDuration : null) &&
+          lastObservedPlayingRef.current, snapshot?.playbackRate ?? 1, snapshot?.loop && snapshot.isPlaying ? observedDuration : null) &&
         options.isOwner && Date.now() >= localCatchUpUntilRef.current &&
         snapshot?.source.kind === 'url' &&
         videoId &&
@@ -354,7 +354,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
           latestRef.current.isOwner && Date.now() >= localCatchUpUntilRef.current &&
           hasSynchronizedRef.current && programmaticTarget === null &&
           isNativePositionJump(playerPosition, previousPosition, lastObservedAtRef.current,
-            lastObservedPlayingRef.current, snapshot.playbackRate, snapshot.loop ? player.getDuration() : null)
+            lastObservedPlayingRef.current, snapshot.playbackRate, snapshot.loop && snapshot.isPlaying ? player.getDuration() : null)
         ) {
           // The IFrame API has no seek event while playback continues. Detect a native
           // YouTube seek from the sampled position before room drift correction snaps it back.
@@ -397,9 +397,11 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
           waitingForPlaybackSinceRef.current = null;
           return;
         }
-        if (snapshot.loop && Number.isFinite(playerDuration) && playerDuration > 0) target %= playerDuration;
-        if (Number.isFinite(playerDuration) && playerDuration > 0) target = Math.min(target, Math.max(0, playerDuration - 0.05));
-        const drift = playbackPositionDrift(target, playerPosition, snapshot.loop ? playerDuration : null);
+        if (snapshot.loop && snapshot.isPlaying && Number.isFinite(playerDuration) && playerDuration > 0) target %= playerDuration;
+        if (Number.isFinite(playerDuration) && playerDuration > 0) {
+          target = Math.min(target, snapshot.isPlaying ? Math.max(0, playerDuration - 0.05) : playerDuration);
+        }
+        const drift = playbackPositionDrift(target, playerPosition, snapshot.loop && snapshot.isPlaying ? playerDuration : null);
 
         if (holdLocalPlayback) {
           // Wait for the room snapshot to confirm the local play/pause request
@@ -415,7 +417,7 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
           setSynchronizedRevision(null);
           return;
         }
-        if (Math.abs(drift) > 1.25) {
+        if (Math.abs(drift) > (snapshot.isPlaying ? 1.25 : 0.05)) {
           setSynchronizedRevision(null);
           if (!snapshot.isPlaying) player.pauseVideo();
           programmaticSeekTargetRef.current = Math.max(0, target);
@@ -685,8 +687,8 @@ export function createYouTubePlaybackHook(react: ReactHookRuntime) {
         // The iframe API does not expose seekable ranges. Wait for a loaded
         // timeline before requesting a seek, including for live streams.
         if (!Number.isFinite(duration) || duration <= 0 || ![0, 1, 2, 5].includes(state)) return false;
-        if (snapshot.loop) target %= duration;
-        target = Math.min(target, Math.max(0, duration - 0.05));
+        if (snapshot.loop && snapshot.isPlaying) target %= duration;
+        target = Math.min(target, snapshot.isPlaying ? Math.max(0, duration - 0.05) : duration);
         // Provider events caused by this local correction must not become room commands.
         localCatchUpUntilRef.current = Date.now() + 2_500;
         pendingNativeSeekRef.current = null;
