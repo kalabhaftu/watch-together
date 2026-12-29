@@ -16,6 +16,7 @@ import { useRoomP2pPlayback } from './use-room-p2p-playback';
 import { RoomP2pPlaybackControls } from './room-p2p-playback-controls';
 import { useTorrentPlayback } from './use-torrent-playback';
 import { RoomTorrentPlaybackControls } from './room-torrent-playback-controls';
+import { shareRoomTorrentVideo } from './share-room-torrent-video';
 import { RoomHlsPublishControls } from './room-hls-publish-controls';
 import { readMagnetSource } from '../../../../../../packages/contracts/magnet-source';
 import type { PlaybackSnapshot, PlaybackSource } from '../../playback-contracts';
@@ -644,7 +645,10 @@ export function PlaybackPanel({
         }
       />
       <RoomTorrentPlaybackControls visible={Boolean(magnetSource)} phase={torrent.phase} error={torrent.error}
-        onStart={torrent.start} onStop={torrent.stop} />
+        choices={torrent.choices} onStart={torrent.start} onStop={torrent.stop} onSelect={torrent.select}
+        onShare={room.isOwner && magnetSource ? (index) => shareRoomTorrentVideo(
+          magnetSource, index, room.getPlaybackSnapshot, room.runCommand,
+        ) : undefined} />
       <RoomHlsPublishControls roomId={roomId} owner={room.isOwner} playback={room.playback}
         file={localFile.isMatchingFile ? localFile.selection?.file ?? null : null}
         videoRef={device.videoRef} runCommand={room.runCommand} onLoadRelay={device.loadSourceOnThisDevice}

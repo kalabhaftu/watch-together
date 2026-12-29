@@ -1,5 +1,9 @@
 # Progress
 
+**Web torrent video selection**
+
+Multi-file torrents now show a searchable, paginated list of playable videos. Viewers can choose locally and owners can set the room's file index. An opted-in connection is retained for the same torrent when its file index changes. Web TypeScript passed. Peer playback remains unverified.
+
 **Web relay handoff concurrency**
 
 The owner can cancel relay setup while conversion or publication is preparing.

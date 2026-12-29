@@ -34,3 +34,11 @@ export function readMagnetSource(value: unknown): string | null {
     return `magnet:?xt=urn:btih:${hash}${index === undefined ? '' : `&fileIndex=${Number(index)}`}`;
   } catch { return null; }
 }
+
+export function magnetSourceWithFileIndex(value: string, index: number): string | null {
+  const source = readMagnetSource(value);
+  if (!source || !Number.isSafeInteger(index) || index < 0 || index > 10000) return null;
+  const url = new URL(source);
+  url.searchParams.set('fileIndex', String(index));
+  return readMagnetSource(url.toString());
+}

@@ -1,5 +1,9 @@
 # Feature matrix
 
+**Web torrent video selection**
+
+Web offers local selection and owner-managed room file selection for multi-file torrents. TypeScript passed. Live peer playback remains unverified.
+
 **Web relay handoff concurrency**
 
 Relay setup can be cancelled while it is preparing.

@@ -1,6 +1,7 @@
 declare module 'webtorrent' {
   export interface TorrentFile {
     name: string;
+    path?: string;
     length: number;
     stream(range: { start: number; end: number }): ReadableStream<Uint8Array>;
     arrayBuffer(range: { start: number; end: number }): Promise<ArrayBuffer>;
